@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <description>Sends a message to a list of people.</description>
+    <label>Notify people</label>
+    <processType>AutoLaunchedFlow</processType>
+    <status>Active</status>
+    <actionCalls>
+        <name>Send_Message</name>
+        <label>Send the message</label>
+        <actionName>customNotificationAction</actionName>
+        <actionType>customNotificationAction</actionType>
+        <inputParameters>
+            <name>recipientIds</name>
+            <value><elementReference>people</elementReference></value>
+        </inputParameters>
+    </actionCalls>
+    <start>
+        <connector>
+            <targetReference>Send_Message</targetReference>
+        </connector>
+    </start>
+    <variables>
+        <name>people</name>
+        <dataType>String</dataType>
+        <isCollection>true</isCollection>
+        <isInput>true</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+</Flow>

@@ -1,0 +1,5 @@
+{
+  "packageDirectories": [{ "path": "force-app", "default": true }],
+  "name": "support-desk",
+  "sourceApiVersion": "64.0"
+}

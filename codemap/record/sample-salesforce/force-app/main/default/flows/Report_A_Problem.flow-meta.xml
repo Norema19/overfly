@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <description>Lets a customer describe a problem and makes a case of it.</description>
+    <label>Report a problem</label>
+    <processType>Flow</processType>
+    <status>Active</status>
+    <decisions>
+        <name>Known</name>
+        <label>Is it a known outage?</label>
+        <defaultConnector>
+            <targetReference>Make_Case</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No, it is new</defaultConnectorLabel>
+        <rules>
+            <name>Is_Known</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Get_Outage</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue><booleanValue>false</booleanValue></rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Show_Outage</targetReference>
+            </connector>
+            <label>Yes, we know</label>
+        </rules>
+    </decisions>
+    <recordCreates>
+        <name>Make_Case</name>
+        <label>Make a case</label>
+        <connector>
+            <targetReference>Thanks</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Went_Wrong</targetReference>
+        </faultConnector>
+        <inputAssignments>
+            <field>Subject</field>
+            <value><elementReference>What</elementReference></value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Origin</field>
+            <value><stringValue>Web</stringValue></value>
+        </inputAssignments>
+        <object>Case</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordCreates>
+    <recordLookups>
+        <name>Get_Outage</name>
+        <label>Look for an outage</label>
+        <connector>
+            <targetReference>Known</targetReference>
+        </connector>
+        <filters>
+            <field>Status__c</field>
+            <operator>EqualTo</operator>
+            <value><stringValue>Open</stringValue></value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Outage__c</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <screens>
+        <name>Ask</name>
+        <label>What is wrong?</label>
+        <connector>
+            <targetReference>Get_Outage</targetReference>
+        </connector>
+        <fields>
+                <name>What</name>
+                <dataType>String</dataType>
+                <fieldText>What is wrong?</fieldText>
+                <fieldType>InputField</fieldType>
+            </fields>
+    </screens>
+    <screens>
+        <name>Show_Outage</name>
+        <label>We are on it</label>
+        <fields>
+                <name>Known_Text</name>
+                <dataType>String</dataType>
+                <fieldText>We know about this and are working on it.</fieldText>
+                <fieldType>DisplayText</fieldType>
+            </fields>
+    </screens>
+    <screens>
+        <name>Thanks</name>
+        <label>Thank you</label>
+        <fields>
+                <name>Thanks_Text</name>
+                <dataType>String</dataType>
+                <fieldText>We will be in touch.</fieldText>
+                <fieldType>DisplayText</fieldType>
+            </fields>
+    </screens>
+    <screens>
+        <name>Went_Wrong</name>
+        <label>Something went wrong</label>
+        <fields>
+                <name>Wrong_Text</name>
+                <dataType>String</dataType>
+                <fieldText>{!$Flow.FaultMessage}</fieldText>
+                <fieldType>DisplayText</fieldType>
+            </fields>
+    </screens>
+    <start>
+        <connector>
+            <targetReference>Ask</targetReference>
+        </connector>
+    </start>
+</Flow>

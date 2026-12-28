@@ -1,0 +1,6 @@
+{
+  "name": "shop-sample",
+  "private": true,
+  "description": "A small shop for trying real runs of JavaScript on the code map.",
+  "scripts": { "test": "node --test" }
+}

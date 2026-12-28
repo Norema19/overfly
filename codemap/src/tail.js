@@ -1,0 +1,58 @@
+/* ---- Search ---- */
+let found = [], at = 0;
+function hits(list, why = [], away = 0) {
+  found = list; at = 0; const h = $('hits'); h.hidden = !$('q').value.trim() || document.activeElement !== $('q'); $('q').setAttribute('aria-expanded', !h.hidden); h.textContent = '';
+  /* What only the hidden tests have. */
+  const more = away ? el('button', {className: 'more', tabIndex: -1, textContent: (list.length ? away + ' more' : 'Found ' + away) + ' in the hidden tests. Show tests', onclick: () => { toggleTests(); $('q').focus(); look(); }}) : '';
+  if (!list.length) return h.append(away ? more : el('p', {textContent: 'Nothing has that name.', style: 'margin:8px 10px'}));
+  list.forEach((n, i) => { const b = el('button', {className: 'row', id: 'hit' + i, tabIndex: -1, onclick: () => pick(n)}, el('b', {textContent: title(n)}), el('span', {textContent: (why[i] ? doing(why[i]) + ' ' + about2(why[i]) + ', ' : '') + kindOf(n) + (n.range && n.kind !== 'file' ? ' in ' : ', ') + where(n)})); b.setAttribute('role', 'option'); h.append(b); }); h.append(more); mark();
+}
+function mark() { [...$('hits').querySelectorAll('.row')].forEach((b, i) => { b.setAttribute('aria-selected', i === at); if (i === at) b.scrollIntoView({block: 'nearest'}); }); $('q').setAttribute('aria-activedescendant', 'hit' + at); }
+function pick(n) { if (!n) return; foundOne(n); $('q').value = ''; $('hits').hidden = true; cv.focus({preventScroll: true}); go(n); }
+/* What fits these letters, best first: [how well, part, the address or table it was found by]. */
+function search(q) {
+  const rank = {folder: 0, file: 1, class: 1, interface: 1, enum: 1, module: 1, type: 2, function: 2, method: 3, variable: 4, block: 5, docs: 6}, out = [];
+  /* Among names that fit equally well: the code before its tests, and what much depends on first. A file is found by its name without the ending too. */
+  for (const n of nodes) { if (n === root) continue; const a = title(n).toLowerCase(), i = a.indexOf(q); if (i < 0) continue; const own = n.name.toLowerCase(), same = own === q || (n.kind === 'file' && own.replace(/(.)\.\w+$/, '$1') === q); out.push([(same ? 0 : own.startsWith(q) ? 10 : 20) + rank[n.kind] + own.length / 50 + (isTest(n) ? 6 : 0) - Math.min(.9, Math.log2(1 + (n.fanin || 0)) / 8), n]); }
+  for (const n of tables) { const own = n.name.toLowerCase(), i = own.indexOf(q); if (i >= 0) out.push([(own === q ? 0 : i ? 20 : 10) + (n.ent ? 1 : 4.5) + own.length / 50 - Math.min(.9, Math.log2(1 + (n.ent && n.ent.used || 0)) / 8), n]); }
+  /* An address, a table or a service is found by its own name, and leads to the code that has it. */
+  const seen = new Set(out.map(o => o[1])); for (const t of held2) { const s = (t.type === 'endpoint' ? doing(t) + ' ' : '') + about2(t), i = s.toLowerCase().indexOf(q); if (i < 0 || seen.has(t.n)) continue; seen.add(t.n); out.push([(i ? 21 : 12) + s.length / 50, t.n, t]); }
+  return out.sort((a, b) => a[0] - b[0]).slice(0, 30);
+}
+function look() {
+  const q = $('q').value.trim().toLowerCase(); if (!q) { found = []; $('hits').hidden = true; return; }
+  const best = search(q); hits(best.map(o => o[1]), best.map(o => o[2]), hiddenParts.filter(n => !/block|docs/.test(n.kind) && title(n).toLowerCase().includes(q)).length);
+}
+$('q').addEventListener('input', () => { if (!pastedLink($('q').value)) look(); }); $('q').addEventListener('focus', look);
+$('q').addEventListener('blur', () => setTimeout(() => { if (!$('find').contains(document.activeElement)) $('hits').hidden = true; }, 180));
+$('q').addEventListener('keydown', e => { if (e.key === 'ArrowDown') at = Math.min(at + 1, found.length - 1); else if (e.key === 'ArrowUp') at = Math.max(at - 1, 0); else if (e.key === 'Enter') return pick(found[at]); else return; e.preventDefault(); mark(); });
+
+$('tone').onclick = () => { const cool = P === TONES.warm; P = cool ? TONES.cool : TONES.warm; document.documentElement.dataset.tone = cool ? 'cool' : 'warm'; $('tone').title = 'Colors: ' + (cool ? 'cool' : 'warm'); dirty(); };
+let wasSilent = false; const noteWait = () => { wasSilent = $('sound').classList.contains('waits'); }; addEventListener('pointerdown', noteWait, true); addEventListener('keydown', noteWait, true);
+$('sound').onclick = () => { setSound(wasSilent || !sounding, true); wasSilent = false; };
+let liked = false; try { liked = !!localStorage.getItem('codemap-sound'); } catch {} setSound(liked);
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+$('side').onclick = side;
+new MutationObserver(() => { sideState(); sideMoved(atWhole()); }).observe($('panel'), {attributes: true, attributeFilter: ['hidden']});
+/* The left edge of the sidebar can be dragged, and the width is remembered. */
+{
+  const grip = $('grip'); let drag = null, was = false; try { setSide(+localStorage.getItem('codemap-side') || SIDE0); } catch {}
+  const done = () => { try { localStorage.setItem('codemap-side', sideW); } catch {} sideMoved(was); if (act && act.real) runTo(act.m, {fresh: true}); };
+  grip.onpointerdown = e => { grip.setPointerCapture(e.pointerId); drag = [e.clientX, sideW]; was = atWhole(); grip.classList.add('on'); };
+  grip.onpointermove = e => { if (drag) setSide(drag[1] + drag[0] - e.clientX); };
+  grip.onpointerup = grip.onpointercancel = () => { if (!drag) return; const moved = drag[1] !== sideW; drag = null; grip.classList.remove('on'); if (moved) done(); };
+  grip.ondblclick = () => { was = atWhole(); setSide(SIDE0); done(); };
+}
+new ResizeObserver(() => { bars(); if (act && act.real) runSize(); dirty(); }).observe(document.querySelector('footer'));
+$('ways').onclick = showWays; $('open').onclick = () => $('dlg').showModal(); $('shut').onclick = () => $('dlg').close();
+
+const first = JSON.parse($('data').textContent);
+$('open').hidden = !first.project.credit;
+if (first.project.credit) { $('credit').hidden = false; $('credit').firstElementChild.textContent = 'About this sample'; $('credit').lastElementChild.textContent = first.project.credit; }
+load(first); setPeek(peek); const linked = !framed && location.hash.length > 1; $('ways').hidden = true; if (M.changes && wide() && !(first.runs && first.runs.some(r => r.events && r.events.length))) toggleChanges();
+{ runBuild(); if (!(linked && openLink(location.hash, true)) && first.runs && first.runs.some(r => r.events && r.events.length) && !(first.compare && pairOpen())) runOpen(); }
+if (document.fonts) Promise.all(['500 20px "Space Grotesk"', '400 20px "Space Grotesk"', '400 20px "JetBrains Mono"', '600 20px "JetBrains Mono"'].map(f => document.fonts.load(f))).then(() => { widths.clear(); nodes.forEach(n => { for (const x in n) if (x.startsWith('wrap')) delete n[x]; }); dirty(); }, () => {});
+}
+</script>
+</body>
+</html>

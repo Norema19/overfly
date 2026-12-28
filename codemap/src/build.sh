@@ -1,0 +1,12 @@
+#!/bin/bash
+# Joins the parts of this folder into one page. Usage: bash build.sh <output file, seen from this folder, such as ../viewer.html>
+set -e; cd "$(dirname "$0")"; out=${1:?output file}
+cat head.html lex.js sound.js space.js peek.js flow.js steps.js values.js wires.js draw.js systems.js services.js chart.js saves.js follow.js run.js compare.js form.js own.js scene.js ptr.js keys.js list.js model.js route.js tests.js access.js review.js edit.js explain.js both.js calm.js tail.js > "$out"
+python3 - "$out" <<'P'
+import sys,re
+p=sys.argv[1]; s=open(p).read().replace('/*ORDER*/\n',open('order.js').read().strip()+'\n'); open(p,'w').write(s)
+open('/tmp/viewer-check.js','w').write(max(re.findall(r'<script[^>]*>(.*?)</script>',s,re.S),key=len))
+P
+# Two functions with one name do not fail: the later one quietly takes the place of the other.
+twice=$(grep -ohE '^(async )?function [A-Za-z0-9_$]+' ./*.js head.html | sed 's/.*function //' | sort | uniq -d); if [ -n "$twice" ]; then echo "Defined twice in src/: $twice" >&2; exit 1; fi
+node --check /tmp/viewer-check.js

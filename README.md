@@ -1,0 +1,56 @@
+# Overfly
+
+See a codebase as one map you can zoom into. From far away you see folders and files. Zoom in and they open into classes and functions, down to the code itself, with the links between them all the way. It is made for finding your way in code you don't know yet.
+
+![A file opened on the map: its functions, what they use, and the links between them](docs/map.png)
+
+This is an early version for a small group of invited developers. What confuses you is as useful to hear as what breaks: [tell us here](https://github.com/Norema19/overfly/issues/new/choose).
+
+## Start
+
+You need [Node.js](https://nodejs.org) 18 or later, and git that is signed in to the GitHub account that was invited. Install Overfly once:
+
+    npm install -g git+https://github.com/Norema19/overfly.git
+
+If you use GitHub over SSH, use `npm install -g github:Norema19/overfly` instead.
+
+Then go to the folder of a project and type:
+
+    overfly
+
+The map opens in your browser. Leave the terminal open while you use it, and press Ctrl+C there to stop. To update, run the install line again. To remove it: `npm uninstall -g overfly`.
+
+## Your first minutes
+
+1. **Point** at a part to light up what it uses and what uses it.
+2. **Zoom** with the mouse wheel or two fingers. The part under the mouse shows its card, then opens. Zoom out to come back.
+3. Press **/** and type a name to go straight to a file, class or function.
+4. Press **R** and click two parts to see how one reaches the other.
+5. Press **D** for the details of the place you are in, and **L** for a list you can sort.
+
+The tools are in three menus at the top: **Explore**, **View** and **Help**. Press **?** for what every color and sign means, and all the keys.
+
+With the keys alone: the arrows go from part to part, Enter goes in, Escape goes out.
+
+## What else it does
+
+- **Play a scenario:** follow what a function sets off, step by step. In Python, JavaScript, TypeScript, Java and Rust you can also run it for real and see the actual values.
+- **Review changes:** `overfly --changes` shows your uncommitted work on the map, and `overfly --changes main` compares with a branch.
+- **Edit code** in its card. You see the change before it is saved, and you can undo it.
+- **Keep or pass on a map:** `overfly --page` writes it as one file. That file has the source code in it, so mind who gets it.
+
+[The manual](codemap/README.md) has all of it, and `overfly --help` lists the options.
+
+## What to expect
+
+- **Languages:** Python, JavaScript, TypeScript, Java, Kotlin, C#, Go, Rust, Ruby, PHP, Swift, C and C++, and Salesforce projects.
+- **Links are read from the code, not from a run.** A dashed link is a best guess, and some calls cannot be followed. The links were compared with other tools on a few Python, JavaScript and TypeScript projects only. In other languages, expect more gaps.
+- **Tested mostly on Linux in Chromium.** Safari, Firefox and Windows have hardly been tried, so reports from there help a lot.
+
+## Is it safe
+
+Your code stays on your computer, and opening a project runs nothing of it. Overfly runs your code or changes a file only when you press Run or Save. The page answers on your computer only, and other websites cannot use it. The page does load its two typefaces from Google Fonts, and the optional `--ai` sends the code you ask about to Claude. [What is guarded and what is not](codemap/README.md#is-it-safe).
+
+## License
+
+MIT: you may use, change and share Overfly, also at work, as long as the copyright notice stays with it. The full text is in [LICENSE](LICENSE). Parts made by others are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

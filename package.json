@@ -1,0 +1,24 @@
+{
+  "name": "overfly",
+  "version": "0.1.0",
+  "description": "Turns a folder of source code into one zoomable map in your browser",
+  "private": true,
+  "license": "MIT",
+  "repository": "github:Norema19/overfly",
+  "bin": {
+    "overfly": "codemap/overfly.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "codemap",
+    "!codemap/src",
+    "!codemap/test*.js",
+    "!codemap/record/sample*",
+    "!**/__pycache__",
+    "!**/.pytest_cache",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "bugs": "https://github.com/Norema19/overfly/issues"
+}

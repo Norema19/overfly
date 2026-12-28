@@ -1,0 +1,5 @@
+<template>
+    <template for:each={cases.data} for:item="one">
+        <p key={one.Id}>{one.Subject} <button data-id={one.Id} onclick={handleClose}>Close</button></p>
+    </template>
+</template>
