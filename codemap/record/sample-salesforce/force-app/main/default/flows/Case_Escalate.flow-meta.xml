@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <description>Pages the person on duty and tells the whole team when a case is urgent.</description>
+    <label>Escalate urgent cases</label>
+    <processType>AutoLaunchedFlow</processType>
+    <status>Active</status>
+    <triggerOrder>100</triggerOrder>
+    <actionCalls>
+        <name>Page_duty</name>
+        <label>Page the person on duty</label>
+        <actionName>EscalationService</actionName>
+        <actionType>apex</actionType>
+        <connector>
+            <targetReference>Get_Team</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Log_Failure</targetReference>
+        </faultConnector>
+        <inputParameters>
+            <name>caseId</name>
+            <value><elementReference>$Record.Id</elementReference></value>
+        </inputParameters>
+        <inputParameters>
+            <name>reason</name>
+            <value><elementReference>$Record.Subject</elementReference></value>
+        </inputParameters>
+    </actionCalls>
+    <assignments>
+        <name>Add_Person</name>
+        <label>Add them to the list</label>
+        <assignmentItems>
+            <assignToReference>people</assignToReference>
+            <operator>Add</operator>
+            <value><elementReference>Each_Member.Id</elementReference></value>
+        </assignmentItems>
+        <connector>
+            <targetReference>Each_Member</targetReference>
+        </connector>
+    </assignments>
+    <decisions>
+        <name>Is_Urgent</name>
+        <label>Is it urgent?</label>
+        <defaultConnectorLabel>No</defaultConnectorLabel>
+        <rules>
+            <name>Yes</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.Priority</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue><stringValue>High</stringValue></rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Page_duty</targetReference>
+            </connector>
+            <label>Yes</label>
+        </rules>
+    </decisions>
+    <loops>
+        <name>Each_Member</name>
+        <label>Each team member</label>
+        <collectionReference>Get_Team</collectionReference>
+        <iterationOrder>Asc</iterationOrder>
+        <nextValueConnector>
+            <targetReference>Add_Person</targetReference>
+        </nextValueConnector>
+        <noMoreValuesConnector>
+            <targetReference>Tell_Team</targetReference>
+        </noMoreValuesConnector>
+    </loops>
+    <recordCreates>
+        <name>Log_Failure</name>
+        <label>Write down the failure</label>
+        <inputAssignments>
+            <field>Message__c</field>
+            <value><elementReference>$Flow.FaultMessage</elementReference></value>
+        </inputAssignments>
+        <object>Failure__c</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordCreates>
+    <recordLookups>
+        <name>Get_Team</name>
+        <label>Get the support team</label>
+        <connector>
+            <targetReference>Each_Member</targetReference>
+        </connector>
+        <filters>
+            <field>IsActive</field>
+            <operator>EqualTo</operator>
+            <value><booleanValue>true</booleanValue></value>
+        </filters>
+        <getFirstRecordOnly>false</getFirstRecordOnly>
+        <object>User</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <start>
+        <connector>
+            <targetReference>Is_Urgent</targetReference>
+        </connector>
+        <filters>
+            <field>IsClosed</field>
+            <operator>EqualTo</operator>
+            <value><booleanValue>false</booleanValue></value>
+        </filters>
+        <scheduledPaths>
+            <name>Remind</name>
+            <connector>
+                <targetReference>Remind_Owner</targetReference>
+            </connector>
+            <label>A day later</label>
+            <offsetNumber>1</offsetNumber>
+            <offsetUnit>Days</offsetUnit>
+            <timeSource>RecordTriggerEvent</timeSource>
+        </scheduledPaths>
+        <object>Case</object>
+        <recordTriggerType>CreateAndUpdate</recordTriggerType>
+        <triggerType>RecordAfterSave</triggerType>
+    </start>
+    <actionCalls>
+        <name>Remind_Owner</name>
+        <label>Remind the owner</label>
+        <actionName>emailSimple</actionName>
+        <actionType>emailSimple</actionType>
+        <inputParameters>
+            <name>emailSubject</name>
+            <value><stringValue>This case is still open</stringValue></value>
+        </inputParameters>
+    </actionCalls>
+    <subflows>
+        <name>Tell_Team</name>
+        <label>Tell the team</label>
+        <flowName>Notify_People</flowName>
+        <inputAssignments>
+            <name>people</name>
+            <value><elementReference>people</elementReference></value>
+        </inputAssignments>
+    </subflows>
+    <variables>
+        <name>people</name>
+        <dataType>String</dataType>
+        <isCollection>true</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+</Flow>

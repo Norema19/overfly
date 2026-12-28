@@ -1,0 +1,8 @@
+# Maps made by the command, the package to install, and the reference video
+/*-map.html
+*.mp4
+.DS_Store
+node_modules/
+__pycache__/
+.pytest_cache/
+/overfly-*.tgz
