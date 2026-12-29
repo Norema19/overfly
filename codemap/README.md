@@ -88,6 +88,8 @@ Every type, function and variable says who may use it. The map follows the rules
 
 **Interfaces and abstract classes** are drawn with a dashed mark, and so is a method that is only named there. A method that writes one out has a filled mark. Point at either one for the wires between them, or click "implements", "written out in" or "overridden in" on the card. In Go no type says that it implements an interface, so the map compares the methods: "fits" means that it has all of them, with the same inputs and results.
 
+**Helpers** are functions that only their own class or file calls. They carry a dot in their mark, their card says who calls them, and the sidebar of a class or file lists them. Functions that are open to others, but that nothing else in the project calls, are listed apart. Tests do not count as callers. Where a function could also be called through an interface, by a library or at a place that could not be followed, the map says so and does not call it a helper.
+
 **Methods with the same name** stay apart. An interface's method and each class's version of it are parts of their own, called by the type they are in: `Shop.price`, `Real.price`. A call goes to the one of the type that the code names: through a `Shop` to `Shop.price`, on a `Real` to `Real.price`. When one type has several methods of one name, the map looks at how many values a call gives and of what kind, as the compiler does, in Java, Kotlin, C#, Apex, C++ and Swift. If two still fit, the link is a best guess. In C#, `int IShop.Price()` counts for that interface only.
 
 What it does not see: access given in other ways, such as `friend` in C++, `__all__` in Python, `exports` in a `package.json` or Java modules. An interface of a library is not on the map, so a method written for one has no wire to it.
@@ -424,6 +426,7 @@ The text is written by Claude, through [Claude Code](https://code.claude.com), w
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
 | `src/` | The parts of the page. `src/list.js` is the sortable list. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
 | `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
+| `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `vendor/` | tree-sitter and its grammars, unmodified |
 
 The engine and the page meet only in the JSON that `--json map.json` writes, so either can change on its own.

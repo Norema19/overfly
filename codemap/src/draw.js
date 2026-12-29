@@ -80,7 +80,7 @@ function icon(n, x, y, r, colour) {
   else if (K === 'type') { const airy = n.kind === 'interface' || n.unfinished; if (airy) g.setLineDash([r * .5, r * .36]); g.moveTo(x, y - r * 1.15); g.lineTo(x + r * 1.15, y); g.lineTo(x, y + r * 1.15); g.lineTo(x - r * 1.15, y); g.closePath(); g.stroke(); g.setLineDash([]); if (!airy) g.fillRect(x - r * .2, y - r * .2, r * .4, r * .4); }
   else if (K === 'variable') { g.strokeRect(x - r * .8, y - r * .8, r * 1.6, r * 1.6); }
   else if (K === 'docs') { for (const [i, l] of [[-.8, 1], [0, 1], [.8, .3]]) { g.moveTo(x - r, y + i * r); g.lineTo(x + r * l, y + i * r); } g.stroke(); }
-  else if (K === 'function') { g.moveTo(x, y - r); g.lineTo(x + r * 1.1, y + r * .85); g.lineTo(x - r * 1.1, y + r * .85); g.closePath(); if (n.promise) g.setLineDash([r * .56, r * .4]); else if (n.keepsOf && n.keepsOf.length) g.fill(); g.stroke(); g.setLineDash([]); }
+  else if (K === 'function') { g.moveTo(x, y - r); g.lineTo(x + r * 1.1, y + r * .85); g.lineTo(x - r * 1.1, y + r * .85); g.closePath(); if (n.promise) g.setLineDash([r * .56, r * .4]); else if (n.keepsOf && n.keepsOf.length) g.fill(); g.stroke(); g.setLineDash([]); if (isHelper(n)) { g.beginPath(); g.arc(x, y + r * .22, Math.max(1, r * .26), 0, 7); g.fill(); } }
   else { g.arc(x - r * .7, y, r * .45, 0, 7); g.moveTo(x + r * 1.15, y); g.arc(x + r * .7, y, r * .45, 0, 7); g.moveTo(x - r * .25, y); g.lineTo(x + r * .25, y); g.stroke(); }
 }
 function corners(x, y, w, h, c) { const d = 5, l = 9; g.strokeStyle = c; g.lineWidth = 1; g.beginPath(); for (const [px, py, ux, uy] of [[x - d, y - d, 1, 1], [x + w + d, y - d, -1, 1], [x - d, y + h + d, 1, -1], [x + w + d, y + h + d, -1, -1]]) { g.moveTo(px + ux * l, py); g.lineTo(px, py); g.lineTo(px, py + uy * l); } g.stroke(); }
@@ -291,7 +291,7 @@ function steps(n, w) {
   const out = [], fn = group(n) === 'function', small = n.kind === 'variable', docs = n.kind === 'docs', fit = WRAPS.findLast(c => c <= (w - 32) / 12.5) || WRAPS[0];
   const text = wrapped(n, fit), says = docs ? 24 : n.kids.length && !n.summary ? 0 : 4, lines = n.about ? Math.min(says, text.length) : 0, seen = !small && !docs && !isXml(n) && !n.store, told = n.says ? sayRows(n, WRAPS.findLast(c => c <= (w - 32 - 96) / 12) || 12) : [];
   const add = (part, i, h, glance) => out.push({part, i, h, glance});
-  const sig = small ? (n.signature !== n.name ? n.signature : '') : fn ? takes(n) : ''; if (sig) add('sig', 0, 18, true); accessSteps(n, add); if (n.delta && n.delta.n) add('change', 0, 19, true);
+  const sig = small ? (n.signature !== n.name ? n.signature : '') : fn ? takes(n) : ''; if (sig) add('sig', 0, 18, true); accessSteps(n, add); if (fn && usedBy(n).kind) add('used', 0, 17.5, true); if (n.delta && n.delta.n) add('change', 0, 19, true);
   const types = sysLines(n); types.forEach((t, i) => add('type', i, 23, i < 3));
   for (let i = 0; i < Math.min(lines, docs ? 3 : 1); i++) add('about', i, 16.5, true);
   for (let i = 0; i < Math.min(12, told.length); i++) add('say', i, 17, i < (small ? 3 : 5));
@@ -318,7 +318,7 @@ function card(n, a, q, p) {
   g.fillStyle = P.soft; const badge = n.size !== undefined ? n.size : n.kind === 'variable' ? 'used by ' + n.raw[3] : words(n.loc, 'line'), bw = !badge ? -12 * u : right(badge, r - 6 * u, y + .5, 10 * u, CODE, undefined, p); g.strokeStyle = P.line; g.lineWidth = 1; if (badge) g.strokeRect(r - bw - 12 * u, y - 9 * u, bw + 12 * u, 18 * u); if (p > .6) sideKey(n, r - bw - 18 * u, y, u, own);
   y += 25 * u; g.fillStyle = P.ink; put(n.kind === 'docs' ? 'Documentation' : n.fld ? n.name : title(n), x, y, 17 * u, BOLD, w, Math.max(p, .75)); y += 21 * u;
   row('sig', 18, (i, y, p) => { g.fillStyle = n.kind === 'variable' ? P.p : P.l; put(plan.sig, x, y, 11 * u, CODE, w, p); });
-  row('access', 18, (i, y, p) => accessRow(n, x, y, w, u, p)); row('share', 18, (i, y, p) => shareRow(n, x, y, w, u, p)); row('pact', 17.5, (i, y, p) => pactRow(n, i, x, y, w, u, p, own));
+  row('access', 18, (i, y, p) => accessRow(n, x, y, w, u, p)); row('share', 18, (i, y, p) => shareRow(n, x, y, w, u, p)); row('used', 17.5, (i, y, p) => usedRow(n, x, y, w, u, p)); row('pact', 17.5, (i, y, p) => pactRow(n, i, x, y, w, u, p, own));
   row('change', 19, (i, y, p) => changeNote(n, x, y + u, 11 * u, p, w));
   row('type', 23, (i, y) => sysRow(plan.types[i], n, x, y + 3 * u, w, u));
   row('about', 16.5, (i, y, p) => { g.fillStyle = P.soft; const more = !(has.about[i + 1] > 0) && plan.text.length > i + 1; put(plan.text[i] + (more ? '…' : ''), x, y, 12.5 * u, TEXT, w, p); });
@@ -765,7 +765,7 @@ function choose(n) {
   top.append(acts);
   if (n.hub) top.append(el('p', {textContent: words(n.fanin, 'file depends', 'files depend') + ' on this. Changes here reach far.'}));
   explainPart(body, n); changePart(body, n); if (n.says && n.says.length) part(body, n.flow ? 'About this flow' : n.svc ? 'About this ' + kindOf(n).toLowerCase() : n.step ? 'What it does' : 'What it says', '', el('dl', {className: 'doc1'}, ...n.says.flatMap(([a, b]) => [el('dt', {textContent: a}), el('dd', {textContent: b})]))); savedBy(body, n); modelPart(body, n); sysParts(body, n);
-  accessPart(body, n);
+  accessPart(body, n); usedPart(body, n);
   if (!/block|docs|variable/.test(n.kind) && !isXml(n)) part(body, 'Compared with other ' + ({folder: 'folders', file: 'files', type: 'types', function: 'functions'}[group(n)] || 'parts'), '', radar(n));
   if (n.signature && n.kind !== 'folder') part(body, n.kind === 'variable' ? 'Defined as' : 'Signature', '', el('pre', {textContent: n.signature}));
   const big = biggest(n).slice(0, 5); if (big.length && !n.flow) part(body, 'Biggest parts', 'share of lines', ...big.map((c, i) => meter(withTakes(c), c.loc / (n.loc || 1), Math.round(100 * c.loc / (n.loc || 1)) + '%', 'hot')));
