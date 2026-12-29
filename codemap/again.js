@@ -63,6 +63,7 @@ function factsOf(m, path, own, only) {
     is(name, 'definition', at(id), n.kind, at(n.parent), d.native || '', !!d.property, !!d.fixed, !!d.ofClass, d.selfName || '', t(d.owner), t(d.extends), m.members.has(id)); if (n.parent !== path) of(name).at.add(n.parent);
     /* Which one of several with this name a call means, depends on what each takes, and on what the values given come from. */
     if (fn && MANY.test(L.id)) is(name, 'takes', spelled(x), (params(x) || []).map(p => (p.optional ? 1 : 0) + (p.many ? 2 : 0)).join(), t(d.returns));
+    if (fn && L.id === 'rust' && /\bFn(Mut|Once)?\b/.test(head)) { is(name, 'takes', head); comes(name, () => k.takesIn(id).map(p => (p.inputs || []).map(say).join()).join(';')); }
     /* Without a written type, what a function gives back is read from its body. */
     tells(name, head, t(d.owner), t(d.extends), ...(d.bases || []).map(t), ...(fn ? [] : L.bases(x.at).map(t)), !only && fn && b && !d.returns ? reach(L, b.parent || b, returns(L, b)) : '');
     if (fn) { of(name).n++; if (!only) of(name).head.push(head); comes(name, () => [say(k.returned(id)), lib(() => T.given(id, 0)), m.ownerOf(id)].join(' ')); }

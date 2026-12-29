@@ -600,8 +600,27 @@ class Linker {
     return null;
   }
   local(d, ctx) {
-    return this.m.once(d, 'type ' + standing(ctx), {k: 'local'}, () => { let e = null; if (d.type) e = this.typeOf(d.type, ctx) || {k: 'ext'}; else if (d.value) { e = this.value(d.value, ctx); if (e && e.k === 'def') e = null; }
+    return this.m.once(d, 'type ' + standing(ctx), {k: 'local'}, () => { let e = null; if (d.closure) e = this.handed(d); else if (d.type) e = this.typeOf(d.type, ctx) || {k: 'ext'}; else if (d.value) { e = this.value(d.value, ctx); if (e && e.k === 'def') e = null; }
     return e && (e.k === 'inst' || e.k === 'ext') ? e : {k: 'local'}; });
+  }
+  /* Rust: `shared.write(|index| ...)` does not say what `index` is, but the function that takes the closure does. */
+  takesIn(id) {
+    const x = this.m.info.get(id); if (!x || x.L.id !== 'rust') return []; const fn = x.def.body ? x.def.body.parent : x.def.name.parent, o = this.m.linker(x.path), ctx = {env: new Map(), cls: this.m.ownerOf(id)}, params = field(fn, 'parameters');
+    const bounds = n => n && (/^(type_parameters|where_clause)$/.test(n.type) ? kids(n) : []), said = [field(fn, 'type_parameters'), ...kids(fn).filter(c => c.type === 'where_clause')].flatMap(n => bounds(n) || []);
+    return (params ? kids(params) : []).filter(p => !/comment|attribute/.test(p.type)).map(p => {
+      if (p.type === 'self_parameter') return {self: true}; const t = field(p, 'type'), from = !t ? [] : t.type === 'type_identifier' ? said.filter(b => kids(b)[0] && kids(b)[0].text === t.text) : [t], fns = from.flatMap(b => b.type === 'function_type' ? [b] : b.descendantsOfType('function_type')).filter(f => f && /^(for\s*<[^>]*>\s*)?(\w+::)*Fn(Mut|Once)?\b/.test(f.text));
+      return fns.length !== 1 ? {} : {inputs: kids(field(fns[0], 'parameters')).map(n => o.typeOf(n, ctx))};
+    });
+  }
+  handed(d) {
+    const args = d.closure.parent, call = args && args.type === 'arguments' && args.parent; if (!call || call.type !== 'call_expression') return null; const f = field(call, 'function'), to = this.resolve(this.L.norm(f, this.L), d.ctx); if (!to || to.k !== 'def' || to.g) return null;
+    let takes = this.takesIn(to.n); if (f.type === 'field_expression' && takes[0] && takes[0].self) takes = takes.slice(1); const at = takes[kids(args).filter(c => !/comment|attribute/.test(c.type)).findIndex(c => c.id === d.closure.id)], e = at && at.inputs && at.inputs[d.i]; return e && e.k === 'inst' ? e : null;
+  }
+  /* What stands between the bars of a closure is only known inside it, and hides what has the same name outside. A name that is given again inside stays open. */
+  inClosure(n, ctx) {
+    const list = kids(n).find(c => c.type === 'closure_parameters'); if (!list) return ctx; const env = new Map(ctx.env), often = new Map(), count = c => { for (const d of this.L.decls(c)) if (d.name && !d.field) often.set(d.name.text, (often.get(d.name.text) || 0) + 1); kids(c).forEach(count); }; count(n);
+    kids(list).forEach((c, i) => { const all = c.type === 'identifier' ? [{name: c, closure: n, i, ctx}] : c.type === 'mut_pattern' ? [{name: kids(c).find(k => k.type === 'identifier'), closure: n, i, ctx}] : c.type === 'parameter' ? this.L.decls(c) : c.descendantsOfType('identifier').map(name => ({name})); for (const d of all) if (d.name) env.set(d.name.text, often.get(d.name.text) > 1 ? {} : d); });
+    return {...ctx, env};
   }
   memberOf(cls, id, skip) {
     const m = this.m, f = this.L.fieldName; const hit = m.walkUp(cls, id, m.members, skip); if (hit) return {k: 'def', n: hit};
@@ -734,6 +753,7 @@ class Linker {
         else ctx = {env: new Map(), cls: kind === 'module' && L.id === 'rust' ? null : (x && x.cls) || made};
       }
       else if (!ctx.env.size && L.family !== 'python' && /^(arrow_function|function_expression|function|do_block|block|lambda|lambda_literal|func_literal|closure_expression|anonymous_function)$/.test(n.type)) ctx = {...ctx, env: this.envOf(n)};
+      if (n.type === 'closure_expression' && L.id === 'rust') ctx = this.inClosure(n, ctx);
       if (L.skip) { const s = L.skip(n); if (s) skip.add(s.id); }
       if (skip.has(n.id) || names.has(n.id)) return;
       const x = L.norm(n, L);
