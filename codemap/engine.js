@@ -805,7 +805,7 @@ async function buildMap(files, name, extra, parseAll, progress = () => {}, befor
   const syntax = {}; for (const {id, L} of trees.values()) syntax[id] = syntax[id] || {title: TITLES[id], keywords: L.keywords, hash: !!L.hash, slash: L.family === 'c' || L.family === 'js', tick: L.strings === '`', triple: L.family === 'python' ? 2 : L.strings === '"""' || L.id === 'java' ? 1 : 0, char: !!L.noChar};
   const docs = Object.assign(Object.create(null), extra.readmes, {':says': extra.says, ':apexApi': extra.apexApi, ':packages': extra.packages, ':goModule': extra.goModule, ':crates': extra.crates, ':configs': extra.configs, ':layout': layoutOf(files, extra.setups || [], extra.given || [])});
   const m = new Mapper(sources, name, trees, docs), {nodes, edges, calls, outside, systems, touches, reaches, saves} = m.build(before);
-  const model = modelOf(m, {touches, systems}, extra), machines = machinesOf(m, edges, extra, model && model.stored);
+  const model = modelOf(m, {touches, systems}, extra), t0 = Date.now(), machines = machinesOf(m, edges, extra, model && model.stored); if (process.env.OVERFLY_DEBUG) console.error("machines", Date.now() - t0, "ms");
   return {mapper: m, data: {
     formatVersion: '0.2',
     project: {name, commit: extra.commit || null, generatedAt: new Date().toISOString(), files: trees.size, languages: Object.fromEntries(Object.entries(counts).sort((a, b) => b[1] - a[1])), failed, calls, syntax},
