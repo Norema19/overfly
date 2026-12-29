@@ -96,6 +96,7 @@ dialog{border:1px solid var(--line);border-top:2px solid var(--hue);padding:26px
 dialog::backdrop{background:#000a}
 dialog h2{margin:0 40px 8px 0;font:500 24px/1.15 var(--sans)}
 dialog p{margin:0 0 16px;color:var(--soft)}
+#aibox label{display:block;margin:0 0 14px;color:var(--dim);font-size:13px}#aibox input,#aibox select{display:block;width:100%;height:36px;margin-top:4px;padding:0 9px;font:14px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:0}#aibox select{padding:0 6px}#aibox input:focus,#aibox select:focus{outline:1px solid var(--hue);outline-offset:-1px}#aibox p{font-size:13.5px;line-height:1.5;margin-bottom:14px}#aibox .acts{margin:-6px 0 12px}#aibox .acts button{min-height:28px;font-size:13px}#aibox .end{display:flex;align-items:center;gap:18px}#aibox .end button{color:var(--hue);min-height:36px}#aibox .end .go{border:1px solid var(--hue);padding:0 16px}#aibox button:disabled{color:var(--dim);border-color:var(--line)}#aibox [role=status]{min-height:21px;margin:12px 0 0;overflow-wrap:anywhere}#aibox .bad{color:var(--red)}#aibox .good{color:var(--back)}
 dialog code{font:14px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);display:block;padding:10px 12px;overflow-wrap:anywhere}
 details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:13px/1.5 var(--sans);max-height:180px;overflow:auto}
 .deck{display:flex;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);flex:none}.deck button{height:34px;min-width:38px;display:flex;align-items:center;justify-content:center;gap:9px;color:var(--soft);border-right:1px solid var(--line)}.deck #play{color:var(--bg);background:var(--hue);padding:0 18px 0 14px;font-weight:500;min-width:104px}.deck button:hover{color:var(--ink);background:var(--lift)}.deck #play:hover{color:var(--bg);background:var(--hue);filter:brightness(1.12)}#pace{height:34px;border:0;border-right:1px solid var(--line);background:none;color:var(--soft);font:400 13px var(--mono);padding:0 6px 0 12px;cursor:pointer}#pace option{background:var(--card);color:var(--ink)}
@@ -168,6 +169,7 @@ details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:1
  <button class="main" id="chg" hidden aria-label="What changed" aria-pressed="false" title="Open the list of changes (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3.5 8h7M14 12h7M14 18h7M17.5 8.5v7"/></svg><span>Changes</span><i></i></button>
   <button class="main" id="route" aria-label="Route between two parts" aria-pressed="false" title="Pick two parts and see how one reaches the other (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><path d="M8 18.5h6a3.2 3.2 0 000-6.5h-4a3.2 3.2 0 010-6.5h6"/></svg><span>Route</span></button>
   <button class="main" id="tests" hidden aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4v6L4.5 19.5h15L14.5 10V4M8 4h8M7.5 14.5h9"/></svg><span>Hide tests</span></button>
+  <button class="main" id="mind" hidden aria-label="AI explanations" aria-haspopup="dialog" title="Choose which AI explains the code, or none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg><span>AI</span></button>
   <button class="main" id="list" aria-label="List of files, types and functions" aria-pressed="false" title="Open the list of files, types and functions (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h4M18 5v14M14.5 15.5L18 19l3.5-3.5"/></svg><span>List</span></button>
   <button class="main" id="side" aria-label="Details in the sidebar" aria-pressed="false" title="Open the sidebar (D)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17v14h-17z"/><path class="in" d="M14 5h6.5v14H14z"/></svg><span>Details</span></button>
   <div id="ons"></div>
@@ -205,10 +207,11 @@ details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:1
   <p>Run this on your computer. It reads the folder and opens the map in your browser. Your code stays on your machine.</p>
   <code>overfly path/to/your/code</code>
   <p style="margin-top:14px">Name several folders to see several services or repositories on one map.</p>
-  <p style="margin-top:14px">While it runs, you can also run your code for real from the page and replay what it did, and change a function in its card. Add <code style="display:inline;padding:2px 6px">--page</code> to get the map as one file instead. Add <code style="display:inline;padding:2px 6px">--ai</code> to have parts explained in plain words by Claude: what you ask about is then sent to it.</p>
+  <p style="margin-top:14px">While it runs, you can also run your code for real from the page and replay what it did, and change a function in its card. Add <code style="display:inline;padding:2px 6px">--page</code> to get the map as one file instead. Under "Explore" you can choose an AI that explains parts in plain words: what you ask about is then sent to it.</p>
   <p style="margin-top:14px">It reads Python, JavaScript, TypeScript, Java, Kotlin, C#, Go, Rust, Ruby, PHP, Swift, C, C++ and Salesforce projects (Apex, triggers, flows and components). It needs Node.js 18 or later.</p>
   <details id="credit" style="margin-top:14px" hidden><summary>About the sample</summary><pre></pre></details>
 </dialog>
+<dialog id="aibox" aria-labelledby="aih"></dialog>
 <script type="application/json" id="data">__MAP_DATA__</script>
 <script>
 {
@@ -419,7 +422,7 @@ function load(data) {
     for (const s of e.sites || []) { if (!per.has(s.line)) per.set(s.line, []); per.get(s.line).push({a: s.startCol, b: s.endCol, to: b, kind: e.kind, sure: edge.sure && !s.guessed}); }
   }
   hiddenLinks(data.edges); ASPECT = innerWidth < 700 ? 1 : 1.5; CHIP = innerWidth < 700 ? 112 : 152;
-  $('keyx').hidden = !data.ai; measure(); readSystems(data); readAccess(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes);
+  $('mind').hidden = !runLive(); $('keyx').hidden = !data.ai && !runLive(); measure(); readSystems(data); readAccess(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes);
   root.w = WORLD; root.h = WORLD * clamp((H - m.t - m.b) / (W - m.l - (beside ? sideW + 12 : m.r)), .45, 1.5); place(root, 0, 0); keepBase(); spread(); describe(root); for (const t of root.sys) if (t.ents) furnish(t);
   document.title = root.name + ' code map';
   $('panel').hidden = true; document.body.classList.remove('open'); teaching = false; $('hint').style.opacity = 1;
@@ -5584,12 +5587,15 @@ addEventListener('keydown', e => {
   if (/^z$/i.test(e.key) && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) { if (editLive() && M.live.undo && !(act && act.real)) { e.preventDefault(); editUndo(); } return; }
   if (!/^e$/i.test(e.key) || e.metaKey || e.ctrlKey || e.altKey || act && act.real) return; const n = live() ? live().n : byKey && hot && !hot.link ? hot : lens && hot === lens ? lens : current().code ? current() : sel; if (n && canEdit(n)) { e.preventDefault(); editOpen(n); }
 });
-/* ---- A part explained in plain words by an AI. Only there when the map was started with --ai. Nothing is sent until you press
-   "Explain"; the command does the asking (explain.js there). A place that is explained also gives one line to the
+/* ---- A part explained in plain words by an AI. Only there when someone chose an AI (choose.js). Nothing is sent until you press
+   "Explain"; the command does the asking (explain.js and ai.js there). A place that is explained also gives one line to the
    folders, files and types in it, and to the functions that matter most. ---- */
 const canExplain = n => !!M.ai && !isGone(n) && /^(project|folder|file|class|interface|enum|module|type|function|method)$/.test(n.kind);
 const aiOf = n => M.ai && M.ai.said[n.id] || null;
-const askedFor = new Map();                          /* id: {since} while Claude is writing, {fault} when it did not work */
+const aiName = () => { const t = M.ai && M.ai.to; return t ? t.model || t.name : 'The AI'; };
+/* Who gets the code, in full. */
+const aiWhere = (t = M.ai && M.ai.to) => !t ? 'the AI' : t.name === 'Claude Code' ? 'Claude, through Claude Code on this computer' : (t.model ? t.model + ' at ' : '') + t.name + (t.where && t.where !== t.name ? ' (' + t.where + ')' : '') + (t.cloud ? ', which passes it on to the servers of Ollama' : t.local ? ', on this computer' : '');
+const askedFor = new Map();                          /* id: {since} while the AI is writing, {fault} when it did not work */
 /* The one line for a card, broken to its width. */
 function aiLines(n, chars) {
   const s = aiOf(n); if (!s) return []; const key = 'aiwrap' + chars; if (n[key] && n[key].of === s) return n[key].lines;
@@ -5608,7 +5614,7 @@ function explainKey(n, x, y, u) {
 function explainShow(n) { if (!canExplain(n)) return; if (!(n === root ? !$('panel').hidden && !listing && !act && !sel : listed(n))) showIn(n); const s = aiOf(n); if (!s || !s.what) explainAsk(n); const box = $('aisay'); if (box) box.scrollIntoView({block: 'nearest'}); }
 async function explainAsk(n) {
   const id = n.id, was = askedFor.get(id); if (was && was.since) return; askedFor.set(id, {since: Date.now()}); explainDraw(id); dirty(); let r;
-  try { const res = await fetch('/explain', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({token: M.live && M.live.token, id})}); r = await res.json(); if (!res.ok && !r.error) r = {error: 'It could not be done.'}; } catch { r = {error: 'The map is no longer running in your terminal. Start it again with --ai.'}; }
+  try { const res = await fetch('/explain', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({token: M.live && M.live.token, id})}); r = await res.json(); if (!res.ok && !r.error) r = {error: 'It could not be done.'}; } catch { r = {error: 'The map is no longer running in your terminal. Start it again.'}; }
   if (r.error) askedFor.set(id, {fault: r.error}); else { askedFor.delete(id); if (M.ai) Object.assign(M.ai.said, r.said); for (const m of nodes) if (r.said[m.id]) for (const key in m) if (key.startsWith('want')) delete m[key]; }
   for (const key of [id, ...Object.keys(r.said || {})]) explainDraw(key); dirty();
 }
@@ -5635,17 +5641,63 @@ function explainFill(box, n) {
     if (s.watch && s.watch.length) box.append(el('h4', {textContent: 'Good to know'}), el('ul', {}, ...s.watch.map(t => el('li', {}, ...aiText(n, t)))));
   }
   const say = p('note small'), acts = el('div', {className: 'acts'}); box.append(acts); say.setAttribute('role', 'status');
-  if (a.since) { const tell = () => { say.textContent = 'Claude is reading this ' + what + '… ' + Math.round((Date.now() - a.since) / 1000) + ' s'; }; tell(); aiClock = setInterval(() => box.isConnected ? tell() : clearInterval(aiClock), 1000); return; }
+  if (a.since) { const tell = () => { say.textContent = aiName() + ' is reading this ' + what + '… ' + Math.round((Date.now() - a.since) / 1000) + ' s'; }; tell(); aiClock = setInterval(() => box.isConnected ? tell() : clearInterval(aiClock), 1000); return; }
   if (a.fault) { say.className = 'note small bad'; say.textContent = a.fault; }
-  else if (s && s.what) say.textContent = 'Written by AI from ' + ({code: 'the code', start: 'the first part of the code, which is very long', names: 'names, signatures and notes only, because the code is too long'}[s.from] || 'the code') + '. It can be wrong.';
-  else say.textContent = (s ? (s.why ? 'It has a line because ' + s.why + '. ' : '') : '') + 'Explaining sends ' + (/function|method/.test(n.kind) ? 'this code, the lines that call it and the names of what it uses' : 'the code of this ' + what + ', or only its names and signatures when it is long,') + ' to Claude, through Claude Code on this computer.';
+  else if (s && s.what) say.textContent = 'Written by ' + (s.by || 'AI') + ' from ' + ({code: 'the code', start: 'the first part of the code, which is very long', names: 'names, signatures and notes only, because the code is too long'}[s.from] || 'the code') + '. It can be wrong.';
+  else say.textContent = (s ? (s.why ? 'It has a line because ' + s.why + '. ' : '') : '') + 'Explaining sends ' + (/function|method/.test(n.kind) ? 'this code, the lines that call it and the names of what it uses' : 'the code of this ' + what + ', or only its names and signatures when it is long,') + ' to ' + aiWhere() + '.';
   if (M.ai.demo && !(s && s.what)) say.textContent = 'In this sample, the answers were written beforehand. Nothing is sent.';
   if (!(M.ai.demo && s && s.what)) acts.append(el('button', {textContent: a.fault ? 'Try again' : s && s.what ? 'Write it again' : s ? 'Explain more' : 'Explain this ' + what, title: 'Explain in plain words (X)', onclick: () => explainAsk(n)}));
+  if (runLive()) acts.append(el('button', {textContent: 'Choose the AI', title: 'Which AI explains the code, or none', onclick: () => mindOpen()}));
 }
 addEventListener('keydown', e => {
   if (!M || !M.ai || !/^x$/i.test(e.key) || e.metaKey || e.ctrlKey || e.altKey || edBox.open || $('dlg').open || act && act.real || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
   const n = live() ? live().n : hot && !hot.link ? hot : sel || current(); if (n && canExplain(n)) { e.preventDefault(); explainShow(n); }
 });
+/* ---- Which AI explains the code: none, Claude Code, a service with your own key, or a model on your computer. The command keeps the choice
+   (ai.js there). A key goes from this field to the command and never comes back: the page only knows that there is one. ---- */
+let mindAt = null;                                     /* what is filled in, while the box is open */
+const mindSet = () => M.live.ai, mindOf = id => mindSet().services.find(s => s.id === id);
+function mindOpen() {
+  const s = mindSet(), id = s.use !== 'off' ? s.use : 'off'; mindAt = {use: id, url: s.other.url, speaks: s.other.speaks, key: '', model: s.models[id] || '', list: null, busy: '', said: '', bad: false};
+  if (!$('aibox').open) $('aibox').showModal(); mindDraw(); $('aibox').querySelector('select').focus();
+}
+async function mindAsk(act) {
+  const m = mindAt; if (m.busy) return; m.busy = act; m.said = {models: 'Asking for the list…', try: 'Asking about a two-line example, not your code…', save: '', forget: ''}[act]; m.bad = false; mindSay(); let r; const at = Date.now();
+  try { const res = await fetch('/ai', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({token: M.live.token, act, choice: {use: m.use, url: m.url, speaks: m.speaks, key: m.key, model: m.model}})}); r = await res.json(); } catch { r = {error: 'The map is no longer running in your terminal. Start it again.'}; }
+  m.busy = ''; if (r.settings) M.live.ai = r.settings; if (mindAt !== m && act !== 'save') return;
+  if (r.error) { m.said = r.error; m.bad = true; return mindSay(); }
+  if (act === 'models') { m.list = r.models; m.said = r.models.length ? '' : 'There are no models here yet.'; mindDraw(); const l = $('ailist'); if (l) l.focus(); }
+  else if (act === 'try') { m.said = 'It works, in ' + Math.max(1, Math.round((Date.now() - at) / 1000)) + ' s. It said about the example: ' + r.short; m.good = true; mindSay(); m.good = false; }
+  else if (act === 'forget') { m.said = 'The key is removed from this computer.'; mindDraw(); }
+  else { if (r.ai) M.ai = r.ai; else delete M.ai; if (mindAt === m) $('aibox').close(); askedFor.forEach((a, id) => { if (a.fault) askedFor.delete(id); }); renewMap(M); toast(M.ai ? 'Parts are now explained by ' + aiWhere() + '. Press X on one, or choose "Explain".' : 'AI explanations are off.'); }
+}
+function mindSay() { const p = $('aibox').querySelector('[role=status]'), m = mindAt; if (!p || !m) return; p.textContent = m.said; p.className = m.bad ? 'bad' : m.good ? 'good' : ''; for (const b of $('aibox').querySelectorAll('.acts button,.end button')) b.disabled = !!m.busy; }
+function mindDraw() {
+  const box = $('aibox'), m = mindAt, set = mindSet(), s = m.use === 'off' ? null : mindOf(m.use), other = m.use === 'other', speaks = other ? m.speaks : s && s.speaks;
+  const field = (name, input, ...more) => el('label', {}, name, input, ...more), type = (key, props) => el('input', {value: m[key], spellcheck: false, autocomplete: 'off', oninput: e => { m[key] = e.target.value; if (key !== 'key') tell(); }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); mindAsk('save'); } }, ...props});
+  const origin = () => { if (!other) return s ? s.origin : ''; try { return new URL(/:\/\//.test(m.url) ? m.url : (/^(localhost|127\.)/.test(m.url) ? 'http://' : 'https://') + m.url).origin; } catch { return ''; } };
+  const kept = () => set.keys.includes(origin()), near = () => /^http:\/\/(localhost|127\.|\[::1\])/.test(origin()), note = el('p', {}), key = s && s.id !== 'claude' && !/ollama|lmstudio/.test(s.id) ? type('key', {type: 'password', ariaLabel: 'Key'}) : null, forget = el('button', {type: 'button', textContent: 'Remove the kept key', onclick: () => mindAsk('forget')});
+  const tell = () => {
+    if (key) { key.placeholder = kept() ? 'A key is kept. Type here to replace it' : set.env ? 'Empty: the one in OVERFLY_AI_KEY is used' : other ? 'Leave empty if it needs none' : 'Paste your key'; forget.hidden = !kept(); }
+    if (!s) return void (note.textContent = 'The map works the same without an AI. Nothing of your code is sent anywhere.');
+    const cloud = speaks === 'ollama' && /[:-]cloud$/.test(m.model.trim());
+    note.textContent = 'When you choose "Explain" on a part, its code goes to ' + aiWhere({name: other ? (origin() ? new URL(origin()).host : 'that service') : s.name, model: m.model.trim(), where: other || s.id === 'claude' ? '' : new URL(s.url).host, local: near() && !cloud, cloud}) + '. Nothing is sent before that.' + (near() && !cloud ? '' : ' Do not use it on code that you may not share with that service.') + (key ? ' The key is kept in ' + set.file + ', which only you can read, and is sent to no other address.' : '');
+  };
+  box.replaceChildren(el('button', {className: 'x', ariaLabel: 'Close', onclick: () => box.close()}), el('h2', {id: 'aih', textContent: 'AI explanations'}), el('p', {textContent: 'An AI can explain a part of the code in plain words. This is optional, and you choose which one.'}),
+    field('Explained by', el('select', {onchange: e => { m.use = e.target.value; m.model = set.models[m.use] || ''; m.key = ''; m.list = null; m.said = ''; m.bad = false; mindDraw(); box.querySelector('select').focus(); }}, el('option', {value: 'off', textContent: 'Nobody (off)', selected: !s}), ...set.services.map(v => el('option', {value: v.id, textContent: v.says, selected: v === s})))));
+  box.firstChild.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  if (other) box.append(field('Address', type('url', {placeholder: 'https://api.example.com/v1'})), field('Speaks the language of', el('select', {onchange: e => { m.speaks = e.target.value; m.list = null; mindDraw(); }}, ...[['openai', 'OpenAI (most services)'], ['anthropic', 'Anthropic'], ['ollama', 'Ollama']].map(([v, name]) => el('option', {value: v, textContent: name, selected: v === m.speaks})))));
+  if (key) box.append(field('Key', key), el('div', {className: 'acts'}, forget));
+  if (s) {
+    const model = type('model', {placeholder: s.id === 'claude' ? 'Empty: the one Claude Code uses' : 'The name of a model'}); box.append(field('Model', model));
+    if (m.list && m.list.length) box.append(field('Models of ' + (other ? 'this service' : s.name), el('select', {id: 'ailist', onchange: e => { m.model = model.value = e.target.value; tell(); }}, el('option', {value: m.model, textContent: 'Choose from ' + m.list.length, selected: true}), ...m.list.map(v => el('option', {value: v, textContent: v})))));
+    else if (s.id !== 'claude') box.append(el('div', {className: 'acts'}, el('button', {type: 'button', textContent: 'Show its models', onclick: () => mindAsk('models')})));
+  }
+  box.append(note, el('div', {className: 'end'}, el('button', {type: 'button', className: 'go', textContent: 'Save', onclick: () => mindAsk('save')}), ...(s ? [el('button', {type: 'button', textContent: 'Try it first', title: 'Asks about a two-line example, not your code', onclick: () => mindAsk('try')})] : [])), el('p', {role: 'status'})); tell(); mindSay();
+}
+$('mind').onclick = mindOpen; $('aibox').addEventListener('close', () => { mindAt = null; $('aibox').replaceChildren(); cv.focus({preventScroll: true}); });
+/* The keys of the map rest while this box is open. */
+$('aibox').addEventListener('keydown', e => e.stopPropagation());
 /* ---- An edit, tried out: one scenario runs with the code as it was and with the edit in it, and the two are laid side by side.
    The command does it in a copy of the project (twice.js there), so it can be done before the edit is saved. ---- */
 /* The edit it is about: {n, file, label, edit: what the command is asked with, ed: the window it came from, while it is not saved}. */
@@ -5759,7 +5811,8 @@ const MENUS = [
     {icon: 'side', name: 'Details', says: 'All about the part you are at, in a sidebar', key: 'D', go: press('side'), on: () => !$('panel').hidden && !listing && !routing}, '-',
     {icon: 'route', name: 'Route', says: 'Pick two parts and see how one reaches the other', key: 'R', go: press('route'), on: () => !!route},
     {icon: 'runbtn', name: 'Play a scenario', says: 'Watch what happens in the code, step by step', there: () => phrase('runbtn'), go: press('runbtn')},
-    {icon: 'chg', name: 'Changes', says: 'What is new, different or gone in this version', key: 'C', there: () => phrase('chg'), go: press('chg'), on: () => reviewing()}, '-',
+    {icon: 'chg', name: 'Changes', says: 'What is new, different or gone in this version', key: 'C', there: () => phrase('chg'), go: press('chg'), on: () => reviewing()},
+    {icon: 'mind', name: 'AI explanations', says: 'Parts of the code in plain words, by an AI that you choose. Off until you do', there: () => phrase('mind'), go: press('mind'), on: () => !!M.ai}, '-',
     {icon: 'link', name: 'Copy a link', says: 'A link that brings you back to this exact place', key: 'K', go: press('link')}]],
   ['View', [
     {icon: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 8.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7', name: 'Light up', says: 'Keep one kind of part bright and dim the rest', there: () => kindsHere.length > 0, opts: () => [null, ...kindsHere].map(t => ({name: lightName(t), on: only === t, go: () => { if (only !== t) setOnly(t || only); }}))},
@@ -5832,7 +5885,7 @@ addEventListener('keydown', e => {
   if (e.key === '?') { e.preventDefault(); return helpShow($('key').hidden); }
   if (e.key.length > 1 || e.key === ' ') return; if (!$('tools').hidden) toolsShow(null); if (document.body.classList.contains('running')) return;
   const no = NOTHERE[e.key.toLowerCase()]; if (no) { if (!phrase(no[0])) toast(no[1]); }
-  else if (e.key.toLowerCase() === 'x' && !M.ai) toast('Explanations in plain words are off. Start with --ai to have them.');
+  else if (e.key.toLowerCase() === 'x' && !M.ai) { if (runLive()) { e.preventDefault(); mindOpen(); } else toast('This page is a file, so no AI can explain the code in it.'); }
   else if (e.key.toLowerCase() === 'e' && !M.live) toast('This page is a file: it shows the code, but cannot change it.');
   else if (/^[a-z]$/i.test(e.key) && !/[ktlrdxecsnp]/i.test(e.key)) toast('That key does nothing here. Press ? for all keys.');
 });
