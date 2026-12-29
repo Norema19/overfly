@@ -19,7 +19,7 @@ about   One or two sentences more. May be left out.
 areas   The columns, from left to right. May be left out.
 parts   Three to nine read best. "id" is a short word for the steps, "name" is for people, "say" is one line on what it does here.
         "code" is where it lives: a file or folder ("src/load.ts"), something in a file ("src/load.ts#fetchWebsite",
-        "Cart.java#Cart.add") or a table ("table orders"). A list puts several pieces of code in one part. No piece of code can be in two parts.
+        "Cart.java#Cart.add") or a table ("table orders", or "table orders in shop/schema.sql" when there are two). A list puts several pieces of code in one part. No piece of code can be in two parts.
         "kind" without "code" is for what is not code of this project:
         used by the code: ${OUT.join(', ')}. With "system" when there are several, such as "Kafka";
         setting the code off: ${ENTER.join(', ')}. A step from such a part to code is a request that comes in, a command, and so on.
@@ -34,10 +34,11 @@ parts   Three to nine read best. "id" is a short word for the steps, "name" is f
         wait      a pause, a timer, waiting for work     end       where it stops: a return, an error, or the last line
 steps   In the order in which they happen. "say" is what happens, in a few words. What proves a step:
         - from code to code: a call that Overfly followed, at once or over functions in between. Building an object or a record is no
-          proof, unless its constructor goes on to do something. A best guess from the name alone is no proof either
+          proof, unless its constructor goes on to do something. A best guess from the name alone is no proof either.
+          What an interface promises leads on to the code that carries it out, when there is only one
         - from code to a table or a system: a place where the code uses it
         - from an endpoint, command, schedule and so on to code: that this code answers to it
-        - back to a part that asked before: its answer
+        - back to a part that asked before: its answer. Say "answer": true when the code has other links that way as well
         - from a part to itself: a function inside the part that it calls, named in "code" of the step
         - to a decision, loop, parallel, wait or end: from the part whose code holds it, or that calls the function it is in, and from
           another one of these before it in the same function
@@ -111,7 +112,9 @@ function finder(data) {
   const put = (from, l) => { if (!out.has(from)) out.set(from, []); out.get(from).push(l); };
   for (const e of data.edges) if (LEADS.has(e.kind) && e.change !== 'removed') put(e.from, {to: e.to, kind: e.kind, lines: lines((e.sites || []).map(s => s.line)), sure: e.confidence === 'resolved'}); else if (e.kind === 'references' && e.change !== 'removed') { if (!named.has(e.from)) named.set(e.from, []); named.get(e.from).push({to: e.to, lines: lines((e.sites || []).map(s => s.line))}); }
   const stored = data.model ? data.model.stored : [];
-  for (const e of stored) for (const s of new Set([e.name, e.table, e.asName])) if (s && !tables.has(s.toLowerCase())) tables.set(s.toLowerCase(), e);
+  for (const e of stored) for (const s of new Set([e.name, e.table, e.asName])) if (s && !(tables.get(s.toLowerCase()) || []).includes(e)) tables.set(s.toLowerCase(), [...tables.get(s.toLowerCase()) || [], e]);
+  /* Two parts of a project can each have a table of the same name. Then the file says which is meant. */
+  const tableRef = e => { const name = e.table || e.name, twins = tables.get(name.toLowerCase()) || []; return 'table ' + name + (twins.length > 1 ? ' in ' + (twins.filter(t => t.path === e.path).length > 1 ? e.path + ':' + e.line : e.path || e.id) : ''); };
   const nameOf = new Map((data.systems || []).map(y => [y.id, y.name])), touches = data.touches || [], spots = new Map(), systems = new Map(), spot = (node, key, l) => { const k = node + '\0' + key; if (!spots.has(k)) spots.set(k, []); spots.get(k).push(...l || []); };
   for (const t of touches) if (t.ent) spot(t.node, t.ent, t.lines);
   for (const e of stored) for (const [id, op] of e.uses || []) put(id, {to: 'table ' + e.id, kind: 'table', op: op || 'uses', lines: lines(spots.get(id + '\0' + e.id) || []), sure: true});
@@ -125,11 +128,15 @@ function finder(data) {
     r.idle = !r.by.some(k => (out.get(k) || []).some(l => l.sure && l.to !== id && !(l.kind === 'calls' && (made(l.to) || {}).idle))); return r;
   };
   for (const l of [...out.values()].flat()) if (l.kind === 'calls') { const m = made(l.to); if (m) { l.op = 'builds'; l.idle = m.idle; l.by = m.by; } }
+  /* What an interface promises is done by the one that carries it out. With several, it depends on the object, so none is certain. */
+  const TESTS = /(^|[\/_.-])(tests?|specs?|mocks?|fakes?|stubs?|__\w+__)([\/_.-]|$)/i, doers = new Map(), does = (id, d) => { if (TESTS.test((byId.get(d.id) || {path: 'test'}).path)) return; if (!doers.has(id)) doers.set(id, []); doers.get(id).push(d); };
+  for (const n of data.nodes) { for (const id of n.keeps || []) does(id, {id: n.id}); for (const d of n.filledBy || []) does(n.id, d); }
+  for (const [id, list] of doers) for (const d of list) put(id, {to: d.id, kind: 'calls', op: 'runs', lines: [], sure: list.length === 1, many: list.length, ...(d.start ? {span: [d.start, d.end]} : {})});
   const read = new Map(), all = id => { const s = [id]; for (let i = 0; i < s.length; i++) s.push(...kids.get(s[i]) || []); return s; };
   /* The names nearest to one that is not there: same last word first, then those that hold it. */
   const near = ref => { const file = ref.split('#')[0], last = ref.split(/[#/.]/).filter(Boolean).pop() || ref, low = last.toLowerCase(), hit = []; for (const [s, l] of byName) { const a = s.toLowerCase(), v = a === low ? 0 : low.length > 3 && (a.includes(low) || a.length > 3 && low.includes(a)) ? 1 + Math.abs(a.length - low.length) / 20 : 9; if (v < 3) for (const n of l) if (!/#L\d+/.test(n.id)) hit.push([v - (n.path === file ? 2 : 0), n.id]); } return [...new Map(hit.sort((a, b) => a[0] - b[0] || a[1].length - b[1].length).map(h => [h[1], 1])).keys()].slice(0, 3); };
   function find(ref) {
-    const t = ref.match(/^table[ :]\s*(.+)$/i); if (t) { const e = tables.get(t[1].toLowerCase()); return e ? {id: 'table ' + e.id, table: e} : {no: `there is no table "${t[1]}"${tables.size ? '. Tables: ' + stored.slice(0, 12).map(e => e.table || e.name).join(', ') + (stored.length > 12 ? ' and more' : '') : ' in this project'}`}; }
+    const t = ref.match(/^table[ :]\s*(.+)$/i); if (t) { const [, name, where] = t[1].match(/^(.*?)(?:\s+in\s+(\S+))?$/), low = name.toLowerCase(), hits = (tables.get(low) || []).filter(e => !where || (e.path || e.id) === where || e.path + ':' + e.line === where), e = hits[0] || !where && stored.find(e => e.id === name); if (hits.length > 1) return {no: `"${ref}" can be ${hits.length} tables: ${hits.map(tableRef).join(', ')}`}; return e ? {id: 'table ' + e.id, table: e} : {no: `there is no table "${name}"${where ? ' in ' + where : ''}${tables.size ? '. Tables: ' + stored.slice(0, 12).map(e => tableRef(e).slice(6)).join(', ') + (stored.length > 12 ? ' and more' : '') : ' in this project'}`}; }
     const id = ref.replace(/^\.\//, '').replace(/\/$/, ''), n = byId.get(id); if (n && id !== '.') return {id: n.id};
     /* The end of a path will do, as long as it says which one. */
     const [file, name] = id.split('#'), ends = data.nodes.filter(n => name ? n.id.endsWith('#' + name) && ('/' + n.path).endsWith('/' + file) : /\//.test(id) && n.id === n.path && ('/' + n.path).endsWith('/' + id)), named = ends.length ? ends : id.includes('#') || id.includes('/') ? [] : byName.get(id) || [];
@@ -138,22 +145,22 @@ function finder(data) {
   }
   /* The logic of one function: its decisions, loops and so on. Null when that cannot be read. */
   const known = new Map(), logicOf = id => { if (!known.has(id)) { const n = byId.get(id), t = n && n.range && data.sources && data.sources[n.path]; known.set(id, t ? logic.look(n.language, t, n.range) : null); } return known.get(id); };
-  return {byId, out, named, enters, systems, all, find, near, stored, touches, logicOf, sources: data.sources || {}, text: (id, line) => { const n = byId.get(id), t = n && data.sources && data.sources[n.path]; if (!t || !line) return ''; if (!read.has(n.path)) read.set(n.path, t.split('\n')); return (read.get(n.path)[line - 1] || '').trim().slice(0, 300); }};
+  return {byId, out, tableRef, named, enters, systems, all, find, near, stored, touches, logicOf, sources: data.sources || {}, text: (id, line) => { const n = byId.get(id), t = n && data.sources && data.sources[n.path]; if (!t || !line) return ''; if (!read.has(n.path)) read.set(n.path, t.split('\n')); return (read.get(n.path)[line - 1] || '').trim().slice(0, 300); }};
 }
 
 /* How one part reaches another in the code: the shortest ways over links that are certain, from anything in the first to anything in the
    second, best first. `at` and `line` say where it has to start, `goal` where it should end if it can. With `any`, best guesses count too; with `all`,
    longer ways are told as well, after the short ones. */
 function waysTo(F, S, T, {at, line, goal, any, all, only} = {}) {
-  const by = new Map(), seen = new Set(S), found = []; let row = at ? F.all(at).filter(id => S.has(id)) : [...S];
+  const by = new Map(), found = [], first = at ? F.all(at).filter(id => S.has(id)) : [...S], seen = new Set(at ? first : S), key = (id, span) => span ? id + '\0' + span : id; let row = first.map(id => ({id, key: id}));
   for (let deep = 0; deep < DEEP && row.length; deep++) {
-    const next = [], hits = [], on = (id, l, to) => { if (seen.has(to) || !F.byId.has(to)) return; seen.add(to); by.set(to, {id, l}); next.push(to); };
-    for (const id of row) for (const l of F.out.get(id) || []) {
-      if (!l.sure && !any || !deep && line && !l.lines.includes(line) || !deep && only && !only(id, l)) continue; if (l.idle) continue;
-      const to = T.has(l.to) ? l.to : (l.by || []).find(x => T.has(x)); if (to) { hits.push({v: (l.sure ? 0 : 1) + (/#L\d+$/.test(id) ? .5 : 0) - (goal === l.to ? 2 : 0), id, l}); continue; }
-      on(id, l, l.to); for (const x of l.by || []) on(id, l, x);
+    const next = [], hits = [], on = (x, l, to) => { const k = key(to, l.span); if (seen.has(k) || !F.byId.has(to)) return; seen.add(k); by.set(k, {x, l}); next.push({id: to, key: k, span: l.span}); };
+    for (const x of row) for (const l of F.out.get(x.id) || []) {
+      if (!l.sure && !any || !deep && line && !l.lines.includes(line) || !deep && only && !only(x.id, l) || x.span && !l.lines.some(n => n >= x.span[0] && n <= x.span[1])) continue; if (l.idle) continue;
+      const to = T.has(l.to) ? l.to : (l.by || []).find(x => T.has(x)); if (to) { hits.push({v: (l.sure ? 0 : 1) + (/#L\d+$/.test(x.id) ? .5 : 0) - (goal === l.to ? 2 : 0), x, l}); continue; }
+      on(x, l, l.to); for (const y of l.by || []) on(x, l, y);
     }
-    found.push(...hits.sort((a, b) => a.v - b.v).map(best => { const steps = [{id: best.id, l: best.l}]; while (by.has(steps[0].id)) steps.unshift(by.get(steps[0].id)); return steps; })); if (found.length && !all) break; row = next;
+    found.push(...hits.sort((a, b) => a.v - b.v).map(best => { const steps = [{id: best.x.id, l: best.l}]; for (let x = best.x; by.has(x.key);) { const b = by.get(x.key); steps.unshift({id: b.x.id, l: b.l}); x = b.x; } return steps; })); if (found.length && !all) break; row = next;
   }
   return found;
 }
@@ -163,7 +170,7 @@ const bare = id => nameIt(id).split('#').pop(), calls = l => /^(calls|next)$/.te
 /* Why a step was refused: what is there instead, so that it can be looked at again. A line that was pointed at is looked at first. */
 function whyNot(F, S, T, o = {}) {
   const from = o.at ? F.all(o.at).filter(id => S.has(id)) : [...S], here = l => !o.line || l.lines.includes(o.line), to = l => T.has(l.to) || (l.by || []).some(x => T.has(x));
-  const g = wayTo(F, S, T, {...o, any: true}), hop = g && g.find(x => !x.l.sure); if (hop) { const l = hop === g[0] && o.line || hop.l.lines[0]; return `at ${spotOf(F, hop.id, l)} there is a call that looks like ${bare(hop.l.to)}, but that is only a best guess from the name alone, so it is no proof`; }
+  const g = wayTo(F, S, T, {...o, any: true}), hop = g && g.find(x => !x.l.sure); if (hop && hop.l.many > 1) return `${bare(hop.id)} is a promise that ${hop.l.many} pieces of code carry out, and which one runs depends on the object. Name the one that this process uses as a part of its own, or leave the step out`; if (hop) { const l = hop === g[0] && o.line || hop.l.lines[0]; return `at ${spotOf(F, hop.id, l)} there is a call that looks like ${bare(hop.l.to)}, but that is only a best guess from the name alone, so it is no proof`; }
   for (const id of from) for (const l of F.out.get(id) || []) if (l.idle && here(l) && to(l)) return `${spotOf(F, id, o.line || l.lines[0])} only builds a ${bare(l.to)}. That sets nothing off, so it does not prove a step. Look for the line that does something with it`;
   for (const id of from) for (const l of F.named.get(id) || []) if (T.has(l.to) && here(l)) return `the code only names it, at ${spotOf(F, id, o.line || l.lines[0])}, and no call was found there`;
   if (o.at || o.line) {
@@ -192,7 +199,7 @@ function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
       else if (q.system && !there.includes(q.system)) { bad(`${own}: there is no ${q.kind} "${q.system}". There ${there.length === 1 ? 'is' : 'are'}: ${there.join(', ')}`); q.gone.push(q.system); } else if (!q.system && there.length > 1) bad(`${own} needs a "system", because the code has more than one ${q.kind}: ${there.join(', ')}`); else q.system = q.system || there[0]; }
     for (const r of refs) { const f = F.find(r); if (f.no) { bad(`${own}: ${f.no}`); q.gone.push(r); continue; }
       const inside = f.table ? [f.id] : F.all(f.id), clash = inside.find(x => taken.has(x)); if (clash) { bad(`${own}: ${r} is already in part "${taken.get(clash)}"`); continue; } for (const x of inside) taken.set(x, id);
-      q.ids.push(f.id); if (f.table) { const e = f.table; q.tables.push({id: f.id, name: e.table || e.name, path: e.path || '', line: e.line || 0, end: e.end || e.line || 0, fields: (e.fields || []).length}); } }
+      q.ids.push(f.id); if (f.table) { const e = f.table; q.tables.push({id: f.id, ref: F.tableRef(e), name: e.table || e.name, path: e.path || '', line: e.line || 0, end: e.end || e.line || 0, fields: (e.fields || []).length}); } }
     if (q.area && !out.areas.includes(q.area)) out.areas.push(q.area); parts.set(id, q); out.parts.push(q); sets.set(id, new Set(q.ids.length || q.gone.length || !q.system ? q.ids.flatMap(x => /^table /.test(x) ? [x] : F.all(x)) : ['kind ' + q.kind + ' ' + q.system]));
   }
   /* A part that holds a flow: its code is what the parts of that flow are, as far as no other part has it. */
@@ -212,10 +219,11 @@ function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
     const a = parts.get(s.from), b = parts.get(s.to), t = {from: s.from, to: s.to, say: say || ''}, S = a.logic ? new Set(F.all(a.logic.at)) : sets.get(a.id); let T = sets.get(b.id), from = S;
     const refuse = why => { out.refused.push({...t, no: i + 1, why}); bad(`${no}, "${t.say}", is not proven by the code: ${why}`); }, lost = [a, b].find(q => !q.logic && !sets.get(q.id).size); if (lost) { refuse(logic.TYPES.includes(lost.kind) ? `"${lost.id}" was not found in the code` : lost.flow ? `part "${lost.id}" has no code of its own` : lost.gone.length ? `the code of "${lost.id}" is gone` : `part "${lost.id}" has no code`); continue; }
     const proof = s.proof && typeof s.proof === 'object' ? s.proof : null, o = {goal: proof && proof.to}; if (s.at !== undefined) { const f = F.find(text(String(s.at), 300)); const P = /^kind /.test([...S][0]) && ENTER.includes(a.kind) ? T : S; if (f.no || !P.has(f.id) && !F.all(f.id).some(x => P.has(x))) { refuse(f.no || `${f.id}, named in "at", is not in part "${P === S ? a.id : b.id}"`); continue; } o.at = f.id; } if (Number.isInteger(s.line)) o.line = s.line;
+    const asked = a !== b ? out.steps.findLastIndex(p => p.from === b.id && p.to === a.id && p.how !== 'answer') : -1, answer = () => { const q = out.steps[asked]; if (/^(calls|builds|runs|asks|endpoint|command)$/.test(q.does) || /read/.test(q.does) || /^kind request/.test(q.goal)) { Object.assign(t, {how: 'answer', of: asked, via: []}); out.steps.push(t); } else refuse(`step ${asked + 1} only ${q.does} something, and that has no answer`); };
     /* True when the step has to say first which place it means. */
     const unclear = list => {
       if (list.length < 2 || proof) return false; const told = `${list.length} places could prove it: ${list.slice(0, 6).join('; ')}${list.length > 6 ? '; and more' : ''}`;
-      if (choose) { refuse(`${told}. Say in "at" and "line" which of these does what the step says, or leave it out when none does`); return true; } notes.push(`${no}: ${told}. The first was taken, because the step does not say which with "at" and "line"`); return false; };
+      if (choose) { refuse(`${told}. Say in "at" and "line" which of these does what the step says, or leave it out when none does${asked >= 0 ? `. If it is only the answer to step ${asked + 1}, say "answer": true` : ''}`); return true; } notes.push(`${no}: ${told}. The first was taken, because the step does not say which with "at" and "line"`); return false; };
     if (a.logic || b.logic) { const r = logicStep(F, s, a, b, {sets, steps: out.steps, parts, last, at: o.at}); if (r.unclear && unclear(r.unclear)) continue; for (const n of r.notes || []) notes.push(`${no} ${n}`); if (r.no) refuse(r.no); else { Object.assign(t, r.t); if (t.how === 'answer') { t.text = F.text(t.at, t.line); if (proof && typeof proof.text === 'string' && proof.text !== t.text) t.changed = `line ${t.line} was: ${text(proof.text, 160)}`; reached.add(t.to); out.steps.push(t); } else saw(); } continue; }
     if (s.when !== undefined) { bad(`${no} has "when", but "${a.id}" is no decision, loop or parallel`); continue; }
     if (a === b) {
@@ -223,30 +231,42 @@ function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
       t.code = f.id; T = new Set(F.all(f.id)); from = new Set([...S].filter(x => !T.has(x)));
     } else if (/^kind /.test([...S][0]) && ENTER.includes(a.kind)) {
       /* Something that sets the code off: the code has to be there for it. */
-      let all = [...T].flatMap(id => (F.enters.get(id) || []).map(e => [id, e])).filter(([id, e]) => e.type === a.kind && e.system === a.system && e.sure && (!o.at || F.all(o.at).includes(id)) && (!o.line || e.line === o.line)).sort((x, y) => (proof && y[0] === proof.at) - (proof && x[0] === proof.at)); if (!o.at && !proof && all.some(([id]) => comesIn(b, id))) all = all.filter(([id]) => comesIn(b, id)); const [id, e] = all[0] || []; if (!id) { refuse(`nothing in part "${b.id}" answers to ${a.kind === 'endpoint' || a.kind === 'event' ? 'an' : 'a'} ${a.kind}`); continue; }
+      let all = [...T].flatMap(id => (F.enters.get(id) || []).map(e => [id, e])).filter(([id, e]) => e.type === a.kind && e.system === a.system && e.sure && (!o.at || F.all(o.at).includes(id)) && (!o.line || e.line === o.line)).sort((x, y) => (proof && y[0] === proof.at) - (proof && x[0] === proof.at)); if (!o.at && !proof && all.some(([id]) => comesIn(b, id))) all = all.filter(([id]) => comesIn(b, id)); const [id, e] = all[0] || []; if (id && proof && typeof proof.at === 'string' && proof.at !== id && !o.at) { refuse(`${proof.at} answered to it when the flow was saved, and does not any more`); continue; } if (!id) { refuse(`nothing in part "${b.id}" answers to ${a.kind === 'endpoint' || a.kind === 'event' ? 'an' : 'a'} ${a.kind}`); continue; }
       if (unclear([...new Set(all.map(([id, e]) => `${spotOf(F, id, e.line)} ${bare(id)} answers to ${e.detail || e.type}`))])) continue;
       Object.assign(t, {how: 'enter', at: id, line: e.line || (F.byId.get(id).range || {}).startLine, goal: id, does: a.kind, detail: e.detail, via: []}); saw(); continue;
     }
-    let w = proof && !o.at && F.byId.has(proof.at) && S.has(proof.at) ? wayTo(F, from, T, {...o, at: proof.at}) : null, moved = !!proof && !w;
-    /* What the flow inside shows already is the best proof there is for the step out of it, and which line does it was said there. */
-    const shown = proof || a === b || !within.has(a.id) ? [] : within.get(a.id).steps.filter(x => x.at && S.has(x.at) && T.has(x.goal) && (!o.at || F.all(o.at).includes(x.at)) && (!o.line || x.line === o.line)).map(x => [x, wayTo(F, from, T, {at: x.at, line: x.line, goal: x.goal})]).filter(x => x[1]);
-    if (shown.length) { if (unclear([...new Map(shown.map(([x]) => [x.at + ' ' + x.line, `${spotOf(F, x.at, x.line)} ${x.does} ${bare(x.goal)}, as in "${x.say || x.when}" inside`])).values()])) continue; w = shown[0][1]; o.line = shown[0][0].line; }
-    const ways = w ? [w] : waysTo(F, from, T, o); w = ways[0];
+    if (s.answer === true) { if (asked >= 0) answer(); else refuse(`no proven step before it goes from "${b.id}" to "${a.id}", so there is nothing it can be the answer to`); continue; }
+    /* A step that was saved stays with the function, the line and the goal that proved it. It never goes over to another place by itself. */
+    const kept = proof && !o.at && !o.line && typeof proof.at === 'string'; let ways = [], shown = [];
+    if (kept) {
+      const L = /#L\d+(~\d+)?$/, like = (x, y) => x === y || L.test(x) && L.test(y) && x.split('#')[0] === y.split('#')[0], text1 = typeof proof.text === 'string' ? proof.text : null, places = [];
+      for (const id of from) if (like(id, proof.at)) for (const w of waysTo(F, from, T, {at: id, all: true})) if (w[0].id === id && (typeof proof.to !== 'string' || like(w[w.length - 1].l.to, proof.to))) for (const line of w[0].l.lines.length ? w[0].l.lines : [0]) places.push({w, line, id, same: text1 === null ? id === proof.at : F.text(id, line) === text1});
+      const far = x => Math.abs(x.line - (proof.line || 0)), exact = places.filter(x => x.same).sort((x, y) => far(x) - far(y)), left = exact.length ? exact : places.filter(x => x.id === proof.at && !L.test(x.id)), hit = exact[0] || (new Set(left.map(x => x.line)).size === 1 ? left[0] : null);
+      if (!hit) { const n = F.byId.get(proof.at), r = n && n.range; let now = 0; for (let i = r ? r.startLine : 1; r && text1 && i <= r.endLine; i++) if (F.text(proof.at, i) === text1 && (!now || Math.abs(i - proof.line) < Math.abs(now - proof.line))) now = i;
+        refuse(`${now ? whyNot(F, from, T, {at: proof.at, line: now}) : `${n ? spotOf(F, proof.at, proof.line) : proof.at} was its proof when the flow was saved${text1 ? `, with "${text(text1, 120)}"` : ''}, and that is gone`}. Read the code again, and save the flow with the place that does it now`); continue; }
+      ways = [hit.w]; o.line = hit.line || undefined;
+    } else {
+      /* What the flow inside shows already is the best proof there is for the step out of it, and which line does it was said there. */
+      if (!proof && a !== b && within.has(a.id)) shown = within.get(a.id).steps.filter(x => x.at && S.has(x.at) && T.has(x.goal) && (!o.at || F.all(o.at).includes(x.at)) && (!o.line || x.line === o.line)).map(x => [x, wayTo(F, from, T, {at: x.at, line: x.line, goal: x.goal})]).filter(x => x[1]);
+      if (shown.length) { if (unclear([...new Map(shown.map(([x]) => [x.at + ' ' + x.line, `${spotOf(F, x.at, x.line)} ${x.does} ${bare(x.goal)}, as in "${x.say || x.when}" inside`])).values()])) continue; ways = [shown[0][1]]; o.line = shown[0][0].line; }
+      else ways = waysTo(F, from, T, o);
+    }
+    const w = ways[0];
     if (w && !shown.length && unclear(places(choose && !(o.at && o.line) && !proof ? waysTo(F, from, T, {...o, all: true}) : ways).map(w => `${spotOf(F, w[0].id, o.line || w[0].l.lines[0])} ${calls(w[0].l)} ${bare(w[0].l.to)}${w.length > 1 ? ', which leads to ' + bare(w[w.length - 1].l.to) : ''}`))) continue;
     if (w) {
-      const l = w[w.length - 1].l, first = w[0], before = last.get(first.id) || 0; let line = o.line || first.l.lines.find(x => x > before) || first.l.lines[0]; if (proof && !moved && !o.line && first.l.lines.length) { const near = [...first.l.lines].sort((x, y) => Math.abs(x - proof.line) - Math.abs(y - proof.line)); line = near.find(x => F.text(first.id, x) === proof.text) || near[0]; }
+      const l = w[w.length - 1].l, first = w[0], before = last.get(first.id) || 0; const line = o.line || first.l.lines.find(x => x > before) || first.l.lines[0];
       Object.assign(t, {how: a === b ? 'own' : w.length > 1 ? 'through' : 'direct', at: first.id, line: line || (F.byId.get(first.id).range || {}).startLine, goal: l.to, does: l.op || l.kind, detail: l.detail || '', via: w.slice(1).map(x => x.id)}); const over = [...new Set(t.via.map(x => taken.get(x)).filter(x => x && x !== a.id && x !== b.id))]; if (over.length) notes.push(`${no} goes over part "${over[0]}", so there may be a step missing`);
-      if (line && before > line) notes.push(`${no} stands above the step before it in ${nameIt(first.id)} (line ${line} and line ${before}). Look whether the order is right`); saw(moved); continue;
+      if (line && before > line) notes.push(`${no} stands above the step before it in ${nameIt(first.id)} (line ${line} and line ${before}). Look whether the order is right`); saw(); continue;
     }
-    const asked = a !== b ? out.steps.findLastIndex(p => p.from === b.id && p.to === a.id && p.how !== 'answer') : -1; if (asked >= 0) { const q = out.steps[asked]; if (/^(calls|builds|asks|endpoint|command)$/.test(q.does) || /read/.test(q.does) || /^kind request/.test(q.goal)) { Object.assign(t, {how: 'answer', of: asked, via: []}); out.steps.push(t); continue; } refuse(`step ${asked + 1} only ${q.does} something, and that has no answer`); continue; }
+    if (asked >= 0) { answer(); continue; }
     refuse(ENTER.includes(b.kind) && !b.ids.length ? `"${b.id}" sets code off, so a step to it can only be the answer to one that came from it` : whyNot(F, from, T, o));
     /* Kept for the next time: what the line says. When that is different now, someone has to look again. */
-    function saw(moved) {
+    function saw() {
       /* The same step as the flows inside have it: there it leads out of the one part, and here into the other. */
       const has = (q, test) => within.has(q.id) ? within.get(q.id).steps.flatMap((x, j) => x.how !== 'answer' && test(x) ? [j] : []) : [], out1 = a === b ? [] : has(a, x => T.has(x.goal)), in1 = a === b ? [] : has(b, x => x.goal === t.goal);
       if (out1.length || in1.length) t.inside = {...(out1.length ? {from: out1} : {}), ...(in1.length ? {to: in1} : {})}; if (a !== b && within.has(a.id) && within.get(a.id).type !== 'states' && !out1.length) notes.push(`${no} leads out of "${a.id}", but the flow in it, "${a.flow}", does not show that`);
       t.text = F.text(t.at, t.line); if (t.line) last.set(t.at, t.line); if (out.steps.length && !reached.has(t.from) && t.how !== 'enter') notes.push(`no step before ${no} leads to "${t.from}"`); reached.add(t.from).add(t.to); out.steps.push(t);
-      if (proof && (moved || proof.at !== t.at || proof.to && proof.to !== t.goal)) t.changed = `${proof.at} does not do this any more, ${t.at} does`; else if (proof && typeof proof.text === 'string' && proof.text !== t.text) t.changed = `line ${t.line} was: ${text(proof.text, 160)}`; if (t.changed) notes.push(`the code of ${no} has changed since the flow was saved. ${t.changed}`);
+      if (proof && typeof proof.text === 'string' && proof.text !== t.text) t.changed = `line ${t.line} was: ${text(proof.text, 160)}`; if (t.changed) notes.push(`the code of ${no} has changed since the flow was saved. ${t.changed}`);
     }
   }
   for (const q of out.parts) if (q.logic) { const away = out.steps.filter(s => s.from === q.id); if (/^(decision|loop)$/.test(q.kind) && away.length) { const open = q.logic.answers.filter(w => !away.some(s => s.when === w)); if (open.length && q.logic.how !== 'cases') notes.push(`no step says what happens after "${q.id}" when the answer is "${open.join('" or "')}"`); } if (q.kind === 'parallel' && away.filter(s => !s.when).length === 1) notes.push(`"${q.id}" does only one thing at once`); }
@@ -333,8 +353,8 @@ function report(d, data, F = finder(data)) {
 /* A drawing as it is kept: only what was checked, and for each step the line that proves it. */
 function plain(d) {
   const kept = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length))); if (d.type === 'states') return S.plain(d, kept);
-  return kept({title: d.title, about: d.about, areas: d.areas, parts: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, area: p.area, kind: p.kind, system: p.ids.length || p.logic || p.flow ? '' : p.system, flow: p.flow, ...(p.logic ? {code: p.logic.at, line: p.logic.line, opposite: p.logic.opposite, proof: {text: p.logic.text, after: p.logic.after}} : {}), ...(p.logic ? {} : {code: p.flow && !p.given ? [] : p.ids.map(id => /^table /.test(id) ? 'table ' + p.tables.find(t => t.id === id).name : id)})})),
-    steps: d.steps.map(s => kept({from: s.from, to: s.to, when: s.when, say: s.say, code: s.code, proof: s.how === 'answer' && !s.at ? undefined : kept({at: s.at, line: s.line, text: s.text, to: s.goal, via: s.via})}))});
+  return kept({title: d.title, about: d.about, areas: d.areas, parts: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, area: p.area, kind: p.kind, system: p.ids.length || p.logic || p.flow ? '' : p.system, flow: p.flow, ...(p.logic ? {code: p.logic.at, line: p.logic.line, opposite: p.logic.opposite, proof: {text: p.logic.text, after: p.logic.after}} : {}), ...(p.logic ? {} : {code: p.flow && !p.given ? [] : p.ids.map(id => /^table /.test(id) ? p.tables.find(t => t.id === id).ref : id)})})),
+    steps: d.steps.map(s => kept({from: s.from, to: s.to, when: s.when, say: s.say, code: s.code, answer: s.how === 'answer' && !s.at ? true : undefined, proof: s.how === 'answer' && !s.at ? undefined : kept({at: s.at, line: s.line, text: s.text, to: s.goal, via: s.via})}))});
 }
 /* Written next to the file and then put in its place, and never through a link that leads out of the project. */
 function writeDiagram(root, key, d) {
