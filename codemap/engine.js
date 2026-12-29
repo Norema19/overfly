@@ -87,7 +87,7 @@ class Mapper {
       const was = todo && todo.again && !todo.again.has(path) && before.files[path].record; if (was && replay(this, path, was, todo.moved)) { this.records.set(path, todo.moved.size ? {...was, ids: was.ids.map(x => todo.moved.get(x) || x)} : was); continue; }
       this.records.set(path, record(this, path, () => new Linker(this, path).run())); this.followed++;
     }
-    salesforce.link(this); access(this); used(this); const outside = {...this.types.finish(), saves: salesforce.saves(this)};
+    salesforce.link(this); access(this); this.filled(); used(this); const outside = {...this.types.finish(), saves: salesforce.saves(this)};
     /* Small parts count as plain blocks while links are followed, and get their own kind now. */
     const small = this.nodes.filter(n => n.part), named = () => { for (const n of small) { n.kind = n.part; delete n.part; } }; named();
     this.plainly = run => { for (const n of small) { n.part = n.kind; n.kind = 'block'; } try { return run(); } finally { named(); } };
@@ -96,6 +96,14 @@ class Mapper {
     (function walk(n) { order.push(n); (kidsOf.get(n.id) || []).forEach(walk); })(this.nodes[0]);
     for (const n of [...order].reverse()) { const k = kidsOf.get(n.id); const far = c => !n.range || (c.range && !c.definedIn && (c.range.startLine < n.range.startLine || c.range.startLine > n.range.endLine)); loc.set(n.id, (n.range ? n.range.endLine - n.range.startLine + 1 : 0) + (k && n.kind !== 'file' ? k.filter(far).reduce((s, c) => s + loc.get(c.id), 0) : 0)); n.loc = loc.get(n.id); }
     return {nodes: order, edges: [...this.edges.values()], calls: this.calls, outside: [...this.outside.values()], ...outside};
+  }
+
+  /* `const real: Backend = { ask: ... }` carries out what the interface promises: which lines do so for each of its methods. */
+  filled() {
+    for (const [path, vars] of this.vars) for (const v of vars.values()) {
+      if (!v.type || !v.value || v.value.type !== 'object' || this.lang(path).family !== 'js') continue; const o = this.linker(path), t = o.typeOf(v.type, {env: new Map()}), own = t && t.k === 'inst' && !t.g && this.members.get(t.c); if (!own) continue;
+      for (const c of kids(v.value)) { const key = c.type === 'shorthand_property_identifier' ? c : field(c, c.type === 'pair' ? 'key' : 'name'), to = key && this.ids.get(own.get(key.text)); if (!to) continue; const value = c.type === 'pair' ? field(c, 'value') : c.type === 'method_definition' ? null : c, e = value && value.type.endsWith('identifier') ? o.name(value.text, {env: new Map()}) : null; (to.filledBy ||= []).push(e && e.k === 'def' && !e.g ? {id: e.n} : {id: this.leafAt(path, row(c)), start: row(c), end: c.endPosition.row + 1}); }
+    }
   }
 
   /* What a folder is for, when it has no readme: its package says it, or the file that speaks for it. In Rust `mail.rs` is the head of
@@ -626,6 +634,16 @@ class Linker {
     const m = this.m, f = this.L.fieldName; const hit = m.walkUp(cls, id, m.members, skip); if (hit) return {k: 'def', n: hit};
     const fl = m.walkUp(cls, f ? f(id) : id, m.fields, skip); return fl ? {k: 'field', f: fl, n: fl.part || m.leafAt(fl.path, fl.line)} : null;
   }
+  /* Rust: `x.core` is the field and `x.core()` the method, also when a type has both. */
+  fieldOf(cls, x) {
+    const at = x.node && x.node.parent; if (!at || at.type !== 'field_expression' || at.parent && at.parent.type === 'call_expression' && (field(at.parent, 'function') || {}).id === at.id) return null;
+    const fl = this.m.walkUp(cls, x.id, this.m.fields); return fl ? {k: 'field', f: fl, n: fl.part || this.m.leafAt(fl.path, fl.line)} : null;
+  }
+  /* React: what useContext(Context) gives is what createContext<Type>(value) was made for. */
+  context(x, ctx) {
+    const args = n => n && n.type === 'call_expression' ? kids(field(n, 'arguments')) : [], site = x.fn.t === 'member' ? x.fn.node.parent.parent : x.fn.node.parent, a = args(site)[0], m = a && this.L.norm(a, this.L), e = m && this.resolve(m, ctx), v = e && e.k === 'def' && !e.g && e.v && e.v.value; if (!v || v.type !== 'call_expression' || !/(^|\.)createContext$/.test(field(v, 'function').text)) return null;
+    const o = this.m.linker(e.v.path), t = kids(v).find(c => c.type === 'type_arguments'), c = {env: new Map()}, r = t ? o.typeOf(kids(t)[0], c) : args(v)[0] ? o.value(args(v)[0], c) : null; return r && r.k === 'inst' ? r : null;
+  }
   /* The value that an answer stands for, when it is used before a dot. */
   settle(e, ctx) {
     if (!e) return null;
@@ -656,7 +674,7 @@ class Linker {
   typeOf(n, ctx) {
     if (!n) return null; const L = this.L;
     for (let i = 0; i < 8 && n; i++) {
-      if (/^(generic_type|generic_name|template_type|subscript)$/.test(n.type)) { const k = kids(n), base = field(n, 'name') || field(n, 'type') || k[0], bt = base.text.split('.').pop(); if (WRAPPERS.has(bt) && k[1]) { n = kids(k[k.length - 1])[0] && /arg/.test(k[k.length - 1].type) ? kids(k[k.length - 1])[0] : k[1]; continue; } n = base; }
+      if (/^(generic_type|generic_name|template_type|subscript)$/.test(n.type)) { const k = kids(n), base = field(n, 'name') || field(n, 'type') || k[0], bt = base.text.split(/\.|::/).pop(); if (WRAPPERS.has(bt) && k[1]) { n = kids(k[k.length - 1])[0] && /arg/.test(k[k.length - 1].type) ? kids(k[k.length - 1])[0] : k[1]; continue; } n = base; }
       if (n.type === 'string' && L.family === 'python') { const s = n.text.replace(/^['"]+|['"]+$/g, ''); return /^\w+$/.test(s) ? this.asInst(this.name(s, {env: new Map(), cls: ctx.cls})) : null; }
       if (n.type === 'identifier' && n.text === 'Self' && ctx.cls) return {k: 'inst', c: ctx.cls};
       if (/array|slice|map_type|tuple|function_type|list_type/.test(n.type)) return {k: 'ext'};
@@ -683,6 +701,7 @@ class Linker {
         case 'other': return this.value(x.node, ctx);
         case 'new': return this.typeOf(x.type, ctx) || {k: 'ext'};
         case 'call': {
+          if (this.L.family === 'js' && x.fn.node && /^(useContext|use)$/.test(x.fn.id)) { const c = this.context(x, ctx); if (c) return c; }
           let e = pick(this, this.resolve(x.fn, ctx), x.fn, ctx); if (!e) return null; if (e.k === 'mod') e = m.mainOf(e.path) || e; if (e.k === 'def' && e.v) e = this.held(e) || e; if (e.k === 'field' && e.f.value && this.L.family === 'js') { const n = e.f.value, o = this.m.linker(e.f.path); if (n.type === 'member_expression') e = o.resolve(o.L.norm(n, o.L), {env: new Map(), cls: e.f.cls}) || e; } if (e.k === 'ext') return e;
           if (e.k === 'def') { const k = m.ids.get(e.n).kind; if (k === 'class' || k === 'enum') return {k: 'inst', c: e.n, g: e.g}; const r = this.returned(e.n); if (r) return r.g || !e.g ? r : {...r, g: true}; }
           return null;
@@ -699,7 +718,7 @@ class Linker {
           if (o.k === 'mod') { if (this.L.id === 'rust') { const h = this.rustExport(o.path, x.id, 0); if (h) return h; } const h = m.exported(o.path, x.id); if (h) return h; const top = m.mainOf(o.path); if (top) return top.k === 'ext' ? top : top.k === 'def' ? this.memberOf(top.n, x.id) : null; const s = this.L.family === 'python' && m.lang(o.path).family === 'python' ? this.sub(o.path, x.id) : null; return s ? {k: 'mod', path: s} : null; }
           if (o.k === 'crate') return this.rustPath(['crate', x.id], {});
           if (o.k === 'up') return x.node.type === 'super' || x.id === 'super' ? this.above(x.node, o.n + 1) : this.rustPath([...Array(o.n).fill('super'), x.id], {});
-          const c = o.c || o.n, hit = this.memberOf(c, x.id, o.k === 'super'); if (hit) return o.g ? {...hit, g: true} : hit;
+          const c = o.c || o.n, hit = this.L.id === 'rust' && this.fieldOf(c, x) || this.memberOf(c, x.id, o.k === 'super'); if (hit) return o.g ? {...hit, g: true} : hit;
           if (o.k === 'def' && m.ids.get(o.n).kind === 'block') return this.guess(x);
           return m.isOpen(c) ? {k: 'ext'} : null;
         }

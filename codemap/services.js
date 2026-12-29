@@ -221,6 +221,7 @@ function connect(types) {
 /* What is asked for by its name alone: a command of a Tauri program, called from its window, and a request that a Rust program answers to with
    an implementation of its own, as in `AgentAsk = "agent.ask"` with `impl Answered for AgentAsk`. A name that two things have is a guess. */
 const GIVEN = /^(Display|Debug|Default|Clone|Copy|Drop|Error|From|Into|TryFrom|TryInto|FromStr|AsRef|Deref|DerefMut|PartialEq|Eq|PartialOrd|Ord|Hash|Serialize|Deserialize|Iterator|IntoIterator|Send|Sync)$/;
+const WIRE = /socket|\b(UnixStream|TcpStream|UdpSocket|NamedPipe\w*|reqwest|tungstenite|tonic|zmq|nats|XMLHttpRequest|EventSource|fetch|axios|postMessage|ipcRenderer|sendBeacon|createConnection|write_all)\b|\binvoke\s*[(<]/i, ASKS = /^(call|request|ask|send|invoke|emit|rpc|query|fetch|post|notify|dispatch|execute)/i;
 function named(types, place) {
   const m = types.m, files = [...types.files].filter(([, f]) => !f.test), rust = files.filter(([, f]) => f.lang === 'rust').map(([p]) => p); if (!rust.length) return;
   const link = (path, x, i, to, guess) => { const at = x.at[i][0], line = types.lineOf(path, at), start = at - (m.files[path].lastIndexOf('\n', at) + 1), from = m.leafAt(path, line); if (from && from !== to) place(from, to, 'asks', line, start, start + x.at[i][1] - x.at[i][0], x[i], guess); };
@@ -234,8 +235,21 @@ function named(types, place) {
   const names = new Map(); for (const p of rust) for (const x of types.scan(p, '(\\w+\\s+)?\\b([A-Z]\\w*[a-z]\\w*)\\s*=\\s*~')) if (!/^(const|static|type|let)\s/.test(x[1] || '') && /^[a-z][\w-]*(?:[.\/:][\w-]+)+$/.test(x[3])) names.set(x[3], [...names.get(x[3]) || [], x[2]]);
   if (!names.size) return; const wanted = new Set([...names.values()].flat()), impls = new Map();
   for (const p of rust) for (const x of types.scan(p, '\\bimpl(?:<[^{};]*?>)?\\s+(?:\\w+::)*(\\w+)(?:<[^{};]*?>)?\\s+for\\s+(?:\\w+::)*(\\w+)[^{};]*(\\{)')) { if (!wanted.has(x[2]) || GIVEN.test(x[1])) continue; const mask = types.masked(p), a = x.at[3][0], b = types.closing(mask, a); for (const f of mask.slice(a, b).matchAll(/\bfn\s+(\w+)/g)) { const id = fnAt(p, a + f.index, f[1]); if (id) impls.set(x[2], new Set([...impls.get(x[2]) || [], id])); } }
-  for (const [p] of files) { if (![...names.keys()].some(n => m.files[p].includes(n))) continue; for (const x of types.scan(p, '\\b(\\w+)(?:(?:::)?<[^()]*?>)?\\(\\s*(?:[^()"\'`;{}]*,\\s*)?(~)')) {
-    const own = names.get(x[3]); if (!own || !/^(call|request|ask|send|invoke|emit|rpc|query|fetch|post|notify|dispatch|execute)/i.test(x[1])) continue; const to = own.length === 1 && impls.get(own[0]); if (to && to.size === 1) { x[2] = x[3]; link(p, x, 2, [...to][0], false); } } }
+  /* Where that name is handed to a function that sends things: one that comes to a socket or the like, or, where that cannot be seen, one that is called so. */
+  const out = new Map(); for (const e of m.edges.values()) if (/^(calls|asks)$/.test(e.kind)) for (const s of e.sites) if (!s.guessed) { if (!out.has(e.from)) out.set(e.from, []); out.get(e.from).push({to: e.to, line: s.line, a: s.startCol, b: s.endCol}); }
+  const text = (id, a, b) => { const n = m.ids.get(id); if (!n || !n.range || !types.files.has(n.path)) return ''; const own = m.ids.get(n.parent), l = types.masked(n.path).split('\n'), of = r => l.slice(r.startLine - 1, r.endLine).join('\n'); return a ? l.slice(a - 1, b).join('\n') : of(n.range) + (own && own.range && /class|interface/.test(own.kind) && own.path === n.path ? of({startLine: own.range.startLine, endLine: Math.min(own.range.endLine, n.range.startLine)}) : ''); };
+  const known = new Map(), sends = id => { if (known.has(id)) return known.get(id); let row = [{id}], hit = false; const seen = new Set([id]); for (let i = 0; i < 6 && row.length && !hit; i++) { const next = []; for (const x of row) { if (WIRE.test(text(x.id, x.start, x.end))) { hit = true; break; } const n = m.ids.get(x.id); for (const l of [...(out.get(x.id) || []).filter(l => !x.start || l.line >= x.start && l.line <= x.end).map(l => ({id: l.to})), ...(n && n.filledBy || [])]) { const k = l.id + (l.start || ''); if (!seen.has(k)) { seen.add(k); next.push(l); } } } row = next; } known.set(id, hit); return hit; };
+  for (const [p] of files) for (const [name, own] of names) {
+    const to = own.length === 1 && impls.get(own[0]), src = m.files[p]; if (!to || to.size !== 1 || !src.includes(name)) continue; const mask = types.masked(p);
+    for (let i = src.indexOf(name); i >= 0; i = src.indexOf(name, i + 1)) {
+      if (mask[i] !== '\x01' || !/["'`]/.test(src[i - 1]) || src[i + name.length] !== src[i - 1] || !/[(,?:]\s*$/.test(mask.slice(Math.max(0, i - 80), i - 1))) continue;
+      /* Back to the bracket it stands in. Inside an object or a list it is not handed over by itself. */
+      let d = 0, j = i - 2; for (; j >= 0 && i - j < 2000; j--) { const c = mask[j]; if (/[)\]}]/.test(c)) d++; else if (/[(\[{]/.test(c)) { if (!d) break; d--; } } if (mask[j] !== '(') continue;
+      const f = mask.slice(Math.max(0, j - 200), j).match(/([A-Za-z_]\w*)\s*(?:(?:::)?<[^()]*>)?\s*$/); if (!f || /^(if|while|for|match|switch|return|Some|Ok|Err|catch|await)$/.test(f[1])) continue;
+      const start = Math.max(0, j - 200) + f.index, line = types.lineOf(p, start), col = start - (src.lastIndexOf('\n', start) + 1), from = m.leafAt(p, line), calls = (out.get(from) || []).filter(l => l.line === line && l.a <= col && l.b >= col + f[1].length); if (!(calls.length ? calls.some(l => sends(l.to)) : false) && !ASKS.test(f[1])) continue;
+      const x = [name]; x.at = [[i, i + name.length]]; link(p, x, 0, [...to][0], false);
+    }
+  }
 }
 /* A helper such as request(url), through which the whole program sends its requests: where they go is known at the calls of that helper. */
 function spread(types, R, t, srcOf, asks, src = srcOf(t), deep = 0) {
