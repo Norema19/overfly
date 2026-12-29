@@ -623,6 +623,8 @@ const rust = {
     const names = (p, more = {}) => {
       if (!p) return []; if (p.type === 'identifier' || p.type === 'shorthand_field_identifier') return /^[A-Z]/.test(p.text) ? [] : [{name: p, ...more}]; if (!/pattern/.test(p.type)) return [];
       const t = p.type === 'tuple_struct_pattern' ? f(p, 'type') : null, in1 = kids(p).filter(c => !(t && c.id === t.id) && !/specifier/.test(c.type)), same = in1.length === 1 && (t ? /^(Some|Ok)$/.test(t.text) : /^(mut|ref|reference|match)_pattern$/.test(p.type));
+      if (p.type === 'struct_pattern') return in1.filter(c => c.type === 'field_pattern').flatMap(c => { const n = f(c, 'name'), q = f(c, 'pattern'); return names(q || n, {pick: {of: f(p, 'type'), field: n.text}}); });
+      if (p.type === 'tuple_pattern' && (more.type || more.value) && !more.pick) { let i = 0, at = 0; const text = p.text; return kids(p).flatMap(c => { const a = c.startIndex - p.startIndex; i += text.slice(at, a).split(',').length - 1; if (c.type === 'remaining_field_pattern' || /\.\./.test(text.slice(at, a))) i = NaN; at = c.endIndex - p.startIndex; return names(c, {...more, pick: {i}}); }); }
       return p.type === 'match_pattern' ? names(in1[0], more) : in1.flatMap(c => names(c, same ? more : {}));
     };
     switch (n.type) {

@@ -7,7 +7,7 @@
  * name, and the base address of the client. What only exists while the program runs stays open, as {}. A link is only drawn to what
  * really answers there; where the address leaves room for doubt it is marked as a guess.
  */
-const {value, fill, canon, under} = require('./setup.js'), tables = require('./tables.js');
+const {value, fill, canon, under} = require('./setup.js'), tables = require('./tables.js'), handed = require('./handed.js'), {tested, kids: under1, field: fieldOf} = require('./channels.js');
 const NONE = {set: new Map(), env: {}}, HOLE = '{}', VERBS = 'get post put patch delete head'.split(' '), has = s => s !== null && /[^{}\s]/.test(s);
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -225,13 +225,20 @@ const WIRE = /socket|\b(UnixStream|TcpStream|UdpSocket|NamedPipe\w*|reqwest|tung
 function named(types, place) {
   const m = types.m, files = [...types.files].filter(([, f]) => !f.test), rust = files.filter(([, f]) => f.lang === 'rust').map(([p]) => p); if (!rust.length) return; const T = tables(types), called = new Map(), impls = new Map();
   /* A Unix socket: when the project opens only one, a function that connects to such a socket most likely means that one. */
-  const doors = [], knocks = []; for (const p of rust) for (const x of types.scan(p, '\\bUnix(Listener::bind|Stream::connect)\\s*\\(')) (x[1][0] === 'L' ? doors : knocks).push({p, x, line: types.lineOf(p, x.index)});
-  if (doors.length === 1) for (const {p, x, line} of knocks) { const a = x.index - (m.files[p].lastIndexOf('\n', x.index) + 1); place(m.leafAt(p, line), m.leafAt(doors[0].p, doors[0].line), 'asks', line, a, a + x.whole.length - 1, 'a Unix socket', true); }
+  const doors = [], knocks = []; for (const p of rust) for (const x of types.scan(p, '\\bUnix(Listener::bind|Stream::connect)\\s*\\(')) if (!inTests(m, p, x.index)) (x[1][0] === 'L' ? doors : knocks).push({p, x, line: types.lineOf(p, x.index)});
+  if (doors.length === 1) for (const {p, x, line} of knocks) { const to = taker(m, doors[0]); const a = x.index - (m.files[p].lastIndexOf('\n', x.index) + 1); place(m.leafAt(p, line), to, 'asks', line, a, a + x.whole.length - 1, 'a Unix socket', true); }
   try { asked(types, place, files, rust, T, called, impls); } finally {
     /* From the place where a table is asked and what it gives is called, to each function in the table, with the name it goes by there. */
     for (const r of T.rows) for (const kind of r.into) T.fill(kind, r.alone ? impls.get(r.name) || [] : r.ids, called.get(r.name) || r.name);
     for (const c of T.calls) { const all = new Map(); for (const {id, label} of T.fills.get(c.kind) || []) all.set(id, [...new Set([...all.get(id) || [], label])].filter(Boolean)); const a = c.n.startPosition; for (const [id, l] of all) if (id !== c.from) { place(c.from, id, 'asks', a.row + 1, a.column, a.column + c.n.text.split('\n')[0].length, l.join(', ') || 'a function in the table', !T.sure(c)); for (const x of (m.edges.get(c.from + '\n' + id + '\nasks') || {sites: []}).sites) if (x.line === a.row + 1) x.table = true; } }
   }
+}
+/* Rust: whether a place is in `#[cfg(test)] mod tests { }`. */
+function inTests(m, path, at) { let n = m.trees.get(path).tree.rootNode; for (;;) { if (n.type === 'mod_item' && tested(n)) return true; const c = under1(n).find(c => c.startIndex <= at && c.endIndex > at); if (!c) return false; n = c; } }
+/* The function that reads what comes in: the one that is handed what accept() gave, or else the one that opens the socket. */
+function taker(m, door) {
+  const own = m.leafAt(door.p, door.line), n = m.ids.get(own); if (!n || !n.range) return own; const text = m.files[door.p].split('\n').slice(n.range.startLine - 1, n.range.endLine), at = text.findIndex(l => /\.accept\(\)/.test(l)), x = at >= 0 && text.slice(Math.max(0, at - 1), at + 1).join('\n').match(/\(\s*(?:mut\s+)?(\w+)\s*,[^)]*\)\s*\)?\s*(?:=|=>)/); if (!x) return own; const to = new Set();
+  for (const e of m.edges.values()) if (e.kind === 'calls' && e.from === own) for (const s of e.sites) if (!s.guessed && new RegExp('^\\s*\\([^;]*\\b' + x[1] + '\\b').test(m.files[door.p].split('\n')[s.line - 1].slice(s.endCol))) to.add(e.to); return to.size === 1 ? [...to][0] : own;
 }
 function asked(types, place, files, rust, T, called, impls) {
   const m = types.m;
@@ -252,6 +259,8 @@ function asked(types, place, files, rust, T, called, impls) {
   const out = new Map(); for (const e of m.edges.values()) if (/^(calls|asks)$/.test(e.kind)) for (const s of e.sites) if (!s.guessed) { if (!out.has(e.from)) out.set(e.from, []); out.get(e.from).push({to: e.to, line: s.line, a: s.startCol, b: s.endCol}); }
   const text = (id, a, b) => { const n = m.ids.get(id); if (!n || !n.range || !types.files.has(n.path)) return ''; const own = m.ids.get(n.parent), l = types.masked(n.path).split('\n'), of = r => l.slice(r.startLine - 1, r.endLine).join('\n'); return a ? l.slice(a - 1, b).join('\n') : of(n.range) + (own && own.range && /class|interface/.test(own.kind) && own.path === n.path ? of({startLine: own.range.startLine, endLine: Math.min(own.range.endLine, n.range.startLine)}) : ''); };
   const known = new Map(), sends = id => { if (known.has(id)) return known.get(id); let row = [{id}], hit = false; const seen = new Set([id]); for (let i = 0; i < 6 && row.length && !hit; i++) { const next = []; for (const x of row) { if (WIRE.test(text(x.id, x.start, x.end))) { hit = true; break; } const n = m.ids.get(x.id); for (const l of [...(out.get(x.id) || []).filter(l => !x.start || l.line >= x.start && l.line <= x.end).map(l => ({id: l.to})), ...(n && n.filledBy || [])]) { const k = l.id + (l.start || ''); if (!seen.has(k)) { seen.add(k); next.push(l); } } } row = next; } known.set(id, hit); return hit; };
+  const meets = (p, line, col, word) => { const from = m.leafAt(p, line), calls = (out.get(from) || []).filter(l => l.line === line && l.a <= col && l.b >= col + word.length); return calls.some(l => sends(l.to)) || ASKS.test(word); };
+  const js = files.map(([p]) => p).filter(p => m.lang(p).family === 'js'), over = handed(m, js, (p, call, word) => { const f = fieldOf(call, 'function'), n = f.type === 'member_expression' ? fieldOf(f, 'property') : f; return !!word && meets(p, n.startPosition.row + 1, n.startPosition.column, word); });
   for (const [p] of files) for (const [name, own] of names) {
     const to = own.length === 1 && impls.get(own[0]), src = m.files[p]; if (!to || to.size !== 1 && !rowed.has(own[0]) || !src.includes(name)) continue; const mask = types.masked(p);
     for (let i = src.indexOf(name); i >= 0; i = src.indexOf(name, i + 1)) {
@@ -259,7 +268,7 @@ function asked(types, place, files, rust, T, called, impls) {
       /* Back to the bracket it stands in. Inside an object or a list it is not handed over by itself. */
       let d = 0, j = i - 2; for (; j >= 0 && i - j < 2000; j--) { const c = mask[j]; if (/[)\]}]/.test(c)) d++; else if (/[(\[{]/.test(c)) { if (!d) break; d--; } } if (mask[j] !== '(') continue;
       const f = mask.slice(Math.max(0, j - 200), j).match(/([A-Za-z_]\w*)\s*(?:(?:::)?<[^()]*>)?\s*$/); if (!f || /^(if|while|for|match|switch|return|Some|Ok|Err|catch|await)$/.test(f[1])) continue;
-      const start = Math.max(0, j - 200) + f.index, line = types.lineOf(p, start), col = start - (src.lastIndexOf('\n', start) + 1), from = m.leafAt(p, line), calls = (out.get(from) || []).filter(l => l.line === line && l.a <= col && l.b >= col + f[1].length); if (!(calls.length ? calls.some(l => sends(l.to)) : false) && !ASKS.test(f[1])) continue;
+      const start = Math.max(0, j - 200) + f.index, line = types.lineOf(p, start), col = start - (src.lastIndexOf('\n', start) + 1); if (!meets(p, line, col, f[1]) && !(m.lang(p).family === 'js' && over(p, j, i))) continue;
       const x = [name]; x.at = [[i, i + name.length]]; for (const id of to) link(p, x, 0, id, rowed.has(own[0]) && spots.get(own[0]).size > 1);
     }
   }

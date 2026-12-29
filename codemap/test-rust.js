@@ -19,10 +19,21 @@ impl Sessions {
 pub struct Index { n: i64 }
 impl Index { pub fn begin(&self, id: i64) {} }
 pub fn lock(index: &Mutex<Index>) -> Result<MutexGuard<'_, Index>, String> { index.lock().map_err(|_| String::new()) }
+pub struct Pair { pub left: Control, pub right: Other }
+pub fn three() -> Result<(Control, i64, Other), String> { Err(String::new()) }
+pub trait Grip<T: ?Sized> { fn grip(&self) -> MutexGuard<'_, T>; }
+impl<T: ?Sized> Grip<T> for Mutex<T> { fn grip(&self) -> MutexGuard<'_, T> { self.lock().unwrap() } }
+pub struct Taken<'a>(MutexGuard<'a, Index>);
+impl std::ops::Deref for Taken<'_> {
+    type Target = Index;
+    fn deref(&self) -> &Index { &self.0 }
+}
+pub struct Shared { index: Mutex<Index> }
+impl Shared { pub fn open(&self) -> Result<Taken<'_>, String> { Ok(Taken(self.index.lock().unwrap())) } }
 pub fn held<T>(of: &Mutex<T>) -> MutexGuard<'_, T> { of.lock().unwrap() }
 `,
   'src/daemon/mod.rs': 'pub mod coding;\n', 'src/daemon/coding/mod.rs': 'pub mod ship;\n', 'src/daemon/coding/ship.rs': 'pub async fn run_checks(id: i64) {}\n',
-  'src/main.rs': `mod checks; mod control; mod daemon; mod wake;
+  'src/main.rs': `mod checks; mod control; mod daemon; mod wake; mod plot;
 use std::sync::{Arc, Mutex};
 use checks::Checks;
 use control::{Control, Sessions, Index, lock, held};
@@ -41,7 +52,16 @@ fn hidden(s: &Sessions) { let x = s.control().unwrap(); for x in names() { x.tal
 fn locked(index: &Mutex<Index>) -> Result<(), String> { lock(index)?.begin(1); Ok(()) }
 fn generic(index: &Mutex<Index>) { held(index).begin(1); }
 fn far() { tokio::spawn(crate::daemon::coding::ship::run_checks(1)); }
+fn beside() { crate::plot::bend(1); }
+fn passed() { plot::turn(1); }
+fn beyond() { plot::bend::half(1); use crate::plot::bend; bend(2); }
+fn unwrapped(control: Arc<Control>) { if let Ok(control) = Arc::try_unwrap(control) { control.talk(); } }
+fn apart(e: Option<control::Pair>) { if let Some(control::Pair { left, right: mut one }) = e { left.talk(); one.talk(); } }
+fn tuple() { let (a, _, c) = control::three().unwrap(); a.talk(); c.talk(); }
+fn gripped(index: &Mutex<Index>) { index.grip().begin(1); }
+fn guard(s: &control::Shared) -> Result<(), String> { s.open()?.begin(1); Ok(()) }
 `,
+  'src/plot.rs': 'mod bend;\nmod turn;\npub use self::turn::turn;\npub fn bend(n: i64) -> i64 { bend::half(n) }\n/* An input is not the function of that name. */\npub fn named(bend: i64) -> i64 { bend + 1 }\n', 'src/plot/bend.rs': 'pub fn half(n: i64) -> i64 { n / 2 }\n', 'src/plot/turn.rs': 'pub fn turn(n: i64) -> i64 { -n }\n',
   'src/wake.rs': `use std::sync::Arc;
 use tokio::sync::{mpsc, oneshot, Notify};
 pub struct Ship { checked: mpsc::Sender<i64> }
@@ -84,7 +104,7 @@ async fn hear(rx: oneshot::Receiver<i64>) { let x = rx.await; }
 mod tests { fn t() { let (tx, rx) = tokio::sync::mpsc::channel(1); super::follow(rx); super::push(tx); } }
 `};
 const CALLS = {module: 'Checks, run', module2: 'gates', some: 'Control.talk, Sessions.control', iflet: 'Control.talk, Sessions.control', orelse: 'Control.talk, Sessions.need', error: 'Sessions.need', arc: 'Control.talk', mutex: 'Control.talk', context: 'Control.talk, Sessions.control',
-  chosen: 'Control.talk, Sessions.control', twice: 'Control.talk, Other.talk, Sessions.control, Sessions.other', hidden: 'Sessions.control', locked: 'Index.begin, lock', generic: 'Index.begin, held', far: 'run_checks'};
+  chosen: 'Control.talk, Sessions.control', twice: 'Control.talk, Other.talk, Sessions.control, Sessions.other', hidden: 'Sessions.control', locked: 'Index.begin, lock', generic: 'Index.begin, held', far: 'run_checks', beside: 'bend', passed: 'turn', beyond: 'bend, half', unwrapped: 'Control.talk', apart: 'Control.talk, Other.talk', tuple: 'Control.talk, Other.talk, three', gripped: 'Index.begin, Mutex<T>.grip', guard: 'Index.begin, Shared.open'};
 const SENDS = ['Gate.mark > Gate.rest:11', 'Ship.done > follow:29', 'answer > hear:38', 'push > drain:34'];
 
 /* Functions in tables: rows in a macro, functions kept in a field, and names that a window sends. */
@@ -149,6 +169,8 @@ fn peek(hub: &Hub, n: i64) -> i64 { n }
 fn other(hub: &Hub, n: i64) -> i64 { n }
 pub fn lookup(name: &str) -> Work { ALL.iter().find(|t| t.name == name).map_or(OTHER, |t| t.work) }
 pub fn call(hub: &Hub, name: &str) -> i64 { lookup(name)(hub, 1) }
+#[cfg(test)]
+mod tests { fn door() { let door = std::os::unix::net::UnixListener::bind("/tmp/y"); } }
 pub fn knock() { let s = std::os::unix::net::UnixStream::connect("/tmp/x"); }
 `,
   'src/twice.rs': `pub type Step = fn(i64) -> i64;
@@ -166,16 +188,33 @@ impl Up {
 const call = (name: string) => invoke('pass', { name });
 export function start() { return call('pot.start'); }
 export function count() { return call('pot.count'); }
+`,
+  'web/Pot.tsx': `import { useState, useCallback } from 'react';
+import { sendNamed, type Reach } from './send';
+type Act = (name: string, params: object) => Promise<unknown>;
+function Row({ act, label }: { act: Act; label: (name: string) => string }) {
+  return <button onClick={() => void act('pot.stop', {})}>{label('pot.count')}</button>;
+}
+export function Pot({ reach, id }: { reach: Reach; id: number }) {
+  const act = useCallback(async (name: string, params: object) => sendNamed(reach, name, { id, ...params }), [id]);
+  const label = (name: string) => name.toUpperCase();
+  return <div title={label('pot.start')}><button onClick={() => void act('pot.start', {})}>Again</button><Row act={act} label={label} /></div>;
+}
+`,
+  'web/send.ts': `export interface Reach { call(name: string): Promise<unknown> }
+export function sendNamed(reach: Reach, name: string, params: object = {}) {
+  return (reach as { call(name: string, params: object): Promise<unknown> }).call(name, params);
+}
 `};
 const ASKS = ['Entry.run > Handle<\'a>.start: pot.start', 'Entry.run > Handle<\'a>.stop: pot.stop', 'Entry.run > PotCount.reply: pot.count', 'Up.climb > less: a function in the table ?', 'Up.climb > more: a function in the table ?',
-  'call > fire: fire', 'call > other: a function in the table', 'call > peek: peek', 'count > PotCount.reply: pot.count', 'knock > main: a Unix socket ?', 'start > Handle<\'a>.start: pot.start'];
+  'call > fire: fire', 'call > other: a function in the table', 'call > peek: peek', 'count > PotCount.reply: pot.count', 'Pot > Handle<\'a>.start: pot.start', 'Row > Handle<\'a>.stop: pot.stop', 'knock > main: a Unix socket ?', 'start > Handle<\'a>.start: pot.start'];
 
 module.exports = async () => {
   let failed = 0; const tell = (what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} Rust, ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } }, top = fs.mkdtempSync(path.join(os.tmpdir(), 'codemap-')), bare = id => id.split('#')[1];
   try {
     for (const f in FILES) { fs.mkdirSync(path.dirname(path.join(top, f)), {recursive: true}); fs.writeFileSync(path.join(top, f), FILES[f]); }
     const {edges} = (await map(top)).data, sure = edges.filter(e => e.confidence === 'resolved'); let wrong = [];
-    for (const f in CALLS) { const got = sure.filter(e => e.kind === 'calls' && e.from === 'src/main.rs#' + f).map(e => bare(e.to)).sort().join(', '); if (got !== CALLS[f]) wrong.push(`${f} leads to ${got || 'nothing'}, expected ${CALLS[f]}`); } tell('which function a call leads to', wrong);
+    for (const f in CALLS) { const got = sure.filter(e => e.kind === 'calls' && e.from === 'src/main.rs#' + f).map(e => bare(e.to)).sort().join(', '); if (got !== CALLS[f]) wrong.push(`${f} leads to ${got || 'nothing'}, expected ${CALLS[f]}`); } wrong.push(...edges.filter(e => e.kind === 'references' && e.from === 'src/plot.rs#named').map(e => 'an input leads to ' + e.to)); tell('which function a call leads to', wrong);
     const sent = edges.filter(e => e.kind === 'sends').map(e => `${bare(e.from)} > ${bare(e.to)}:${e.sites[0].toLine}${e.confidence === 'resolved' ? '' : ' ?'}`).sort(); tell('who a channel or a notify wakes', JSON.stringify(sent) === JSON.stringify(SENDS) ? [] : ['got ' + sent.join(', ')]);
     const shop = path.join(top, 'shop'); for (const f in TABLES) { fs.mkdirSync(path.dirname(path.join(shop, f)), {recursive: true}); fs.writeFileSync(path.join(shop, f), TABLES[f]); }
     const asked = (await map(shop)).data.edges.filter(e => e.kind === 'asks').map(e => `${bare(e.from)} > ${bare(e.to)}: ${e.sites[0].label}${e.confidence === 'resolved' ? '' : ' ?'}`).sort(); tell('which functions a table leads to, and by what name', JSON.stringify(asked) === JSON.stringify([...ASKS].sort()) ? [] : asked); fs.rmSync(shop, {recursive: true, force: true});
@@ -185,7 +224,7 @@ module.exports = async () => {
     /* After an edit elsewhere only what it touches is followed again, and the map is the one that a full reading gives. */
     wrong = []; const was = process.env.CODEMAP_CACHE, cache = process.env.CODEMAP_CACHE = fs.mkdtempSync(path.join(os.tmpdir(), 'codemap-')), plain = r => JSON.stringify({...r.data, project: {...r.data.project, generatedAt: 0}}); try {
       (await map(top, 'desk', {keep: true})).save({always: true}); let text = FILES['src/control.rs'];
-      for (const [what, a, b, from, to] of [['another type inside', 'pub fn control(&self) -> Option<Arc<Control>>', 'pub fn control(&self) -> Option<Arc<Other>>', 'some', 'Other.talk, Sessions.control'], ['another input that gives the type', 'held<T>(of: &Mutex<T>) -> MutexGuard<\'_, T>', 'held<T>(of: &Mutex<T>) -> MutexGuard<\'_, Other>', 'generic', 'held'], ['a method that a wrapper has too', 'impl Control { pub fn talk(&self) {} }', 'impl Control { pub fn talk(&self) {}\n pub fn lock(&self) -> i64 { 1 } }', 'mutex', 'Control.lock']]) {
+      for (const [what, a, b, from, to] of [['another Target', 'type Target = Index;', 'type Target = Other;', 'guard', 'Shared.open'], ['and back', 'type Target = Other;', 'type Target = Index;', 'guard', 'Index.begin, Shared.open'], ['another type inside', 'pub fn control(&self) -> Option<Arc<Control>>', 'pub fn control(&self) -> Option<Arc<Other>>', 'some', 'Other.talk, Sessions.control'], ['another input that gives the type', 'held<T>(of: &Mutex<T>) -> MutexGuard<\'_, T>', 'held<T>(of: &Mutex<T>) -> MutexGuard<\'_, Other>', 'generic', 'held'], ['a method that a wrapper has too', 'impl Control { pub fn talk(&self) {} }', 'impl Control { pub fn talk(&self) {}\n pub fn lock(&self) -> i64 { 1 } }', 'mutex', 'Control.lock']]) {
         if (!text.includes(a)) wrong.push('nothing to change: ' + what); text = text.replace(a, () => b); fs.writeFileSync(path.join(top, 'src/control.rs'), text); const r = await map(top, 'desk', {keep: true}), got = r.data.edges.filter(e => e.confidence === 'resolved' && e.kind === 'calls' && e.from === 'src/main.rs#' + from).map(e => bare(e.to)).sort().join(', ');
         if (got !== to) wrong.push(`${what}: ${from} leads to ${got || 'nothing'}, expected ${to}`); if (plain(r) !== plain(await map(top, 'desk'))) wrong.push(what + ': not the map a full reading gives'); r.save({always: true}); }
     } finally { if (was === undefined) delete process.env.CODEMAP_CACHE; else process.env.CODEMAP_CACHE = was; fs.rmSync(cache, {recursive: true, force: true}); } tell('after an edit elsewhere', wrong);
