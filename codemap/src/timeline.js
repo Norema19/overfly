@@ -106,7 +106,7 @@ function timeSays(d, p) {
   if (G1.many > 1) out.push(['Holds', words(G1.many, 'commit') + (G1.since ? ' since ' + G1.since : '')]); if (G1.files) out.push(['Changed', words(G1.files, 'file') + ', +' + G1.add.toLocaleString('en') + ' −' + G1.del.toLocaleString('en') + ' lines']); out.push(['Today', timeLeft(p)]); return out;
 }
 /* What is left of it in the code on the map. */
-function timeLeft(p) { return p.aside ? 'This tag is on another line of the history, so none of this code is said to come from it' : !p.ids.length ? 'Nothing of it is in the code as it is now' : words(p.left, 'line') + ' of the code ' + (p.left === 1 ? 'comes' : 'come') + ' from it' + (p.some ? ', in the ' + p.some + ' files it changed most' : ''); }
+function timeLeft(p) { return p.aside ? 'This tag is on another line of the history, so none of this code is said to come from it' : !p.ids.length ? 'Nothing of it is in the code as it is now' : p.given ? words(p.mine, 'line') + ' of the code named here ' + (p.mine === 1 ? 'comes' : 'come') + ' from it, and ' + p.left.toLocaleString('en') + ' in the whole code' + (p.some ? ', counted in the ' + p.some + ' files it changed most' : '') : words(p.left, 'line') + ' of the code ' + (p.left === 1 ? 'comes' : 'come') + ' from it' + (p.some ? ', in the ' + p.some + ' files it changed most' : ''); }
 function timeNode(d, p, here, id, own) { return {id, kind: own.length ? 'folder' : 'block', nativeKind: 'event', name: p.name, parent: here, path: '', language: null, loc: own.reduce((s, n) => s + (n.loc || 0), 0), size: momentText(d, p), part: p, says: timeSays(d, p), summary: p.say ? {text: p.say} : null}; }
 /* The events in the sidebar, with what proves each of them and the way into its code. */
 function timeList(L, d) {

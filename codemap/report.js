@@ -34,6 +34,12 @@ const REPORT = (() => {
     return m[3].split(',').map(s => s.trim().split(/\s+/)[0]).filter(Boolean).every(n => has(dir + n + '.py') || has(dir + n + '/__init__.py'));
   }
 
+  /* Rust: whether `#[cfg(test)]` or `#[test]` stands on it, above it or as the first of its own lines. */
+  function marked(lines, start) {
+    const says = t => /^\s*#\[\s*(cfg\s*\(\s*test\s*\)|([\w:]+::)?test\b)/.test(t || ''), other = t => /^\s*(#\[|\/\/)/.test(t || '');
+    for (let i = start - 1; other(lines[i]); i++) if (says(lines[i])) return true; for (let i = start - 2; other(lines[i]); i--) if (says(lines[i])) return true; return false;
+  }
+
   /* Groups in which every one reaches every other (Tarjan), without calling itself, so a long chain does no harm. */
   function groups(next) {
     const no = new Map(), low = new Map(), on = new Set(), stack = [], out = []; let count = 0;
@@ -65,12 +71,18 @@ const REPORT = (() => {
     return [...seen.values()].map(r => ({...r, firm: Math.min(...r.steps.map(s => s.firm)), least: Math.min(...r.steps.map(s => s.count))})).sort((x, y) => y.firm - x.firm || x.files.length - y.files.length || x.least - y.least || (x.files.join() < y.files.join() ? -1 : 1));
   }
 
-  /* data: nodes and edges of the map. text(path): the code. test(path): left out. history: {files: {path: changes}} or nothing. */
-  function make({nodes, edges, text, test = p => SIDE.test(p), history = null}) {
+  /* The files that count, each with its length and its longest function. */
+  function measure({nodes, text, test = p => SIDE.test(p)}) {
     const byId = new Map(nodes.map(n => [n.id, n])), files = new Map(), fileOf = id => { const i = id.indexOf('#'); return i < 0 ? id : id.slice(0, i); }, held = new Map(), linesOf = p => { if (!held.has(p)) held.set(p, (text(p) || '').split('\n')); return held.get(p); };
     for (const n of nodes) if (n.kind === 'file' && !(n.change && (n.change === 'removed' || n.change.s === 'removed')) && !test(n.path)) files.set(n.id, {id: n.id, path: n.path, loc: n.loc || 0, language: n.language, users: new Set(), long: null});
-    for (const n of nodes) { const f = /^(function|method)$/.test(n.kind) && files.get(fileOf(n.id)); if (f && n.loc && (!f.long || n.loc > f.long.loc)) f.long = {id: n.id, name: n.name, loc: n.loc}; }
-    const inTests = id => { for (let n = byId.get(id); n && n.kind !== 'file'; n = byId.get(n.parent && n.parent.id || n.parent)) if (n.kind === 'module' && /^tests?$/.test(n.name)) return true; return false; };
+    /* Rust: tests stand inside the file they test, so they are left out one by one. */
+    const isTest = n => /^(module|function)$/.test(n.kind) && (n.kind === 'module' && /^tests?$/.test(n.name) || !!n.range && marked(linesOf(fileOf(n.id)), n.range.startLine)), inTests = id => { for (let n = byId.get(id); n && n.kind !== 'file'; n = byId.get(n.parent && n.parent.id || n.parent)) if (isTest(n)) return true; return false; };
+    for (const n of nodes) { const f = files.get(fileOf(n.id)); if (!f) continue; const rust = f.language === 'rust' && isTest(n), up = rust && byId.get(n.parent && n.parent.id || n.parent); if (rust && n.range && !(up && inTests(up.id))) f.loc -= n.range.endLine - n.range.startLine + 1; if (/^(function|method)$/.test(n.kind) && n.loc && (!f.long || n.loc > f.long.loc) && !(f.language === 'rust' && inTests(n.id))) f.long = {id: n.id, name: n.name, loc: n.loc}; }
+    return {byId, files, fileOf, linesOf, inTests};
+  }
+  /* data: nodes and edges of the map. text(path): the code. test(path): left out. history: {files: {path: changes}} or nothing. */
+  function make({nodes, edges, text, test = p => SIDE.test(p), history = null}) {
+    const {byId, files, fileOf, linesOf, inTests} = measure({nodes, text, test});
     const sure = new Map([...files.keys()].map(id => [id, new Map()])), all = new Map([...files.keys()].map(id => [id, new Map()])), firm = new Map();
     const put = (net, a, b, step, f, isSure) => { let l = net.get(a).get(b); if (!l) net.get(a).set(b, l = {from: a, to: b, count: 0, firm: f, sure: isSure, at: step}); l.count++; if (isSure && !l.sure) { l.sure = true; l.at = step; } else if (f > l.firm && isSure === l.sure) l.at = step; l.firm = Math.max(l.firm, f); };
     for (const e of edges) {
@@ -87,8 +99,9 @@ const REPORT = (() => {
       }
     }
     const lang = g => g.every(id => BYIMPORT.test(files.get(id).language)), heads = g => g.every(id => HEADERS.test(files.get(id).language)), crosses = ring => new Set(ring.map(id => id.split('/').slice(0, -1).join('/'))).size > 1;
-    const firmest = g => { const own = new Set(g); for (const f of [TOP, LATER]) if (groups(new Map(g.map(a => [a, new Map([...sure.get(a)].filter(([b, l]) => own.has(b) && l.firm >= f))]))).length) return f; return TYPES; };
-    const found = groups(sure).map(g => { const r = rings(g, sure); return {files: g, rings: r, firm: firmest(g), byImport: lang(g), headers: heads(g), crosses: crosses(g)}; }).sort((x, y) => y.byImport - x.byImport || y.firm - x.firm || y.files.length - x.files.length || (x.files[0] < y.files[0] ? -1 : 1));
+    /* How firm a group is, and how many of its files are tied that firmly. The others may hang on it by less. */
+    const tied = (g, f) => { const own = new Set(g); return groups(new Map(g.map(a => [a, new Map([...sure.get(a)].filter(([b, l]) => own.has(b) && l.firm >= f))]))).reduce((s, x) => s + x.length, 0); }, firmest = g => { const top = tied(g, TOP), run = top === g.length ? top : tied(g, LATER); return {firm: top ? TOP : run ? LATER : TYPES, top, run}; };
+    const found = groups(sure).map(g => { const r = rings(g, sure); return {files: g, rings: r, ...firmest(g), byImport: lang(g), headers: heads(g), crosses: crosses(g)}; }).sort((x, y) => y.byImport - x.byImport || y.firm - x.firm || y.files.length - x.files.length || (x.files[0] < y.files[0] ? -1 : 1));
     /* Only with a best guess: a link that would tie together what no sure circle does. */
     const home = new Map(); found.forEach((c, i) => c.files.forEach(id => home.set(id, i))); const maybe = new Map();
     for (const g of groups(all)) { const own = new Set(g); for (const a of g) for (const [b, l] of all.get(a)) { if (l.sure || !own.has(b) || home.has(a) && home.get(a) === home.get(b) || maybe.size >= 50) continue; const w = way(sure, b, a, () => true); if (!w || w.length > 6) continue; const ring = turned(w); maybe.set(ring.join('\n'), {files: ring, steps: ring.map((x, i) => all.get(x).get(ring[(i + 1) % ring.length])), firm: TOP}); } }
@@ -111,10 +124,12 @@ const REPORT = (() => {
   }
 
   const several = (n, one, many = one + 's') => n.toLocaleString('en') + ' ' + (n === 1 ? one : many);
-  /* What a circle means, in one sentence. */
+  /* What a circle means, in a few sentences. In a group of many files, `top` of them load each other and `run` of them need each other when the code runs. */
   function means(c) {
     if (!c.byImport) return 'These languages allow this. It means that none of these files can be understood, or moved elsewhere, without the others.';
     if (c.headers) return 'These files include each other. Which one comes first decides what is known by then.';
+    const all = c.files.length, k = c.firm === TOP ? c.top : c.run, some = `${(k || 0).toLocaleString('en')} of these ${all.toLocaleString('en')}`, rest = c.firm === TOP && c.run === all ? 'imports that run later' : c.firm === TOP && c.run > c.top ? 'imports that run later or are only for types' : 'imports of types, which are gone when the code runs';
+    if (c.firm !== TYPES && k && k < all) return (c.firm === TOP ? `${some} files load each other, because their imports stand at the top. Which one is loaded first can matter.` : `${some} files need each other when the code runs, but only over an import that stands further down. That is often done on purpose, to get round a cycle.`) + ` The others are tied in only by ${rest}.`;
     return c.firm === TOP ? 'Each import stands at the top of its file, so the files load each other. Which one is loaded first can matter.' : c.firm === LATER ? 'It closes only over an import that stands further down, which runs when that code runs. That is often done on purpose, to get round a cycle.' : 'It closes only over an import of types, which is gone when the code runs. It ties the files together for the reader, not for the program.';
   }
   const whyHot = (f, h) => [`${several(f.users, 'other file uses', 'other files use')} it`, several(f.loc, 'line'), ...(h ? [`changed ${several(f.changes, 'time')}`] : [])];
@@ -131,6 +146,6 @@ const REPORT = (() => {
     return out.join('\n') + '\n';
   }
   const ofMap = data => { const text = p => data.sources[p]; return told(make({nodes: data.nodes, edges: data.edges, text, history: data.history}), data.project.name, text, data.project.calls.unknown); };
-  return {make, ofMap, means, whyHot, span, several, TOP, LATER, TYPES, SIDE};
+  return {make, lengths: m => measure(m).files, ofMap, means, whyHot, span, several, TOP, LATER, TYPES, SIDE};
 })();
 module.exports = REPORT;

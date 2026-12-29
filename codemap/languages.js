@@ -489,7 +489,7 @@ const swift = {
   norm(n, L) {
     switch (n.type) {
       case 'simple_identifier': case 'type_identifier': return name(n);
-      case 'navigation_expression': { const s = f(n, 'suffix'), id = s && (f(s, 'suffix') || kids(s)[0]); return id && id.type === 'simple_identifier' ? member(L.norm(f(n, 'target'), L) || {t: 'other', node: f(n, 'target')}, id) : null; }
+      case 'navigation_expression': { const s = f(n, 'suffix'), id = s && (f(s, 'suffix') || kids(s)[0]), t = f(n, 'target'); return id && id.type === 'simple_identifier' ? member(t && t.text === 'Self' ? SELF : L.norm(f(n, 'target'), L) || {t: 'other', node: f(n, 'target')}, id) : null; }
       case 'call_expression': return call(L.norm(kids(n)[0], L));
       case 'self_expression': return SELF; case 'super_expression': return SUPER;
       case 'try_expression': case 'await_expression': case 'optional_chain_expression': case 'postfix_expression': return unwrap(n, L);

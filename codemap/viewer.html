@@ -167,7 +167,7 @@ details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:1
 #panel.told .unproven{margin:6px 14px 4px;padding:6px 10px;border:1px dashed var(--turn);color:var(--soft);font-size:13px;line-height:1.45}#panel.told .gone1{border-color:var(--red)}.gone1 b{color:var(--red)}.story .way li:not(.now) .inner{display:none}.story .way .inner{padding:0 0 10px 33px}.story .way .now{background:var(--lift)}.story .way .stop span{grid-column:2;color:var(--turn)}.story .fact:hover{background:var(--card)}.story .deck button:disabled{opacity:.35}#panel.story .deck #play{min-width:92px}
 .outer{display:block;font-size:12.5px;color:var(--soft);padding:2px 0 6px;max-width:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.outer:hover{color:var(--hue)}
 .left1{margin-left:14px;margin-bottom:10px}.left1 .note{flex-basis:100%;margin:2px 0 0;padding:0}
-.by{margin:0 12px 0 25px;padding:4px 0 5px 22px;border-left:2px solid var(--hue);display:flex;flex-wrap:wrap;gap:1px 10px;align-items:baseline;font-size:12.5px}.by em{font:400 12px var(--mono);color:var(--hue);overflow-wrap:anywhere}.by button{font:400 12px var(--mono);color:var(--soft);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding:2px 0}.by button:hover{color:var(--ink)}.by span{flex-basis:100%;color:var(--dim);overflow-wrap:anywhere}.mask .way .stop b{font-size:14.5px}.mask .by{margin-bottom:3px}.mask .warn1{color:var(--red);padding:0 14px 4px;font-size:13.5px;overflow-wrap:anywhere}.acts.inset{padding:0 18px}#panel.mask .deck #play{min-width:92px}.row:disabled{opacity:.6;cursor:default}.apart{padding:9px 14px 5px;color:var(--soft);font-size:13px}
+.by{margin:0 12px 0 25px;padding:4px 0 5px 22px;border-left:2px solid var(--hue);display:flex;flex-wrap:wrap;gap:1px 10px;align-items:baseline;font-size:12.5px}.by em{font:400 12px var(--mono);color:var(--hue);overflow-wrap:anywhere}.by button{font:400 12px var(--mono);color:var(--soft);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding:2px 0;min-width:0;max-width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}.by button:hover{color:var(--ink)}.by span{flex-basis:100%;color:var(--dim);overflow-wrap:anywhere}.mask .way .stop b{font-size:14.5px}.mask .by{margin-bottom:3px}.mask .warn1{color:var(--red);padding:0 14px 4px;font-size:13.5px;overflow-wrap:anywhere}.acts.inset{padding:0 18px}#panel.mask .deck #play{min-width:92px}.row:disabled{opacity:.6;cursor:default}.apart{padding:9px 14px 5px;color:var(--soft);font-size:13px}
 #handbar{position:fixed;z-index:4;top:calc(var(--head) + 6px);left:12px;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:5px 6px 5px 14px;background:var(--card);border:1px solid var(--line);border-left:2px solid var(--hue);font-size:13.5px}#handbar[hidden]{display:none}body.open #handbar{max-width:calc(100vw - var(--side) - 24px)}#handsay{color:var(--soft);overflow-wrap:anywhere}#handbar button{height:28px;color:var(--hue);white-space:nowrap}#handbar button:hover{text-decoration:underline}#handbar .go,#handform .go{border:1px solid var(--hue);padding:0 14px}
 #handform{position:fixed;z-index:5;width:min(330px,calc(100vw - 16px));max-height:calc(100dvh - var(--head) - var(--foot) - 16px);overflow:auto;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-top:2px solid var(--hue);font-size:13.5px;line-height:1.45}#handform h3{margin:0 0 8px;font:500 15px/1.3 var(--sans);overflow-wrap:anywhere}#handform label{display:block;margin-bottom:9px;color:var(--soft)}#handform input,#handform textarea{display:block;width:100%;margin-top:3px;padding:6px 8px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font:14px/1.4 var(--sans);resize:vertical}#handform input:focus,#handform textarea:focus{border-color:var(--hue);outline:none}#handform pre{margin:0 0 6px;padding:6px 8px;max-height:90px;overflow:auto;border-left:2px solid var(--hue);color:var(--soft);font:12px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}#handform p{margin:0 0 9px;color:var(--soft);overflow-wrap:anywhere}#handform .bad{color:var(--red)}#handform .end{display:flex;gap:6px 16px;align-items:center}#handform .end button{min-height:32px;color:var(--hue)}.by .byhand{color:var(--turn)}
 @media(max-width:820px){body.open #handbar{max-width:calc(100vw - 24px)}}@media(max-width:520px){#handbar{top:calc(var(--head) + 32px)}}@media(pointer:coarse){#handbar button,#handform .end button{height:40px}}
@@ -5168,6 +5168,12 @@ const REPORT = (() => {
     return m[3].split(',').map(s => s.trim().split(/\s+/)[0]).filter(Boolean).every(n => has(dir + n + '.py') || has(dir + n + '/__init__.py'));
   }
 
+  /* Rust: whether `#[cfg(test)]` or `#[test]` stands on it, above it or as the first of its own lines. */
+  function marked(lines, start) {
+    const says = t => /^\s*#\[\s*(cfg\s*\(\s*test\s*\)|([\w:]+::)?test\b)/.test(t || ''), other = t => /^\s*(#\[|\/\/)/.test(t || '');
+    for (let i = start - 1; other(lines[i]); i++) if (says(lines[i])) return true; for (let i = start - 2; other(lines[i]); i--) if (says(lines[i])) return true; return false;
+  }
+
   /* Groups in which every one reaches every other (Tarjan), without calling itself, so a long chain does no harm. */
   function groups(next) {
     const no = new Map(), low = new Map(), on = new Set(), stack = [], out = []; let count = 0;
@@ -5199,12 +5205,18 @@ const REPORT = (() => {
     return [...seen.values()].map(r => ({...r, firm: Math.min(...r.steps.map(s => s.firm)), least: Math.min(...r.steps.map(s => s.count))})).sort((x, y) => y.firm - x.firm || x.files.length - y.files.length || x.least - y.least || (x.files.join() < y.files.join() ? -1 : 1));
   }
 
-  /* data: nodes and edges of the map. text(path): the code. test(path): left out. history: {files: {path: changes}} or nothing. */
-  function make({nodes, edges, text, test = p => SIDE.test(p), history = null}) {
+  /* The files that count, each with its length and its longest function. */
+  function measure({nodes, text, test = p => SIDE.test(p)}) {
     const byId = new Map(nodes.map(n => [n.id, n])), files = new Map(), fileOf = id => { const i = id.indexOf('#'); return i < 0 ? id : id.slice(0, i); }, held = new Map(), linesOf = p => { if (!held.has(p)) held.set(p, (text(p) || '').split('\n')); return held.get(p); };
     for (const n of nodes) if (n.kind === 'file' && !(n.change && (n.change === 'removed' || n.change.s === 'removed')) && !test(n.path)) files.set(n.id, {id: n.id, path: n.path, loc: n.loc || 0, language: n.language, users: new Set(), long: null});
-    for (const n of nodes) { const f = /^(function|method)$/.test(n.kind) && files.get(fileOf(n.id)); if (f && n.loc && (!f.long || n.loc > f.long.loc)) f.long = {id: n.id, name: n.name, loc: n.loc}; }
-    const inTests = id => { for (let n = byId.get(id); n && n.kind !== 'file'; n = byId.get(n.parent && n.parent.id || n.parent)) if (n.kind === 'module' && /^tests?$/.test(n.name)) return true; return false; };
+    /* Rust: tests stand inside the file they test, so they are left out one by one. */
+    const isTest = n => /^(module|function)$/.test(n.kind) && (n.kind === 'module' && /^tests?$/.test(n.name) || !!n.range && marked(linesOf(fileOf(n.id)), n.range.startLine)), inTests = id => { for (let n = byId.get(id); n && n.kind !== 'file'; n = byId.get(n.parent && n.parent.id || n.parent)) if (isTest(n)) return true; return false; };
+    for (const n of nodes) { const f = files.get(fileOf(n.id)); if (!f) continue; const rust = f.language === 'rust' && isTest(n), up = rust && byId.get(n.parent && n.parent.id || n.parent); if (rust && n.range && !(up && inTests(up.id))) f.loc -= n.range.endLine - n.range.startLine + 1; if (/^(function|method)$/.test(n.kind) && n.loc && (!f.long || n.loc > f.long.loc) && !(f.language === 'rust' && inTests(n.id))) f.long = {id: n.id, name: n.name, loc: n.loc}; }
+    return {byId, files, fileOf, linesOf, inTests};
+  }
+  /* data: nodes and edges of the map. text(path): the code. test(path): left out. history: {files: {path: changes}} or nothing. */
+  function make({nodes, edges, text, test = p => SIDE.test(p), history = null}) {
+    const {byId, files, fileOf, linesOf, inTests} = measure({nodes, text, test});
     const sure = new Map([...files.keys()].map(id => [id, new Map()])), all = new Map([...files.keys()].map(id => [id, new Map()])), firm = new Map();
     const put = (net, a, b, step, f, isSure) => { let l = net.get(a).get(b); if (!l) net.get(a).set(b, l = {from: a, to: b, count: 0, firm: f, sure: isSure, at: step}); l.count++; if (isSure && !l.sure) { l.sure = true; l.at = step; } else if (f > l.firm && isSure === l.sure) l.at = step; l.firm = Math.max(l.firm, f); };
     for (const e of edges) {
@@ -5221,8 +5233,9 @@ const REPORT = (() => {
       }
     }
     const lang = g => g.every(id => BYIMPORT.test(files.get(id).language)), heads = g => g.every(id => HEADERS.test(files.get(id).language)), crosses = ring => new Set(ring.map(id => id.split('/').slice(0, -1).join('/'))).size > 1;
-    const firmest = g => { const own = new Set(g); for (const f of [TOP, LATER]) if (groups(new Map(g.map(a => [a, new Map([...sure.get(a)].filter(([b, l]) => own.has(b) && l.firm >= f))]))).length) return f; return TYPES; };
-    const found = groups(sure).map(g => { const r = rings(g, sure); return {files: g, rings: r, firm: firmest(g), byImport: lang(g), headers: heads(g), crosses: crosses(g)}; }).sort((x, y) => y.byImport - x.byImport || y.firm - x.firm || y.files.length - x.files.length || (x.files[0] < y.files[0] ? -1 : 1));
+    /* How firm a group is, and how many of its files are tied that firmly. The others may hang on it by less. */
+    const tied = (g, f) => { const own = new Set(g); return groups(new Map(g.map(a => [a, new Map([...sure.get(a)].filter(([b, l]) => own.has(b) && l.firm >= f))]))).reduce((s, x) => s + x.length, 0); }, firmest = g => { const top = tied(g, TOP), run = top === g.length ? top : tied(g, LATER); return {firm: top ? TOP : run ? LATER : TYPES, top, run}; };
+    const found = groups(sure).map(g => { const r = rings(g, sure); return {files: g, rings: r, ...firmest(g), byImport: lang(g), headers: heads(g), crosses: crosses(g)}; }).sort((x, y) => y.byImport - x.byImport || y.firm - x.firm || y.files.length - x.files.length || (x.files[0] < y.files[0] ? -1 : 1));
     /* Only with a best guess: a link that would tie together what no sure circle does. */
     const home = new Map(); found.forEach((c, i) => c.files.forEach(id => home.set(id, i))); const maybe = new Map();
     for (const g of groups(all)) { const own = new Set(g); for (const a of g) for (const [b, l] of all.get(a)) { if (l.sure || !own.has(b) || home.has(a) && home.get(a) === home.get(b) || maybe.size >= 50) continue; const w = way(sure, b, a, () => true); if (!w || w.length > 6) continue; const ring = turned(w); maybe.set(ring.join('\n'), {files: ring, steps: ring.map((x, i) => all.get(x).get(ring[(i + 1) % ring.length])), firm: TOP}); } }
@@ -5245,10 +5258,12 @@ const REPORT = (() => {
   }
 
   const several = (n, one, many = one + 's') => n.toLocaleString('en') + ' ' + (n === 1 ? one : many);
-  /* What a circle means, in one sentence. */
+  /* What a circle means, in a few sentences. In a group of many files, `top` of them load each other and `run` of them need each other when the code runs. */
   function means(c) {
     if (!c.byImport) return 'These languages allow this. It means that none of these files can be understood, or moved elsewhere, without the others.';
     if (c.headers) return 'These files include each other. Which one comes first decides what is known by then.';
+    const all = c.files.length, k = c.firm === TOP ? c.top : c.run, some = `${(k || 0).toLocaleString('en')} of these ${all.toLocaleString('en')}`, rest = c.firm === TOP && c.run === all ? 'imports that run later' : c.firm === TOP && c.run > c.top ? 'imports that run later or are only for types' : 'imports of types, which are gone when the code runs';
+    if (c.firm !== TYPES && k && k < all) return (c.firm === TOP ? `${some} files load each other, because their imports stand at the top. Which one is loaded first can matter.` : `${some} files need each other when the code runs, but only over an import that stands further down. That is often done on purpose, to get round a cycle.`) + ` The others are tied in only by ${rest}.`;
     return c.firm === TOP ? 'Each import stands at the top of its file, so the files load each other. Which one is loaded first can matter.' : c.firm === LATER ? 'It closes only over an import that stands further down, which runs when that code runs. That is often done on purpose, to get round a cycle.' : 'It closes only over an import of types, which is gone when the code runs. It ties the files together for the reader, not for the program.';
   }
   const whyHot = (f, h) => [`${several(f.users, 'other file uses', 'other files use')} it`, several(f.loc, 'line'), ...(h ? [`changed ${several(f.changes, 'time')}`] : [])];
@@ -5265,7 +5280,7 @@ const REPORT = (() => {
     return out.join('\n') + '\n';
   }
   const ofMap = data => { const text = p => data.sources[p]; return told(make({nodes: data.nodes, edges: data.edges, text, history: data.history}), data.project.name, text, data.project.calls.unknown); };
-  return {make, ofMap, means, whyHot, span, several, TOP, LATER, TYPES, SIDE};
+  return {make, lengths: m => measure(m).files, ofMap, means, whyHot, span, several, TOP, LATER, TYPES, SIDE};
 })();
 /* ---- Cycles and hotspots: what report.js one folder up finds, in the sidebar, each with its place on the map. A cycle is shown as a route
    that ends where it begins, and hotspots as numbers on the parts they are in: `route.of` says that a route is one of these. ---- */
@@ -5303,7 +5318,7 @@ function reportList() {
   }
   reportMarks(); const open = c => () => { reportAt.cycle = c; reportAt.ring = 0; reportCycle(true); }, line = (c, name, about) => { const b = el('button', {className: 'row', title: c.files.join('\n'), onclick: open(c)}, el('b', {textContent: name}), el('span', {textContent: about})); return pointing(b, N.get(c.files[0])); };
   if (!cycles) body.append(note('No cycle was found among ' + words(r.files, 'file') + '. Each file can be read after those it uses.')); else body.append(note('In a cycle, a file uses another one that, over one or more steps, uses it again. None of them can be understood without the others.'));
-  if (r.cycles.length) part(body, 'Files', r.cycles.length + '', ...reportRows(r.cycles, c => line(c, ringSay(c.rings[0].files), (c.files.length > c.rings[0].files.length ? words(c.files.length, 'file') + ' that all lead to each other' : words(c.files.length, 'file')) + (!c.byImport || c.firm === REPORT.TOP ? '' : c.firm === REPORT.TYPES ? ', only by types' : ', not while loading'))));
+  if (r.cycles.length) part(body, 'Files', r.cycles.length + '', ...reportRows(r.cycles, c => line(c, ringSay(c.rings[0].files), (c.files.length > c.rings[0].files.length ? words(c.files.length, 'file') + ' that all lead to each other' : words(c.files.length, 'file')) + (c.byImport && c.firm !== REPORT.TYPES && (c.firm === REPORT.TOP ? c.top : c.run) < c.files.length ? ', ' + (c.firm === REPORT.TOP ? c.top + ' of them while loading' : c.run + ' of them when the code runs') : !c.byImport || c.firm === REPORT.TOP ? '' : c.firm === REPORT.TYPES ? ', only by types' : ', not while loading'))));
   if (r.folders.length) part(body, 'Folders', r.folders.length + '', ...reportRows(r.folders, c => line(c, c.files.length > 4 ? words(c.files.length, 'folder') + ', such as ' + ringSay(c.rings[0].files) : ringSay(c.rings[0].files), 'in ' + (c.at ? plainPath(c.at) : root.name))));
   if (r.maybe.length) part(body, 'Perhaps', r.maybe.length + '', note('Only a cycle if a best guess is right.'), ...reportRows(r.maybe.map(m => ({files: m.files, rings: [m], guess: true})), c => line(c, ringSay(c.files), words(c.files.length, 'file')), 5));
   const c = M.project.calls || {}; fine('Read from the code of ' + words(r.files, 'file') + ', without tests and examples. ' + (c.unknown ? 'This project has ' + words(c.unknown, 'call') + ' that could not be followed, and what is only tied together while the code runs does not show either.' : 'What is only tied together while the code runs does not show.')); dirty();
@@ -5313,8 +5328,9 @@ function reportCycle(move) {
   const c = reportAt.cycle, folder = c.at !== undefined, ring = c.rings[reportAt.ring], unit = folder ? 'folder' : 'file', steps = ring.steps.map(s => ({a: N.get(s.from), b: N.get(s.to), kind: s.at.kind, sure: s.sure, line: s.at.line, s})).filter(l => l.a && l.b), {top, body} = reportHead(c.files.length > ring.files.length ? words(c.files.length, unit) + ' in a cycle' : ringSay(ring.files), '');
   top.prepend(el('button', {className: 'outer', textContent: '← All cycles', onclick: reportBack})); reportMarks(null, steps.length === ring.steps.length ? steps : null);
   const say = t => body.append(el('p', {className: 'note rnote', textContent: t}));
-  say(folder ? 'These folders use each other, so none of them can be read, moved or tested as a whole without the others.' + (ring.files.length > 1 ? ' It need not be one file that goes round.' : '') : c.guess ? 'One step here is only a best guess, drawn as a broken line. Look at that line of code to know whether this is a cycle.' : REPORT.means({...c, firm: ring.firm}));
+  const many = c.files.length > ring.files.length; say(folder ? 'These folders use each other, so none of them can be read, moved or tested as a whole without the others.' + (ring.files.length > 1 ? ' It need not be one file that goes round.' : '') : c.guess ? 'One step here is only a best guess, drawn as a broken line. Look at that line of code to know whether this is a cycle.' : many ? REPORT.means(c) : REPORT.means({...ring, byImport: c.byImport, headers: c.headers}));
   const shownRings = c.rings.slice(0, 12); if (shownRings.length > 1) { say('Every one of them leads to every other. ' + (c.rings.length > 12 ? 'The first 12 cycles, the shortest of each kind first:' : 'These are the short cycles in it:')); body.append(el('div', {className: 'which', role: 'group', ariaLabel: 'Cycles'}, ...shownRings.map((x, i) => { const b = el('button', {textContent: i + 1, title: ringSay(x.files), onclick: () => { reportAt.ring = i; reportCycle(true); $('panel').querySelector('.which [aria-pressed=true]').focus(); }}); b.setAttribute('aria-pressed', i === reportAt.ring); return b; }))); }
+  if (many && !folder && c.byImport && !c.headers) say('In the one shown here, ' + REPORT.means({...ring, byImport: true}).replace(/^./, c => c.toLowerCase()));
   const ol = el('ol', {className: 'way'}), stop = (n, id, no, i) => { const li = el('li', {}, el('button', {className: 'stop', title: id + '\nSee this step on the map', onclick: () => route && routeStep(i)}, el('i', {textContent: no}), el('b', {}, ...fileSay(id).split(/(?<=[._\/])/).flatMap(t => [t, el('wbr')])), el('span', {textContent: plainPath(id)}))); li.dataset.step = i; return li; };
   const few = Math.min(...ring.steps.map(s => s.count)), one = ring.steps.filter(s => s.count === few).length === 1;
   ring.steps.forEach((s, i) => {
@@ -6967,7 +6983,7 @@ function timeSays(d, p) {
   if (G1.many > 1) out.push(['Holds', words(G1.many, 'commit') + (G1.since ? ' since ' + G1.since : '')]); if (G1.files) out.push(['Changed', words(G1.files, 'file') + ', +' + G1.add.toLocaleString('en') + ' −' + G1.del.toLocaleString('en') + ' lines']); out.push(['Today', timeLeft(p)]); return out;
 }
 /* What is left of it in the code on the map. */
-function timeLeft(p) { return p.aside ? 'This tag is on another line of the history, so none of this code is said to come from it' : !p.ids.length ? 'Nothing of it is in the code as it is now' : words(p.left, 'line') + ' of the code ' + (p.left === 1 ? 'comes' : 'come') + ' from it' + (p.some ? ', in the ' + p.some + ' files it changed most' : ''); }
+function timeLeft(p) { return p.aside ? 'This tag is on another line of the history, so none of this code is said to come from it' : !p.ids.length ? 'Nothing of it is in the code as it is now' : p.given ? words(p.mine, 'line') + ' of the code named here ' + (p.mine === 1 ? 'comes' : 'come') + ' from it, and ' + p.left.toLocaleString('en') + ' in the whole code' + (p.some ? ', counted in the ' + p.some + ' files it changed most' : '') : words(p.left, 'line') + ' of the code ' + (p.left === 1 ? 'comes' : 'come') + ' from it' + (p.some ? ', in the ' + p.some + ' files it changed most' : ''); }
 function timeNode(d, p, here, id, own) { return {id, kind: own.length ? 'folder' : 'block', nativeKind: 'event', name: p.name, parent: here, path: '', language: null, loc: own.reduce((s, n) => s + (n.loc || 0), 0), size: momentText(d, p), part: p, says: timeSays(d, p), summary: p.say ? {text: p.say} : null}; }
 /* The events in the sidebar, with what proves each of them and the way into its code. */
 function timeList(L, d) {

@@ -856,11 +856,14 @@ class Linker {
       if (L.skip) { const s = L.skip(n); if (s) skip.add(s.id); }
       if (skip.has(n.id) || names.has(n.id)) return;
       const x = L.norm(n, L);
-      if (x) { const done = this.expression(x, n, ctx); for (const c of kids(n)) if (!done.has(c.id)) visit(c, ctx); return; }
+      /* The name after the dot is no name of its own, also where the grammar wraps it (Swift, Kotlin): `kept.out` says nothing about another `out`. */
+      if (x) { const done = this.expression(x, n, ctx); for (const y of [x, x.fn]) if (y && y.t === 'member' && y.node && !kids(y.node).length && !this.within(y, ctx)) skip.add(y.node.id); for (const c of kids(n)) if (!done.has(c.id)) visit(c, ctx); return; }
       for (const c of kids(n)) visit(c, ctx);
     };
     visit(this.root, {env: new Map(), cls: null});
   }
+  /* `Shop.Cart`, where the only Cart that is known stands inside a Shop: then the name alone leads to the right one. */
+  within(y, ctx) { if (!y.obj || y.obj.t !== 'name') return false; const e = this.resolve({t: 'name', id: y.id, node: y.node}, ctx), n = e && (e.k === 'def' || e.k === 'field') && this.m.ids.get(e.n), up = n && this.m.ids.get(n.parent); return !!up && up.name === y.obj.id; }
   /* Record the outer link here; inner parts are visited on their own. */
   expression(x, n, ctx) {
     const done = new Set(), m = this.m;
