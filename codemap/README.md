@@ -201,7 +201,7 @@ An order is open, then paid, then sent. Such states, with the changes between th
 
 Zoom into a state and you see the functions that lead into it and those that lead on from it. In their code, the line that makes the change is marked, and so is the line that looks at what the state was. A part of a flow can hold states too, so you can go from an overview into the life of an order and from there into the code.
 
-A change is only drawn when the code proves both ends of it. The new state is in the line that sets it. The old one has to be certain at that line:
+A change is only drawn when the code proves both ends of it. The new state is in the line that sets it, or in the line that hands it to a function that sets it, also when that function saves it with an `UPDATE`. The old one has to be certain at that line:
 
 - through a check before it: an `if`, a `switch`, a guard that throws or returns, or the `WHERE` of an update
 - through a list of what may follow what, such as `const NEXT = { open: ['paid'], paid: ['sent'] }`. The sidebar then names the lines that set the state as well
