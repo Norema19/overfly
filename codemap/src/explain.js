@@ -1,9 +1,12 @@
-/* ---- A part explained in plain words by an AI. Only there when the map was started with --ai. Nothing is sent until you press
-   "Explain"; the command does the asking (explain.js there). A place that is explained also gives one line to the
+/* ---- A part explained in plain words by an AI. Only there when someone chose an AI (choose.js). Nothing is sent until you press
+   "Explain"; the command does the asking (explain.js and ai.js there). A place that is explained also gives one line to the
    folders, files and types in it, and to the functions that matter most. ---- */
 const canExplain = n => !!M.ai && !isGone(n) && /^(project|folder|file|class|interface|enum|module|type|function|method)$/.test(n.kind);
 const aiOf = n => M.ai && M.ai.said[n.id] || null;
-const askedFor = new Map();                          /* id: {since} while Claude is writing, {fault} when it did not work */
+const aiName = () => { const t = M.ai && M.ai.to; return t ? t.model || t.name : 'The AI'; };
+/* Who gets the code, in full. */
+const aiWhere = (t = M.ai && M.ai.to) => !t ? 'the AI' : t.name === 'Claude Code' ? 'Claude, through Claude Code on this computer' : (t.model ? t.model + ' at ' : '') + t.name + (t.where && t.where !== t.name ? ' (' + t.where + ')' : '') + (t.cloud ? ', which passes it on to the servers of Ollama' : t.local ? ', on this computer' : '');
+const askedFor = new Map();                          /* id: {since} while the AI is writing, {fault} when it did not work */
 /* The one line for a card, broken to its width. */
 function aiLines(n, chars) {
   const s = aiOf(n); if (!s) return []; const key = 'aiwrap' + chars; if (n[key] && n[key].of === s) return n[key].lines;
@@ -22,7 +25,7 @@ function explainKey(n, x, y, u) {
 function explainShow(n) { if (!canExplain(n)) return; if (!(n === root ? !$('panel').hidden && !listing && !act && !sel : listed(n))) showIn(n); const s = aiOf(n); if (!s || !s.what) explainAsk(n); const box = $('aisay'); if (box) box.scrollIntoView({block: 'nearest'}); }
 async function explainAsk(n) {
   const id = n.id, was = askedFor.get(id); if (was && was.since) return; askedFor.set(id, {since: Date.now()}); explainDraw(id); dirty(); let r;
-  try { const res = await fetch('/explain', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({token: M.live && M.live.token, id})}); r = await res.json(); if (!res.ok && !r.error) r = {error: 'It could not be done.'}; } catch { r = {error: 'The map is no longer running in your terminal. Start it again with --ai.'}; }
+  try { const res = await fetch('/explain', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({token: M.live && M.live.token, id})}); r = await res.json(); if (!res.ok && !r.error) r = {error: 'It could not be done.'}; } catch { r = {error: 'The map is no longer running in your terminal. Start it again.'}; }
   if (r.error) askedFor.set(id, {fault: r.error}); else { askedFor.delete(id); if (M.ai) Object.assign(M.ai.said, r.said); for (const m of nodes) if (r.said[m.id]) for (const key in m) if (key.startsWith('want')) delete m[key]; }
   for (const key of [id, ...Object.keys(r.said || {})]) explainDraw(key); dirty();
 }
@@ -49,12 +52,13 @@ function explainFill(box, n) {
     if (s.watch && s.watch.length) box.append(el('h4', {textContent: 'Good to know'}), el('ul', {}, ...s.watch.map(t => el('li', {}, ...aiText(n, t)))));
   }
   const say = p('note small'), acts = el('div', {className: 'acts'}); box.append(acts); say.setAttribute('role', 'status');
-  if (a.since) { const tell = () => { say.textContent = 'Claude is reading this ' + what + '… ' + Math.round((Date.now() - a.since) / 1000) + ' s'; }; tell(); aiClock = setInterval(() => box.isConnected ? tell() : clearInterval(aiClock), 1000); return; }
+  if (a.since) { const tell = () => { say.textContent = aiName() + ' is reading this ' + what + '… ' + Math.round((Date.now() - a.since) / 1000) + ' s'; }; tell(); aiClock = setInterval(() => box.isConnected ? tell() : clearInterval(aiClock), 1000); return; }
   if (a.fault) { say.className = 'note small bad'; say.textContent = a.fault; }
-  else if (s && s.what) say.textContent = 'Written by AI from ' + ({code: 'the code', start: 'the first part of the code, which is very long', names: 'names, signatures and notes only, because the code is too long'}[s.from] || 'the code') + '. It can be wrong.';
-  else say.textContent = (s ? (s.why ? 'It has a line because ' + s.why + '. ' : '') : '') + 'Explaining sends ' + (/function|method/.test(n.kind) ? 'this code, the lines that call it and the names of what it uses' : 'the code of this ' + what + ', or only its names and signatures when it is long,') + ' to Claude, through Claude Code on this computer.';
+  else if (s && s.what) say.textContent = 'Written by ' + (s.by || 'AI') + ' from ' + ({code: 'the code', start: 'the first part of the code, which is very long', names: 'names, signatures and notes only, because the code is too long'}[s.from] || 'the code') + '. It can be wrong.';
+  else say.textContent = (s ? (s.why ? 'It has a line because ' + s.why + '. ' : '') : '') + 'Explaining sends ' + (/function|method/.test(n.kind) ? 'this code, the lines that call it and the names of what it uses' : 'the code of this ' + what + ', or only its names and signatures when it is long,') + ' to ' + aiWhere() + '.';
   if (M.ai.demo && !(s && s.what)) say.textContent = 'In this sample, the answers were written beforehand. Nothing is sent.';
   if (!(M.ai.demo && s && s.what)) acts.append(el('button', {textContent: a.fault ? 'Try again' : s && s.what ? 'Write it again' : s ? 'Explain more' : 'Explain this ' + what, title: 'Explain in plain words (X)', onclick: () => explainAsk(n)}));
+  if (runLive()) acts.append(el('button', {textContent: 'Choose the AI', title: 'Which AI explains the code, or none', onclick: () => mindOpen()}));
 }
 addEventListener('keydown', e => {
   if (!M || !M.ai || !/^x$/i.test(e.key) || e.metaKey || e.ctrlKey || e.altKey || edBox.open || $('dlg').open || act && act.real || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
