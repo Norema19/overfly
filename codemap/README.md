@@ -221,10 +221,13 @@ Often the code does not settle the order, or not for every time. The drawing the
 - `each time` holds what a loop repeats, and `if that fails` what happens after an error
 - `at the same time` holds work that is started together, such as in `Promise.all`
 - `at its own time` holds what nobody waits for: a timer, a callback that something else runs, an `async` function without `await`
+- `perhaps` holds what is not certain to run, with the reason, such as a macro in Rust that Overfly does not know
 
 A list can be described on one line and gone through on another, as with `map` in Rust and Python, streams in Java, LINQ in C# and sequences in Kotlin. What such a list calls then runs "at its own time", unless the same expression goes through it, such as with `collect()`. When Overfly cannot tell whether something is such a list, it says "may".
 
-The sidebar also names what can end the code before a message: a `return` or a `break`, or an error that is handed on with `?` in Rust or `try` in Swift. It names the nearest one. An exception that a called function throws is not named.
+The rule is that what Overfly does not recognise for sure is shown as not known. To check that, the tests hold what it says against small functions in seven languages that were really run.
+
+The sidebar also names what can end the code before a message: a `return` or a `break`, an error that is handed on with `?` in Rust or `try` in Swift, or a macro such as `ensure!`. It names the nearest one. An exception that a called function throws is not named.
 
 A message for which the order stays open is also marked in the sidebar, with the messages it could come before. A call that nobody waits for has an open arrowhead, and cannot get an answer.
 
