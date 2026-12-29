@@ -235,10 +235,10 @@ function shut(n, a, joined) {
   const on = n === sel || n === hot || overRow === n, tied = joined && joined.has(n), quiet = joined && !tied && !on && !q.lens && !inside(n, lit());
   g.globalAlpha = a; if (q.w < 14) { g.fillStyle = n.delta && n.delta.n ? changeHue(n) : n.hub ? P.red : P.soft; g.globalAlpha = a * .7; g.fillRect(q.x, q.y, Math.max(1.5, q.w), Math.max(1.5, q.h)); return; }
   if (q.lens) { g.shadowColor = '#000'; g.shadowBlur = 30 * q.lens; }
-  g.globalAlpha = whole; g.fillStyle = q.t > .5 ? P.card : P.tile; g.fillRect(q.x, q.y, q.w, q.h); g.shadowBlur = 0;
+  const own = !!n.part && ownShape(n.part) && Math.max(q.lens || 0, q.t) < .5; g.globalAlpha = whole; g.fillStyle = q.t > .5 ? P.card : P.tile; if (own) partGround(n, q, on || tied); else g.fillRect(q.x, q.y, q.w, q.h); g.shadowBlur = 0; if (!own) {
   g.globalAlpha = a * (quiet ? .6 : 1); g.lineWidth = 1; g.strokeStyle = on || tied ? tint(n) : n.hub ? P.red + '99' : P.line; if (isGone(n)) { g.setLineDash([5, 4]); if (!on && !tied) g.strokeStyle = CHANGE.removed + 'aa'; } g.strokeRect(q.x, q.y, q.w, q.h); g.setLineDash([]);
   if (n.hub || on || q.t > .5) { g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, q.t > .5 || on ? 2 : 1.5); }
-  if (tied) { g.fillStyle = tint(n); g.fillRect(q.x - 1, q.y, 2.5, q.h); }
+  if (tied) { g.fillStyle = tint(n); g.fillRect(q.x - 1, q.y, 2.5, q.h); } }
   if (on && q.t > .5) corners(q.x, q.y, q.w, q.h, tint(n)); if (act && act.real && act.real.pair) pairTag(n, q); if (act && act.real) ownTag(n, q); if (picking) pickTag(n, q); if (routeLit()) routeTag(n, q); if (mask) maskTag(n, q);
   g.globalAlpha = a * (quiet ? .72 : 1);
   const c = settle(n, 'full', q.t > .62 ? 1 : 0, 260);
