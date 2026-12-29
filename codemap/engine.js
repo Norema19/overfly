@@ -4,7 +4,7 @@
  * what; it holds no positions or colours, so any interface can draw it.
  * Code is parsed, never run.
  */
-const {LANGUAGES, TITLES, BY_EXT, languageOf, kids, field} = require('./languages.js'), {spelling, respell} = require('./apex.js'), salesforce = require('./salesforce.js'), {access} = require('./access.js'), {pick} = require('./overloads.js');
+const {LANGUAGES, TITLES, BY_EXT, languageOf, kids, field} = require('./languages.js'), {spelling, respell} = require('./apex.js'), salesforce = require('./salesforce.js'), {access} = require('./access.js'), {used} = require('./used.js'), {pick} = require('./overloads.js');
 const {modelOf} = require('./datamodel.js'), {Types} = require('./types.js'), {plan, record, replay} = require('./again.js'), {isStandard} = require('./standard.js'), {layoutOf, told, under} = require('./setup.js');
 
 const LONG_BLOCK = 60, MOST_PARTS = 150;
@@ -87,7 +87,7 @@ class Mapper {
       const was = todo && todo.again && !todo.again.has(path) && before.files[path].record; if (was && replay(this, path, was, todo.moved)) { this.records.set(path, todo.moved.size ? {...was, ids: was.ids.map(x => todo.moved.get(x) || x)} : was); continue; }
       this.records.set(path, record(this, path, () => new Linker(this, path).run())); this.followed++;
     }
-    salesforce.link(this); access(this); const outside = {...this.types.finish(), saves: salesforce.saves(this)};
+    salesforce.link(this); access(this); used(this); const outside = {...this.types.finish(), saves: salesforce.saves(this)};
     /* Small parts count as plain blocks while links are followed, and get their own kind now. */
     const small = this.nodes.filter(n => n.part), named = () => { for (const n of small) { n.kind = n.part; delete n.part; } }; named();
     this.plainly = run => { for (const n of small) { n.part = n.kind; n.kind = 'block'; } try { return run(); } finally { named(); } };
