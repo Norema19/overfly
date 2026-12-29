@@ -14,6 +14,7 @@ const MENUS = [
     {icon: 'route', name: 'Route', says: 'Pick two parts and see how one reaches the other', key: 'R', go: press('route'), on: () => !!route},
     {icon: 'runbtn', name: 'Play a scenario', says: 'Watch what happens in the code, step by step', there: () => phrase('runbtn'), go: press('runbtn')},
     {icon: 'M3 5h6v5H3zM15 5h6v5h-6zM9 14h6v5H9zM9 7.500h6M18 10v6.500h-3', name: 'Flows', says: 'One process as a few parts, each open to its real code', there: () => flowsHere().length > 0, go: () => flowsShow(), on: () => !!mask},
+    {icon: 'M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15 9v.2', name: 'Save flow as a picture', says: 'For a document or a pull request, without any code in it', there: () => !!mask, go: () => pictureOpen()},
     {icon: 'chg', name: 'Changes', says: 'What is new, different or gone in this version', key: 'C', there: () => phrase('chg'), go: press('chg'), on: () => reviewing()},
     {icon: 'mind', name: 'AI explanations', says: 'Parts of the code in plain words, by an AI that you choose. Off until you do', there: () => phrase('mind'), go: press('mind'), on: () => !!M.ai}, '-',
     {icon: 'link', name: 'Copy a link', says: 'A link that brings you back to this exact place', key: 'K', go: press('link')}]],

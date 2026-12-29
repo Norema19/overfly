@@ -1,7 +1,7 @@
 #!/bin/bash
 # Joins the parts of this folder into one page. Usage: bash build.sh <output file, seen from this folder, such as ../viewer.html>
 set -e; cd "$(dirname "$0")"; out=${1:?output file}
-cat head.html lex.js sound.js space.js peek.js flow.js steps.js values.js wires.js draw.js systems.js services.js chart.js saves.js follow.js run.js compare.js form.js own.js scene.js ptr.js keys.js list.js model.js route.js tests.js access.js used.js review.js edit.js explain.js choose.js both.js mask.js states.js calm.js tail.js > "$out"
+cat head.html lex.js sound.js space.js peek.js flow.js steps.js values.js wires.js draw.js systems.js services.js chart.js saves.js follow.js run.js compare.js form.js own.js scene.js ptr.js keys.js list.js model.js route.js tests.js access.js used.js review.js edit.js explain.js choose.js both.js mask.js states.js picture.js calm.js tail.js > "$out"
 python3 - "$out" <<'P'
 import sys,re
 p=sys.argv[1]; s=open(p).read().replace('/*ORDER*/\n',open('order.js').read().strip()+'\n'); open(p,'w').write(s)

@@ -98,6 +98,7 @@ dialog::backdrop{background:#000a}
 dialog h2{margin:0 40px 8px 0;font:500 24px/1.15 var(--sans)}
 dialog p{margin:0 0 16px;color:var(--soft)}
 #aibox label{display:block;margin:0 0 14px;color:var(--dim);font-size:13px}#aibox input,#aibox select{display:block;width:100%;height:36px;margin-top:4px;padding:0 9px;font:14px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:0}#aibox select{padding:0 6px}#aibox input:focus,#aibox select:focus{outline:1px solid var(--hue);outline-offset:-1px}#aibox p{font-size:13.5px;line-height:1.5;margin-bottom:14px}#aibox .acts{margin:-6px 0 12px}#aibox .acts button{min-height:28px;font-size:13px}#aibox .end{display:flex;align-items:center;gap:18px}#aibox .end button{color:var(--hue);min-height:36px}#aibox .end .go{border:1px solid var(--hue);padding:0 16px}#aibox button:disabled{color:var(--dim);border-color:var(--line)}#aibox [role=status]{min-height:21px;margin:12px 0 0;overflow-wrap:anywhere}#aibox .bad{color:var(--red)}#aibox .good{color:var(--back)}
+#picbox{width:min(860px,calc(100vw - 24px))}#picbox .x{font-size:22px}#picbox p{font-size:13.5px;line-height:1.5;margin-bottom:14px}#picbox .view{display:grid;place-items:center;border:1px solid var(--line)}#picbox canvas{position:static;display:block;max-width:100%;max-height:52vh;width:auto;height:auto}#picbox .set{display:flex;flex-wrap:wrap;gap:4px 22px;margin:12px 0 0;font-size:13.5px;color:var(--soft)}#picbox label{display:flex;align-items:center;gap:8px;min-height:32px}#picbox select{height:28px;padding:0 6px;font:13.5px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:0}#picbox input{accent-color:var(--hue)}#picbox [role=status]{min-height:20px;margin:6px 0 4px;overflow-wrap:anywhere}#picbox .end{display:flex;flex-wrap:wrap;gap:8px 18px}#picbox .end button{color:var(--hue);min-height:36px}#picbox .end .go{border:1px solid var(--hue);padding:0 16px}
 dialog code{font:14px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);display:block;padding:10px 12px;overflow-wrap:anywhere}
 details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:13px/1.5 var(--sans);max-height:180px;overflow:auto}
 .deck{display:flex;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);flex:none}.deck button{height:34px;min-width:38px;display:flex;align-items:center;justify-content:center;gap:9px;color:var(--soft);border-right:1px solid var(--line)}.deck #play{color:var(--bg);background:var(--hue);padding:0 18px 0 14px;font-weight:500;min-width:104px}.deck button:hover{color:var(--ink);background:var(--lift)}.deck #play:hover{color:var(--bg);background:var(--hue);filter:brightness(1.12)}#pace{height:34px;border:0;border-right:1px solid var(--line);background:none;color:var(--soft);font:400 13px var(--mono);padding:0 6px 0 12px;cursor:pointer}#pace option{background:var(--card);color:var(--ink)}
@@ -215,6 +216,7 @@ details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:1
   <details id="credit" style="margin-top:14px" hidden><summary>About the sample</summary><pre></pre></details>
 </dialog>
 <dialog id="aibox" aria-labelledby="aih"></dialog>
+<dialog id="picbox" aria-labelledby="pich"></dialog>
 <script type="application/json" id="data">__MAP_DATA__</script>
 <script>
 {
@@ -225,7 +227,7 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const ease = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const cv = $('map'), g = cv.getContext('2d');
+const cv = $('map'); let g = cv.getContext('2d');
 const SANS = '"Space Grotesk","Segoe UI",system-ui,sans-serif', MONO = '"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
 const TONES = {
   warm: {bg: '#080506', field: '#0c0908', tile: '#15100d', card: '#19140f', line: '#352a21', ink: '#f1e9df', soft: '#a69b90', dim: '#8a7f75', faint: '#4d433a', hue: '#e9a23b', red: '#f04a5b', k: '#c08d52', s: '#a9ad84', c: '#877c70', n: '#d98d6c', d: '#fff8ee', p: '#d3cabf', l: '#ffc978', back: '#a9c7b0', turn: '#e58bab', sIn: '#5db4ff', sKeep: '#b08cff', sQueue: '#c3dc4a', sOut: '#35d3bf'},

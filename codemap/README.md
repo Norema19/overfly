@@ -158,6 +158,16 @@ A flow shows one process, such as "A page view is counted", as a few parts with 
 - The sidebar has the steps, and under each the line of code that proves it. A step that the code does not prove is not drawn; the sidebar says which ones, and why.
 - "On the whole map", in the sidebar of a part, shows that code among everything else. Escape, or the cross at the top, goes back to where you were.
 
+### A flow as a picture
+
+To put a flow in a document, on a slide or in a pull request, choose "Save flow as a picture" under "Explore", or "Save as a picture" at the end of the sidebar. You get the flow, or the states, of the level you are in, and see it before you save it.
+
+- **PNG** can be used everywhere. **SVG** stays sharp at any size. "Copy" puts the PNG on the clipboard, to paste it into a comment, for example.
+- The background is light or dark, and the title can be left out.
+- Words that have no room at their place in the picture are listed below it.
+
+There is no code in the file, also not hidden inside it: no lines, no conditions, no addresses, no names of files, functions or tables that Overfly found. The picture has only what the writer of the flow wrote for people: the title, the names of parts, what they do, and the words of the steps. The answer of a decision that is a piece of code, such as `job.recv()`, becomes "case 1". Those words can still tell something that is not for everyone, so read them before you share the picture.
+
 ### From an overview into the flows inside it
 
 A part can hold a flow of its own; it looks like the first of a few sheets. So a whole system can start as an overview of a few parts. Zoom into one and you see the flow inside it, with its own steps, and so on until you are in the code.
@@ -561,8 +571,8 @@ What to know about it:
 | `record/java/` | The recorder for Java, and `record/sample-java/`, the same shop in Java with Maven |
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
-| `src/` | The parts of the page. `src/list.js` is the sortable list. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/mask.js` lays a drawn flow over the map, and `src/states.js` does that for states. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
-| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `states`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
+| `src/` | The parts of the page. `src/list.js` is the sortable list. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/mask.js` lays a drawn flow over the map, and `src/states.js` does that for states. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
+| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `picture`, `states`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `vendor/` | tree-sitter and its grammars, unmodified |
 
