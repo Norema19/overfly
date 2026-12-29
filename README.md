@@ -1,4 +1,9 @@
-# Overfly
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo-light.svg" width="340" alt="Overfly">
+  </picture>
+</h1>
 
 See a codebase as one map you can zoom into. From far away you see folders and files. Zoom in and they open into classes and functions, down to the code itself, with the links between them all the way. It is made for finding your way in code you don't know yet.
 
