@@ -1,6 +1,6 @@
 /* ---- Changes: what is new, different or gone since an earlier state of the code. The command puts `change` on those parts and
    adds the ones that are gone, with their old text. Here they get a mark on the map, their lines in the code, and a list. ---- */
-const CHANGE = {added: '#5fd38d', changed: '#5aa9ff', removed: '#ff6b5e'}, SIGN = {added: '+', changed: '~', removed: '−'}, SAID = {added: 'New', changed: 'Changed', removed: 'Removed'};
+const CHANGE = {get added() { return P.add; }, get changed() { return P.mod; }, get removed() { return P.del; }}, SIGN = {added: '+', changed: '~', removed: '−'}, SAID = {added: 'New', changed: 'Changed', removed: 'Removed'};
 /* A file that only has another name now is not said to be changed. */
 const saidOf = n => n.change.from ? (n.change.moved ? n.change.named ? 'Moved, renamed' : 'Moved' : 'Renamed') + (n.change.add || n.change.del ? ', changed' : '') : SAID[n.change.s], plainPath = s => s.replace('(before)/', '');
 let changeList = [], dimRest = true, nearList = null, lostEdges = [];
@@ -51,13 +51,13 @@ function changeTag(n, q, a) {
   if (q.w < 46 || q.h < 12) { g.fillRect(q.x - 1, q.y - 1, Math.min(3, q.w), q.h + 2); return; }
   const done = !leftIn(n); if (done) g.globalAlpha = a * .75;
   const s = clamp(q.s || 1, .8, 1.1), t = done ? '✓' : isChange(n) ? SIGN[n.change.s] : String(leftIn(n)), px = 10.5 * s, tw = textW(t, CODEB) * px, w = Math.max(15 * s, tw + 9 * s), h = 14 * s, x = Math.min(q.x + q.w, W - room().r) - w - 7 * s, y = q.y - h / 2;
-  if (x < q.x + 4) return; if (done) { g.fillStyle = '#0a0806'; g.fillRect(x, y, w, h); g.strokeStyle = c; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w - 1, h - 1); g.fillStyle = c; } else { g.fillRect(x, y, w, h); g.fillStyle = '#0a0806'; }
+  if (x < q.x + 4) return; if (done) { g.fillStyle = P.on; g.fillRect(x, y, w, h); g.strokeStyle = c; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w - 1, h - 1); g.fillStyle = c; } else { g.fillRect(x, y, w, h); g.fillStyle = P.on; }
   put(t, x + (w - tw) / 2, y + h / 2 + .5, px, CODEB);
 }
 /* The same mark inside a row of a card: x is its right end. Gives the room it took. */
 function changeChip(n, x, y, u) {
   const done = n.delta.n > 0 && !leftIn(n), t = done ? '✓' : isChange(n) ? SIGN[n.change.s] : n.delta.n ? String(leftIn(n)) : SIGN[n.change.s], px = 10 * u, tw = textW(t, CODEB) * px, w = Math.max(14 * u, tw + 8 * u), h = 13 * u, was = g.fillStyle;
-  g.fillStyle = changeHue(n); if (done) { g.strokeStyle = g.fillStyle; g.lineWidth = 1; g.strokeRect(x - w + .5, y - h / 2 + .5, w - 1, h - 1); } else { g.fillRect(x - w, y - h / 2, w, h); g.fillStyle = '#0a0806'; }
+  g.fillStyle = changeHue(n); if (done) { g.strokeStyle = g.fillStyle; g.lineWidth = 1; g.strokeRect(x - w + .5, y - h / 2 + .5, w - 1, h - 1); } else { g.fillRect(x - w, y - h / 2, w, h); g.fillStyle = P.on; }
   put(t, x - w + (w - tw) / 2, y + .5, px, CODEB); g.fillStyle = was; return w + 6 * u;
 }
 /* In words and numbers: "Changed  +2 −2 lines", or for a place "3 changes  +10 −4 lines". Gives the width it took. */
@@ -82,7 +82,7 @@ function rowAt(n, i) {
 }
 /* The row a line of the code as it is now stands in. */
 const rowOf = (n, line) => { const r = n.change && n.change.rows; if (!r) return line - n.range.startLine; const i = r.findIndex(v => v >> 2 === line && (v & 3) !== 2); return i < 0 ? 0 : i; };
-const ROWHUE = [null, CHANGE.added, CHANGE.removed];
+const ROWHUE = [null, 'add', 'del'];
 /* Where a line was rewritten, the part of it that is different stands out: [row, first column, last column], for the old line and the new. */
 function rowSpans(n) {
   const c = n.change; if (c.spans) return c.spans; const out = c.spans = new Map(), rows = c.rows || [], text = i => lineSet((rows[i] & 3) === 2 ? c.old : n.path)[(rows[i] >> 2) - 1] || '';

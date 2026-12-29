@@ -47,7 +47,7 @@ addEventListener('resize', () => requestAnimationFrame(editPlace));
 function editBack() { ed.look = false; ed.fault = null; editDraw(); ed.area.focus({preventScroll: true}); if (ed.caret) { ed.area.setSelectionRange(...ed.caret); ed.scroller.scrollTop = ed.top; } }
 
 /* A line in its colours. */
-function editInk(text, toks) { const out = []; let at = 0; for (const [a, b, t] of toks || []) { if (a < at) continue; if (a > at) out.push(text.slice(at, a)); const s = el('span', {textContent: text.slice(a, b)}); s.style.color = P[t]; if (t === 'd') s.style.fontWeight = 600; out.push(s); at = b; } if (at < text.length) out.push(text.slice(at)); return out; }
+function editInk(text, toks) { const out = []; let at = 0; for (const [a, b, t] of toks || []) { if (a < at) continue; if (a > at) out.push(text.slice(at, a)); const s = el('span', {textContent: text.slice(a, b)}); s.style.color = 'var(--code-' + t + ')'; if (t === 'd') s.style.fontWeight = 600; out.push(s); at = b; } if (at < text.length) out.push(text.slice(at)); return out; }
 const editToks = (text, n) => text.length > 120000 ? [] : lexed(text, n.language);
 function editDraw() {
   const {n, look} = ed, x = el('button', {className: 'x', ariaLabel: 'Close', title: 'Close (Escape)', onclick: editCancel}); x.append($('shut').firstElementChild.cloneNode(true)); edBox.textContent = '';

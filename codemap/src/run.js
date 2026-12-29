@@ -8,31 +8,31 @@ const RUN_CSS = `
 #dock .say{display:flex;align-items:center;gap:5px;min-height:36px;margin:0;padding:4px 8px;border-bottom:1px solid var(--line);position:relative}
 #rmode{font:500 12px var(--sans);white-space:nowrap;padding:3px 8px;border:1px solid var(--hue);color:var(--hue)}#rmode.read{border-style:dashed;border-color:var(--soft);color:var(--soft)}#dock:has(#rbody[hidden]) #rmode{display:none}
 #dock .say>b{font:500 12px var(--sans);color:var(--hue);white-space:nowrap;margin:0 5px 0 4px}#dock:has(#rbody[hidden]) #rdeck,#dock:has(#rbody[hidden]) #rdetail,#dock:has(#rbody[hidden]) #rspeed,#dock:has(#rbody:not([hidden])) .say>b{display:none}
-#rcmd{flex:1;min-width:60px;height:27px;background:#000;border:1px solid var(--line);color:var(--ink);font:12.5px var(--mono);padding:0 9px}
+#rcmd{flex:1;min-width:60px;height:27px;background:var(--well);border:1px solid var(--line);color:var(--ink);font:12.5px var(--mono);padding:0 9px}
 #rcmd:focus{outline:1px solid var(--hue);outline-offset:-1px}
 #dock button{height:27px;padding:0 9px;font-size:12.5px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
 #dock button:hover{background:var(--lift);color:var(--ink)}#dock button:disabled{opacity:.4;pointer-events:none}
-#dock button.go{background:var(--hue);border-color:var(--hue);color:#000;font-weight:600}#dock button.go:hover{background:var(--hue);filter:brightness(1.1)}
+#dock button.go{background:var(--hue);border-color:var(--hue);color:var(--on);font-weight:600}#dock button.go:hover{background:var(--hue);filter:brightness(1.1)}
 #dock button svg,#rcard button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-2px}
-#rsug{position:absolute;left:8px;right:8px;bottom:100%;max-height:min(50vh,340px);overflow:auto;background:var(--card);border:1px solid var(--line);border-top:2px solid var(--hue)}
+#rsug{position:absolute;left:8px;right:8px;bottom:100%;max-height:min(50vh,340px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--hue)}
 #rsug h4{margin:0;padding:10px 12px 4px;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 #rsug button{display:block;width:100%;height:auto;min-height:32px;text-align:left;border:0;padding:6px 12px;font:13px var(--mono);color:var(--ink);white-space:normal;word-break:break-all}
 #rsug button small{display:block;font:12px var(--sans);color:var(--soft)}#rsug button[aria-selected=true]{background:var(--lift)}
-#rsug p{margin:0;padding:10px 12px;color:var(--soft);line-height:1.5}#rsug code{font:12px var(--mono);color:var(--ink);background:#000;padding:2px 5px}
+#rsug p{margin:0;padding:10px 12px;color:var(--soft);line-height:1.5}#rsug code{font:12px var(--mono);color:var(--ink);background:var(--well);padding:2px 5px}
 #rwait{padding:10px 12px;color:var(--soft);border-bottom:1px solid var(--line)}#rwait b{color:var(--ink);font-weight:500}
-#rmsg{padding:14px 12px;color:var(--soft);line-height:1.55;max-width:900px}#rmsg b{color:var(--ink);font-weight:500}#rmsg pre{font:12px/1.5 var(--mono);color:var(--soft);background:#000;border:1px solid var(--line);padding:8px 10px;max-height:150px;overflow:auto;white-space:pre-wrap;margin:8px 0 0}
+#rmsg{padding:14px 12px;color:var(--soft);line-height:1.55;max-width:900px}#rmsg b{color:var(--ink);font-weight:500}#rmsg pre{font:12px/1.5 var(--mono);color:var(--soft);background:var(--well);border:1px solid var(--line);padding:8px 10px;max-height:150px;overflow:auto;white-space:pre-wrap;margin:8px 0 0}
 #rmsg.bad b{color:var(--red)}
 /* During a run, what a button has to say lies over the map for as long as it is open, so the bar keeps its height. */
-#dock:has(#rbody:not([hidden])) #rmsg:not([hidden]){position:absolute;right:8px;bottom:calc(100% + 8px);z-index:1;width:max-content;max-width:min(680px,calc(100vw - 16px));max-height:min(50vh,420px);overflow:auto;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-top:2px solid var(--hue)}#dock:has(#rbody:not([hidden])) #rmsg.bad{border-top-color:var(--red)}
+#dock:has(#rbody:not([hidden])) #rmsg:not([hidden]){position:absolute;right:8px;bottom:calc(100% + 8px);z-index:1;width:max-content;max-width:min(680px,calc(100vw - 16px));max-height:min(50vh,420px);overflow:auto;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--hue)}#dock:has(#rbody:not([hidden])) #rmsg.bad{border-top-color:var(--red)}
 #rout[aria-expanded=true],#rres[aria-expanded=true]{background:var(--lift);color:var(--ink)}#rsug{z-index:2}
 #rform{padding:12px;border-bottom:1px solid var(--line);max-height:min(52vh,420px);overflow:auto}
 #rform h3{margin:0 0 2px;font:500 16px var(--sans)}#rform h3 code{font:500 15px var(--mono);color:var(--hue)}#rform>p{margin:0 0 10px;color:var(--soft);max-width:760px;line-height:1.5}
 #rform .rrow{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,620px) auto;gap:10px;align-items:start;margin:6px 0}
 #rform label{font:13px var(--mono);padding-top:8px;overflow-wrap:anywhere}#rform label small{display:block;font:12px var(--sans);color:var(--dim)}
-#rform input,#rform textarea{width:100%;background:#000;border:1px solid var(--line);color:var(--ink);font:13px/1.5 var(--mono);padding:6px 10px;resize:vertical;min-height:34px;display:block}
+#rform input,#rform textarea{width:100%;background:var(--well);border:1px solid var(--line);color:var(--ink);font:13px/1.5 var(--mono);padding:6px 10px;resize:vertical;min-height:34px;display:block}
 #rform input:focus,#rform textarea:focus{outline:1px solid var(--hue);outline-offset:-1px}#rform .bad input,#rform .bad textarea{border-color:var(--red)}
 #rform .hint{font:12px var(--sans);color:var(--dim);margin-top:3px}#rform .hint b{color:var(--red);font-weight:400}
-#rform .pick{display:flex;gap:2px}#rform .pick button{height:34px}#rform .pick button[aria-pressed=true]{background:var(--hue);border-color:var(--hue);color:#000;font-weight:600}
+#rform .pick{display:flex;gap:2px}#rform .pick button{height:34px}#rform .pick button[aria-pressed=true]{background:var(--hue);border-color:var(--hue);color:var(--on);font-weight:600}
 #rform .ins{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;align-items:center;font:12px var(--sans);color:var(--dim)}#rform .ins button{height:24px;padding:0 8px;font:12px var(--mono)}
 #rform .does{display:flex;gap:8px;margin-top:12px;align-items:center}#rform .does button{flex:none}#rform .does span{color:var(--soft)}
 @media(max-width:700px){#rform .rrow{grid-template-columns:1fr}#rform label{padding-top:4px}}
@@ -43,13 +43,13 @@ footer #rnav button{width:auto;height:23px;padding:0 6px;display:block;font:12px
 #dock.tall #rtl{height:88px}
 /* One row at every width. What does not fit goes behind the button with the dots, and opens over the map. The order is that of the eye. */
 #rdeck,#rmore{display:contents}#dock .say>*,#rdeck>*,#rmore>*{flex:none}#rdeck>*{order:1}#rmore>*{order:2}#dock .say>#rcmd,#rmore>#rcmd{flex:1 1 150px;min-width:150px}#rfail,#rpair{order:3}#rmore>#rcmp,#rmore>#rback,#rmore>#rres,#rmore>#rout{order:4}#rdots{order:5}#rtall{order:6}#rshut{order:7}#rback{display:flex;gap:5px}#rback:empty{display:none}
-#rdots,#dock:has(#rbody[hidden]) #rtall{display:none}#dock .say.less #rdots{display:block}#dock .say.less #rmore{display:none;position:absolute;right:8px;bottom:calc(100% + 8px);z-index:1;width:max-content;max-width:min(560px,calc(100vw - 16px));flex-wrap:wrap;align-items:center;gap:8px;padding:10px;background:var(--card);border:1px solid var(--line);border-top:2px solid var(--hue)}#dock .say.less.open #rmore{display:flex}#rdots[aria-expanded=true]{background:var(--lift);color:var(--ink)}.say.less #rmore>#rcmd{flex:1 0 100%}.say.less.open #rsug{bottom:calc(100% + var(--more,0px) + 14px)}
+#rdots,#dock:has(#rbody[hidden]) #rtall{display:none}#dock .say.less #rdots{display:block}#dock .say.less #rmore{display:none;position:absolute;right:8px;bottom:calc(100% + 8px);z-index:1;width:max-content;max-width:min(560px,calc(100vw - 16px));flex-wrap:wrap;align-items:center;gap:8px;padding:10px;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--hue)}#dock .say.less.open #rmore{display:flex}#rdots[aria-expanded=true]{background:var(--lift);color:var(--ink)}.say.less #rmore>#rcmd{flex:1 0 100%}.say.less.open #rsug{bottom:calc(100% + var(--more,0px) + 14px)}
 .say.less #rpair[hidden]~#rdots{margin-left:auto}.say.least #rplay{min-width:0!important}.say.least #rtall,.say.least #rno,.say.least #rsplit,.say.least #rpair .who{display:none!important}#rplay{min-width:82px}
 #rdeck .no{font:12px var(--mono);color:var(--soft);margin:0 8px 0 3px;min-width:74px;white-space:nowrap}
 #rdetail,#rspeed{height:27px;background:var(--bg);color:var(--soft);border:1px solid var(--line);font:13px var(--sans);padding:0 6px}
 #rdeck .steps{display:flex}#rdeck .steps button+button{margin-left:-1px}
 @media(max-width:1120px){#rpath span.r{display:none}}
-#rcard{position:fixed;z-index:2;right:0;top:var(--head);width:var(--side);background:var(--card);border-left:1px solid var(--line);border-top:2px solid var(--hue);display:flex;flex-direction:column;font:13px var(--sans);color:var(--ink)}
+#rcard{position:fixed;z-index:2;right:0;top:var(--head);width:var(--side);background:var(--panel);border-left:1px solid var(--line);border-top:2px solid var(--hue);display:flex;flex-direction:column;font:13px var(--sans);color:var(--ink)}
 #rcard.bad{border-top-color:var(--red)}
 #rcard .hd{padding:8px 12px 7px}#rcard .nm{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
 #rcard .k{font:400 12px/1.4 var(--mono);color:var(--soft);display:flex;gap:8px;align-items:flex-start}#rcard .k span{overflow-wrap:anywhere}#rcard .k b{color:var(--hue);font-weight:600}
@@ -57,7 +57,7 @@ footer #rnav button{width:auto;height:23px;padding:0 6px;display:block;font:12px
 #rcard h2{margin:0 auto 0 0;font:500 17px/1.4 var(--sans);overflow-wrap:anywhere}#rcard .about{color:var(--soft);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #rcard .k em{font-style:normal;color:var(--dim)}#rcard .rnotes{padding:0 12px 8px;color:var(--soft);font:13px/1.45 var(--sans)}#rcard .rnotes p{margin:0 0 4px}#rcard .rnotes button{height:24px;padding:0 8px;margin-left:4px;font:12px var(--sans)}
 #rcard .io{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 9px}
-#rcard .io.one{grid-template-columns:1fr}#rcard .io>div{background:#000;border:1px solid var(--line);padding:5px 8px;min-width:0;max-height:150px;overflow:auto}
+#rcard .io.one{grid-template-columns:1fr}#rcard .io>div{background:var(--well);border:1px solid var(--line);padding:5px 8px;min-width:0;max-height:150px;overflow:auto}
 #rcard .io h4{margin:0 0 1px;font:500 12px var(--sans);color:var(--hue)}
 #rcard .io .out h4{color:var(--back)}#rcard .io .out.fail h4,#rcard .io .out.fail .v{color:var(--red)}
 #rcard .v{display:block;width:100%;text-align:left;font:12px/1.55 var(--mono);color:var(--ink);overflow-wrap:anywhere;white-space:pre-wrap;padding:0;border:0}
@@ -69,7 +69,7 @@ footer #rnav button{width:auto;height:23px;padding:0 6px;display:block;font:12px
 #rcode .n{text-align:right;color:var(--dim);user-select:none}#rcode div.ran .n{cursor:pointer}
 #rcode .a{grid-column:2/-1;color:var(--hue);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rcode .rx{white-space:nowrap;color:var(--dim);margin-left:-2px}
-#rtip{position:fixed;z-index:6;pointer-events:none;background:var(--card);border:1px solid var(--hue);padding:6px 9px;font:12px/1.5 var(--mono);color:var(--ink);max-width:420px;white-space:pre-wrap;overflow-wrap:anywhere}
+#rtip{position:fixed;z-index:6;pointer-events:none;background:var(--panel);border:1px solid var(--hue);padding:6px 9px;font:12px/1.5 var(--mono);color:var(--ink);max-width:420px;white-space:pre-wrap;overflow-wrap:anywhere}
 #rtip small{display:block;color:var(--soft);font:12px var(--sans)}
 body.running #types,body.running #hint{display:none}body.stepped #grip{bottom:var(--dock,0)}
 @media(max-width:820px){#rcard{left:0;width:auto;top:auto;max-height:36dvh}#rcard .io>div{max-height:70px}#rnav>button{display:none!important}}
@@ -499,10 +499,10 @@ function runDraw() {
     const y = y0 + b.row * (H1 + ROWGAP), x = Math.max(b.x0, -2), x1 = Math.min(b.x1, w + 2), bw = Math.max(1, x1 - x - 1.5);
     if (!b.c) { t.fillStyle = P.line; t.fillRect(x, y + 6, bw, H1 - 12); continue; }
     const c = b.c, on = onPath.has(c), past = c.m1 < act.m, hov = rhover === c;
-    t.fillStyle = c === at ? P.hue : on ? '#3a2c16' : hov ? P.line : P.card; if (P !== TONES.warm && on && c !== at) t.fillStyle = '#12333a'; t.fillRect(x, y, bw, H1);
+    t.fillStyle = c === at ? P.hue : on ? P.played : hov ? P.line : P.card; t.fillRect(x, y, bw, H1);
     t.strokeStyle = c.how === 'x' ? P.red : on || hov ? P.hue : past ? P.faint : P.line; t.lineWidth = 1; t.strokeRect(x + .5, y + .5, bw - 1, H1 - 1);
-    if (c.mock) { ownHatch(t, x, y, bw, H1, c === at ? '#000' : P.ink); t.strokeStyle = c.how === 'x' ? P.red : P.ink; t.setLineDash([4, 3]); t.strokeRect(x + .5, y + .5, bw - 1, H1 - 1); t.setLineDash([]); } if (c.said && c.said.ok !== undefined) { t.fillStyle = c.said.ok ? P.back : P.red; t.fillRect(x, y + H1 - 2.5, bw, 2.5); }
-    if (bw > 26) { t.save(); t.beginPath(); t.rect(x, y, bw - 4, H1); t.clip(); t.fillStyle = c === at ? '#000' : on || hov ? P.ink : past ? P.dim : P.soft; t.fillText((c.mock ? bw > 130 ? 'mocked: ' : '' : c.stepNo !== undefined ? (c.stepNo + 1) + '. ' : '') + rname(c), Math.max(x, 0) + 7, y + H1 / 2 + .5); t.restore(); }
+    if (c.mock) { ownHatch(t, x, y, bw, H1, c === at ? P.on : P.ink); t.strokeStyle = c.how === 'x' ? P.red : P.ink; t.setLineDash([4, 3]); t.strokeRect(x + .5, y + .5, bw - 1, H1 - 1); t.setLineDash([]); } if (c.said && c.said.ok !== undefined) { t.fillStyle = c.said.ok ? P.back : P.red; t.fillRect(x, y + H1 - 2.5, bw, 2.5); }
+    if (bw > 26) { t.save(); t.beginPath(); t.rect(x, y, bw - 4, H1); t.clip(); t.fillStyle = c === at ? P.on : on || hov ? P.ink : past ? P.dim : P.soft; t.fillText((c.mock ? bw > 130 ? 'mocked: ' : '' : c.stepNo !== undefined ? (c.stepNo + 1) + '. ' : '') + rname(c), Math.max(x, 0) + 7, y + H1 / 2 + .5); t.restore(); }
   }
   /* Zoomed far in, every line that ran has its own mark. */
   if (px >= 5 && rtall) { const y = y0 + rowsNow() * (H1 + ROWGAP) + 2; t.font = '10px ' + MONO; t.textAlign = 'center'; for (let m = Math.max(0, Math.floor(rview.a)); m < Math.min(R.moments.length, rview.b); m++) { const q = R.moments[m], x = (m - rview.a) * px; t.fillStyle = m === act.m ? P.hue : onPath.has(q.c) && q.c === at ? P.soft : P.faint; t.fillRect(x + 1, y, Math.max(1, px - 2), 3); if (px >= 26) t.fillText(String(lineName(q.c.path, q.line)).replace(/ .*/, ''), x + px / 2, y + 10); } t.textAlign = 'left'; }

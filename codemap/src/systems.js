@@ -124,7 +124,7 @@ function bar(n) {
 /* A tile at the edge, and the card it grows into. */
 function shutSys(n, a, joined) {
   const q = spot(n); if (q.x > W || q.y > H || q.x + q.w < 0 || q.y + q.h < 0) return; const off1 = offRoute(n) ? lerp(.3, 1, q.lens || 0) : 1; if (off1 < 1) a *= off1; if (routeLit()) routeTag(n, q); const on = n === sel || n === hot, tied = joined && joined.has(n), quiet = joined && !tied && !on && !q.lens && !inside(n, lit()), c = hueOf(n.type), A = a * (shows(n) ? quiet ? .6 : 1 : lerp(.22, 1, q.lens || 0)), r = Math.min(7, q.h * .16);
-  g.globalAlpha = a; if (q.lens) { g.shadowColor = '#000'; g.shadowBlur = 30 * q.lens; } pill(q.x, q.y, q.w, q.h, r); g.fillStyle = q.lens ? P.card : P.bg; g.fill(); g.shadowBlur = 0; g.globalAlpha = A * (q.lens ? .07 : on ? .16 : .09); g.fillStyle = c; g.fill();
+  g.globalAlpha = a; if (q.lens) { g.shadowColor = P.shade; g.shadowBlur = 30 * q.lens; } pill(q.x, q.y, q.w, q.h, r); g.fillStyle = q.lens ? P.card : P.bg; g.fill(); g.shadowBlur = 0; g.globalAlpha = A * (q.lens ? .07 : on ? .16 : .09); g.fillStyle = c; g.fill();
   g.globalAlpha = A; g.strokeStyle = c; g.lineWidth = on || tied ? 2 : clamp(q.s * 1.4, .7, 1.4); if (n.unknown) g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
   const full = settle(n, 'full', q.lens > .5 ? 1 : 0, 200); if (full > .3) sysCard(n, q, A * ease(.3, 1, full)); if (full >= .5) return; g.globalAlpha = A * (1 - full * 2);
   const s = q.s, m = q.y + tileH(n) * k / 2; if (s < .42) { if (q.h > 5) mark3(n.type, q.x + q.w / 2, q.y + q.h / 2, Math.min(q.h * .7, q.w * .7), c, 1); return; }

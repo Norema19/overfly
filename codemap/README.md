@@ -73,7 +73,7 @@ What you switch on, such as hidden tests or a route, shows at the top with a cro
 - "List" under "Explore", or the L key, puts all files, types or functions in one table. Sort it by "Used by" for what most depends on, by "Lines" for the largest, or by "Links" for what is tied to the most other parts. Click a column again to turn the order round. Point at a row to see where it is, and click it to go there: the list stays open, so you can go down the rows one by one. "Details" shows the part you are at instead. Tests and examples are left out until you ask for them.
 - Point at a link for what passes along it, and click it to list every place. Each row goes to the line of code. All of this is read from the code as written, not from running it. Calls written without brackets, as in Ruby, show "…" in place of what is passed.
 - "Sound" under "View" turns on sound: zooming ticks like the knob of an old radio, one by one when you turn slowly and in a quick row when you turn fast, with a thump and a ping when you arrive at another level, higher the deeper you are. It is off at first, and your choice is remembered. A browser keeps a page silent until the first click or key, so after opening a map the button can say "Click to hear". While an action plays, each step has a ping, higher the deeper it is, and a softer one when a result comes back.
-- "Colors" under "View" switches between a warm and a cool color set.
+- "Colors" under "View" sets the style: dark or light, each warm, cool or with high contrast. The map starts dark and warm. "Like this computer" follows the light or dark setting of your computer. Your choice is remembered. A sketch keeps its blue in every style, so that nobody takes it for real code.
 - Drag the left edge of the sidebar to make it wider or narrower. The width is remembered, and a double click on the edge resets it.
 
 ## Who may use what
@@ -100,7 +100,7 @@ What it does not see: access given in other ways, such as `friend` in C++, `__al
 The map shows what kind of thing each part is, and what lies outside the code.
 
 - "Comes in" at the left edge holds what starts the code: endpoints, commands and schedules. "Outside" at the right edge holds what the code reaches: databases, caches, files, queues, HTTP requests and email.
-- The color says the direction. Blue comes in, violet is stored, lime is handed to a queue, and teal (green in the cool color set) goes out. The icon says the type.
+- The color says the direction. Blue comes in, violet is stored, lime is handed to a queue, and teal (green in the two cool styles) goes out. The icon says the type.
 - A tile has a badge for each type inside it. The number counts endpoints, commands or schedules, and for the other types the functions that use it. A tile with little room shows only the icons.
 - Zoomed out, endpoints are grouped by folder or file. Inside a file every address has its own tile, and so has every table the code names.
 - Inside a file, a wire to the right can also mean that an endpoint gets there through other files. The card says through what. On a small tile, such a type has a badge without a fill.
@@ -117,7 +117,7 @@ Types are recognized from the common libraries of each language, listed in `libr
 A project made of several programs, such as a Spring Boot system with one folder for each service, gets one part for each service on the map. So does a set of repositories: name their folders behind the command, or the folder that holds them all.
 
 - A service has its own name, and its card says what it is built with, its port, the path it answers at and, for a gateway or a config server, its job.
-- A teal wire (green in the cool color set) is one service asking another over the network. A lime wire is a message through a queue or topic. The dot on it says which address or which topic, and from which method to which.
+- A teal wire (green in the two cool styles) is one service asking another over the network. A lime wire is a message through a queue or topic. The dot on it says which address or which topic, and from which method to which.
 - A request through a gateway is followed to the service behind it, by the routes of that gateway.
 - Playing a scenario goes on from one service into the next: "over the network: GET /owners/{ownerId}", "once the message is read from orders".
 - Each service has its own database tile, unless the settings of two of them name the same database.
@@ -625,7 +625,7 @@ What to know about it:
 | `record/java/` | The recorder for Java, and `record/sample-java/`, the same shop in Java with Maven |
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
-| `src/` | The parts of the page. `src/list.js` is the sortable list. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
+| `src/` | The parts of the page. `src/theme.js` holds every color, by the name of its job: something new uses `P.hue` on the canvas and `var(--hue)` in CSS, and `node test.js theme` finds a color that stands anywhere else. `src/list.js` is the sortable list. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
 | `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `picture`, `states`, `sequences`, `sketches`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `vendor/` | tree-sitter and its grammars, unmodified |

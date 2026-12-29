@@ -234,7 +234,7 @@ function shut(n, a, joined) {
   if (!shows(n)) a *= lerp(.3, 1, q.lens || 0); if (offRoute(n)) a *= lerp(.34, 1, q.lens || 0); if (act && act.real && !act.real.touched.has(n)) a *= lerp(.42, 1, q.lens || 0);   /* it did not run */
   const on = n === sel || n === hot || overRow === n, tied = joined && joined.has(n), quiet = joined && !tied && !on && !q.lens && !inside(n, lit());
   g.globalAlpha = a; if (q.w < 14) { g.fillStyle = n.delta && n.delta.n ? changeHue(n) : n.hub ? P.red : P.soft; g.globalAlpha = a * .7; g.fillRect(q.x, q.y, Math.max(1.5, q.w), Math.max(1.5, q.h)); return; }
-  if (q.lens) { g.shadowColor = '#000'; g.shadowBlur = 30 * q.lens; }
+  if (q.lens) { g.shadowColor = P.shade; g.shadowBlur = 30 * q.lens; }
   const own = !!n.part && ownShape(n.part) && Math.max(q.lens || 0, q.t) < .5; g.globalAlpha = whole; g.fillStyle = q.t > .5 ? P.card : P.tile; if (own) partGround(n, q, on || tied); else g.fillRect(q.x, q.y, q.w, q.h); g.shadowBlur = 0; if (!own) {
   g.globalAlpha = a * (quiet ? .6 : 1); g.lineWidth = 1; g.strokeStyle = on || tied ? tint(n) : n.hub ? P.red + '99' : P.line; if (isGone(n)) { g.setLineDash([5, 4]); if (!on && !tied) g.strokeStyle = CHANGE.removed + 'aa'; } g.strokeRect(q.x, q.y, q.w, q.h); g.setLineDash([]);
   if (n.hub || on || q.t > .5) { g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, q.t > .5 || on ? 2 : 1.5); }
@@ -383,15 +383,15 @@ function code(n, a) {
     const bx = x0 + c * step; if (bx > W || bx + step < 0) continue;
     const i0 = Math.max(0, Math.floor(-y0 / lh)), i1 = Math.min(n.per, Math.ceil((H - y0) / lh)), rows = []; for (let i = i0; i < i1; i++) { const r = rowAt(n, c * n.per + i); if (!r) break; rows.push(r); }
     /* Lines that came or went stand on their colour, at every distance. */
-    if (n.change && lh > .5) rows.forEach(([, kind], j) => { if (kind) { g.globalAlpha = a * (near < 1 ? .3 : .17); g.fillStyle = ROWHUE[kind]; g.fillRect(bx - GUT * e * .9, y0 + (i0 + j) * lh, step - e, lh + .5); } });
+    if (n.change && lh > .5) rows.forEach(([, kind], j) => { if (kind) { g.globalAlpha = a * (near < 1 ? .3 : .17); g.fillStyle = P[ROWHUE[kind]]; g.fillRect(bx - GUT * e * .9, y0 + (i0 + j) * lh, step - e, lh + .5); } });
     if (near < 1 && lh > .5) {                       /* far: the shape of the code */
       g.globalAlpha = a * (1 - near) * .6;
-      rows.forEach(([no, kind, of], j) => { const t = lineSet(of.path)[no - 1] || '', s = t.trimStart(); if (s) { g.fillStyle = kind ? ROWHUE[kind] : P.dim; g.fillRect(bx + Math.max(0, t.length - s.length - n.ind) * cw, y0 + (i0 + j) * lh + lh * .25, Math.min(s.length, MAXCOL) * cw, Math.max(.5, lh * .4)); } });
+      rows.forEach(([no, kind, of], j) => { const t = lineSet(of.path)[no - 1] || '', s = t.trimStart(); if (s) { g.fillStyle = kind ? P[ROWHUE[kind]] : P.dim; g.fillRect(bx + Math.max(0, t.length - s.length - n.ind) * cw, y0 + (i0 + j) * lh + lh * .25, Math.min(s.length, MAXCOL) * cw, Math.max(.5, lh * .4)); } });
     }
     if (near <= 0) { if (mask) maskCode(n, rows, bx, y0, i0, lh, e, cw, a, near); continue; }
-    if (n.change && n.change.rows) { const spans = rowSpans(n); rows.forEach(([, kind], j) => { const s = spans.get(c * n.per + i0 + j); if (s && s[1] > s[0]) { g.globalAlpha = a * near * .3; g.fillStyle = ROWHUE[kind]; g.fillRect(bx + Math.max(0, s[0] - n.ind) * cw, y0 + (i0 + j) * lh + lh * .08, Math.min(MAXCOL, s[1] - s[0]) * cw, lh * .84); } }); }
+    if (n.change && n.change.rows) { const spans = rowSpans(n); rows.forEach(([, kind], j) => { const s = spans.get(c * n.per + i0 + j); if (s && s[1] > s[0]) { g.globalAlpha = a * near * .3; g.fillStyle = P[ROWHUE[kind]]; g.fillRect(bx + Math.max(0, s[0] - n.ind) * cw, y0 + (i0 + j) * lh + lh * .08, Math.min(MAXCOL, s[1] - s[0]) * cw, lh * .84); } }); }
     const px = e * CW / textW('0', CODE), plain = CODE.replace('$', px.toFixed(2) + 'px'), bold = CODEB.replace('$', px.toFixed(2) + 'px'); g.globalAlpha = a * near; g.font = plain;
-    if (e > 6.5) { g.textAlign = 'right'; rows.forEach(([no, kind], j) => { g.fillStyle = kind ? ROWHUE[kind] : P.faint; g.fillText(kind === 2 ? '−' : no, bx - 1.1 * e, y0 + (i0 + j + .5) * lh); }); g.textAlign = 'left'; }
+    if (e > 6.5) { g.textAlign = 'right'; rows.forEach(([no, kind], j) => { g.fillStyle = kind ? P[ROWHUE[kind]] : P.faint; g.fillText(kind === 2 ? '−' : no, bx - 1.1 * e, y0 + (i0 + j + .5) * lh); }); g.textAlign = 'left'; }
     rows.forEach(([no, kind, of], j) => {
       const ly = y0 + (i0 + j + .5) * lh; if (kind === 2) g.globalAlpha = a * near * .78;
       for (const [col, s, colour, link, strong] of lineRuns(of, no)) {
@@ -589,7 +589,7 @@ function surface(d) {
 function drawDive(d) {
   const t = d.done ? d.left : ease(0, 1, d.t); g.globalAlpha = .8 * t; g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
   within(d, q => {
-    const n = d.n, o = opened(n); g.globalAlpha = 1; g.shadowColor = '#000'; g.shadowBlur = 40; g.fillStyle = o > .5 ? P.field : P.card; g.fillRect(q.x, q.y, q.w, q.h); g.shadowBlur = 0;
+    const n = d.n, o = opened(n); g.globalAlpha = 1; g.shadowColor = P.shade; g.shadowBlur = 40; g.fillStyle = o > .5 ? P.field : P.card; g.fillRect(q.x, q.y, q.w, q.h); g.shadowBlur = 0;
     if (o <= .5) { g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h); g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, 2); corners(q.x, q.y, q.w, q.h, tint(n)); isSys(n) ? sysOpen(n, 1, q, 1 - ease(0, .5, o)) : card(n, 1, q, 1 - ease(0, .5, o)); changeTag(n, q, 1); return; }
     const closed = []; open(n, 1, closed); paint(closed, null); if (n.inflow && onMask()) flowTop(n); g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h);
   });

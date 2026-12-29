@@ -27,7 +27,12 @@ $('q').addEventListener('input', () => { if (!pastedLink($('q').value)) look(); 
 $('q').addEventListener('blur', () => setTimeout(() => { if (!$('find').contains(document.activeElement)) $('hits').hidden = true; }, 180));
 $('q').addEventListener('keydown', e => { if (e.key === 'ArrowDown') at = Math.min(at + 1, found.length - 1); else if (e.key === 'ArrowUp') at = Math.max(at - 1, 0); else if (e.key === 'Enter') return pick(found[at]); else return; e.preventDefault(); mark(); });
 
-$('tone').onclick = () => { const cool = P === TONES.warm; P = cool ? TONES.cool : TONES.warm; document.documentElement.dataset.tone = cool ? 'cool' : 'warm'; $('tone').title = 'Colors: ' + (cool ? 'cool' : 'warm'); dirty(); };
+/* The button goes from one style to the next, the menu names them all. In a sketch the choice is kept for the map: a sketch stays blue. */
+function pickStyle(name) { setStyle(name); if (planned) toast('A sketch always has the blue of a plan, so that it is never taken for real code. Your choice shows on the map.'); }
+function toneSay() { $('tone').title = 'Colors: ' + STYLES.find(v => v[0] === toneName)[1]; }
+$('tone').onclick = () => { const all = STYLES.slice(0, -1).map(v => v[0]); pickStyle(all[(all.indexOf(toneName) + 1) % all.length]); toneSay(); };
+/* The words beside a step keep their colors, so they are written again. */
+onTone.push(() => { if (act && act.list) for (const s of act.list) delete s.plate; if (R && R.splits) for (const s of R.splits) delete s.rows; runDraw(); dirty(); }); toneSay();
 let wasSilent = false; const noteWait = () => { wasSilent = $('sound').classList.contains('waits'); }; addEventListener('pointerdown', noteWait, true); addEventListener('keydown', noteWait, true);
 $('sound').onclick = () => { setSound(wasSilent || !sounding, true); wasSilent = false; };
 let liked = false; try { liked = !!localStorage.getItem('codemap-sound'); } catch {} setSound(liked);

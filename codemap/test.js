@@ -1,6 +1,6 @@
 'use strict';
 /* node test.js: for each language, a small project whose links are known.
-   One part at a time, for instance side by side: node test.js code, salesforce, model, run, compare, changes, edit, both, hover, keys, calm, ai, tests, services,
+   One part at a time, for instance side by side: node test.js code, salesforce, model, run, compare, changes, edit, both, hover, keys, calm, theme, ai, tests, services,
    route, access, safe,
  flows or forms. */
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
@@ -203,6 +203,7 @@ const pageParts = () => ['run.js', 'compare.js', 'own.js', 'both.js'].map(f => f
     fs.rmSync(dir, {recursive: true, force: true}); console.log(`${wrong.length ? 'FAIL' : 'ok  '} the grammars stay out of the full compiler`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); }
   }
   if (!process.argv[2] || /^(code|calm)$/.test(process.argv[2])) require('./test-calm.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
+  if (!process.argv[2] || /^(code|theme)$/.test(process.argv[2])) require('./test-theme.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|picture)$/.test(process.argv[2])) require('./test-picture.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|route)$/.test(process.argv[2])) await require('./test-route.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|states)$/.test(process.argv[2])) await require('./test-machines.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });

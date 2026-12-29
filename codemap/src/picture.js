@@ -75,7 +75,7 @@ const PICW = 196, PICPAD = 28;                         /* how wide a part is in 
 function inked(d, {light, titled}) {
   const was = {g, W, H, k, cx, cy, P, ASPECT, root, mask, hot, sel, lens, mouse, dives, fly, overRow, moving, changing}, clean = wordsOnly(d), pen = new Inked(g), G = g;
   try {
-    g = pen; if (light) P = PAPER; ASPECT = 1.36; hot = sel = lens = mouse = fly = overRow = null; dives = []; cx = cy = 0; let best = null;
+    g = pen; if (light) P = {...TONES.print, ...PAPER}; else if (LIGHTS.has(P)) P = TONES.warm; ASPECT = 1.36; hot = sel = lens = mouse = fly = overRow = null; dives = []; cx = cy = 0; let best = null;
     /* The shape in which the parts are largest for the width of a page. */
     if (isSeq(clean)) best = {L: seqFrame(clean), unit: PICW}; else for (const form of [2.6, 2.1, 1.7, 1.4, 1.15, .95, .88, .75]) { const L = flowFrame(clean, 1000, 1000 / form), unit = Math.max(...L.kids.map(n => n.w / partSize(n.part)[0])), xs = L.kids.flatMap(n => [n.x, n.x + n.w]), ys = L.kids.flatMap(n => [n.y, n.y + n.h]), w = L.zones.length ? L.w : Math.max(...xs) - Math.min(...xs) + unit * .3, h = Math.max(...ys) - Math.min(...ys), v = unit / Math.max(w, h * .95); if (!best || v > best.v * 1.04) best = {L, unit, v}; }
     const {L, unit} = best; k = PICW / unit; W = L.w * k; H = L.h * k; cx = L.w / 2; cy = L.h / 2; shot = {l: -40, r: -40, t: -40, b: -40}; root = L; mask = {d: clean, lv: L, root: L, step: -1, on: false, clock: 0, laps: 9, born: 0, seen: [], near: null, lit: new Set(), core: new Set(), nos: new Map(), marks: new Map()};

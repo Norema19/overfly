@@ -3,7 +3,7 @@
    What is switched on always shows at the top, so nothing changes the map without a sign of it. ---- */
 let simple = true; try { simple = localStorage.getItem('codemap-tools') !== 'all'; } catch {}
 const phrase = id => $(id) && !$(id).hidden, press = id => () => $(id).click();
-const lightName = t => t ? (SYS[t] || {}).many || (ROLE[t] || [])[1] || t : 'Everything', cool2 = () => P === TONES.cool;
+const lightName = t => t ? (SYS[t] || {}).many || (ROLE[t] || [])[1] || t : 'Everything';
 const PEEKNAMES = {links: 'Links first', card: 'Card at once', room: 'Make room', both: 'Links, then room'};
 /* What the menus offer. icon: a button that has it, or a drawing. opts: what there is to choose from. check: on or off. '-' is a line. */
 const MENUS = [
@@ -24,7 +24,7 @@ const MENUS = [
     {icon: 'tests', name: 'Tests', says: 'Show the tests on the map, or only the code', key: 'T', there: () => phrase('tests'), check: () => !testsOff, go: () => toggleTests()}, '-',
     {icon: 'space', name: 'Space', says: 'Room between the parts', slide: true},
     {icon: 'point', name: 'Pointing', says: 'What pointing at a part does', opts: () => Object.entries(PEEKNAMES).map(([v, name]) => ({name, on: peek === v, go: () => setPeek(v, true)}))},
-    {icon: 'tone', name: 'Colors', says: 'Warm or cool', opts: () => ['Warm', 'Cool'].map((name, i) => ({name, on: cool2() === !!i, go: () => { if (cool2() !== !!i) $('tone').click(); }}))},
+    {icon: 'tone', name: 'Colors', says: 'Dark or light, warm, cool or with high contrast', opts: () => STYLES.map(([v, name]) => ({name, on: toneName === v, go: () => { pickStyle(v); toneSay(); }}))},
     {icon: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.2a4 4 0 010 5.6M18 6.8a7.4 7.4 0 010 10.4', name: 'Sound', says: 'Ticks while you zoom', check: () => sounding, go: press('sound')}, '-',
     {icon: 'M3.500 5h17v14h-17zM3.500 9h17M3.500 15.500h17', name: 'All buttons in the bars', says: 'Keep every tool on the screen', check: () => !simple, go: () => setSimple(!simple)}]],
   ['Help', [

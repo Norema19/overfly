@@ -190,7 +190,7 @@ function routeTag(n, q) {
 }
 function numberTag(nos, q) {
   if (q.w < 10) return; const runs1 = []; for (const v of nos) { const r = runs1[runs1.length - 1]; if (r && typeof v === 'number' && r[1] === v - 1) r[1] = v; else runs1.push([v, v]); } const t = runs1.map(([a, b]) => a === b ? a : a + '–' + b).join(', ');
-  g.save(); g.setLineDash([]); g.globalAlpha = 1; g.strokeStyle = P.hue; g.lineWidth = 2; g.strokeRect(q.x - 1, q.y - 1, q.w + 2, q.h + 2); const s = q.w > 60 ? 11.5 : 9, w = textW(t, CODEB) * s + s, h = s * 1.45, x = q.x - 2, y = q.y - h + 2; g.fillStyle = P.hue; g.fillRect(x, y, w, h); g.fillStyle = '#0a0806'; put(t, x + s / 2, y + h / 2 + .5, s, CODEB); g.restore();
+  g.save(); g.setLineDash([]); g.globalAlpha = 1; g.strokeStyle = P.hue; g.lineWidth = 2; g.strokeRect(q.x - 1, q.y - 1, q.w + 2, q.h + 2); const s = q.w > 60 ? 11.5 : 9, w = textW(t, CODEB) * s + s, h = s * 1.45, x = q.x - 2, y = q.y - h + 2; g.fillStyle = P.hue; g.fillRect(x, y, w, h); g.fillStyle = P.on; put(t, x + s / 2, y + h / 2 + .5, s, CODEB); g.restore();
 }
 /* The route again after the map was made anew: the same parts by their ids. Tiles at the edge are new ones, so with those it ends. */
 function routeAgain(was) { const a = N.get(was.from), b = N.get(was.to); if (!a || !b) return false; route = {from: a, to: b, pick: null, found: null, at: 0, step: -1, t0: 0}; if (was.shown) routeFind(true); else { route.found = findRoute(a, b); $('route').setAttribute('aria-pressed', true); } return true; }

@@ -4,9 +4,9 @@
 const OWN_CSS = `
 .okk{color:var(--back)}.noo{color:var(--red)}
 #rmsg .own2{display:grid;gap:4px;width:min(620px,calc(100vw - 50px))}#rmsg .own2 h5{margin:0 0 4px;font:500 14px var(--sans);color:var(--ink);display:flex;gap:10px;align-items:center;flex-wrap:wrap}#rmsg .own2 h5 button{font:12.5px var(--sans)}
-#dock .own2 .line{display:grid;grid-template-columns:16px minmax(90px,230px) minmax(0,1fr);gap:8px;width:100%;height:auto;text-align:left;border:1px solid var(--line);background:#000;padding:5px 9px;font:12.5px/1.45 var(--mono);color:var(--ink);white-space:normal;overflow-wrap:anywhere}#dock .own2 .line.skip{border-style:dashed}#dock .own2 .line b{font-weight:500}
-.mk{display:inline-block;border:1px dashed var(--ink);color:var(--ink);font:500 11px/1.5 var(--mono);padding:0 6px;letter-spacing:.04em;background:repeating-linear-gradient(135deg,transparent 0 4px,#ffffff1f 4px 6px)}
-#rcard .mocked{margin:0 12px 9px;border:1px dashed var(--ink);padding:7px 9px;line-height:1.45;background:repeating-linear-gradient(135deg,transparent 0 6px,#ffffff0f 6px 9px)}#rcard .mocked button{color:var(--hue);height:22px;font:12.5px var(--sans)}
+#dock .own2 .line{display:grid;grid-template-columns:16px minmax(90px,230px) minmax(0,1fr);gap:8px;width:100%;height:auto;text-align:left;border:1px solid var(--line);background:var(--well);padding:5px 9px;font:12.5px/1.45 var(--mono);color:var(--ink);white-space:normal;overflow-wrap:anywhere}#dock .own2 .line.skip{border-style:dashed}#dock .own2 .line b{font-weight:500}
+.mk{display:inline-block;border:1px dashed var(--ink);color:var(--ink);font:500 11px/1.5 var(--mono);padding:0 6px;letter-spacing:.04em;background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 12%,transparent) 4px 6px)}
+#rcard .mocked{margin:0 12px 9px;border:1px dashed var(--ink);padding:7px 9px;line-height:1.45;background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--ink) 6%,transparent) 6px 9px)}#rcard .mocked button{color:var(--hue);height:22px;font:12.5px var(--sans)}
 `;
 const ownCopy = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
 const langOf = n => n.lib ? n.language : isJs(n) ? 'javascript' : isJava(n) ? 'java' : isRust(n) ? 'rust' : 'python';
@@ -212,5 +212,5 @@ function ownCard(c) {
 function ownHatch(t, x, y, w, h, ink) { t.save(); t.beginPath(); t.rect(x, y, w, h); t.clip(); t.globalAlpha = .3; t.strokeStyle = ink; t.lineWidth = 1.5; t.beginPath(); for (let i = x - h - ((x - h) % 7); i < x + w; i += 7) { t.moveTo(i, y + h); t.lineTo(i + h, y); } t.stroke(); t.restore(); }
 /* On the map a mocked function has a dashed edge and says so. */
 function ownTag(n, q) {
-  if (!act.real.mockedAt || !act.real.mockedAt.has(n) || q.w < 26) return; g.globalAlpha = 1; g.strokeStyle = P.ink; g.lineWidth = 1.4; g.setLineDash([4, 3]); g.strokeRect(q.x - 2, q.y - 2, q.w + 4, q.h + 4); g.setLineDash([]); if (q.w < 60) return; const s = 10.5, w = textW('MOCKED', CODEB) * s + 10; g.fillStyle = P.ink; g.fillRect(q.x + q.w - w + 2, q.y - 10, w, 15); g.fillStyle = '#000'; put('MOCKED', q.x + q.w - w + 7, q.y - 2.5, s, CODEB);
+  if (!act.real.mockedAt || !act.real.mockedAt.has(n) || q.w < 26) return; g.globalAlpha = 1; g.strokeStyle = P.ink; g.lineWidth = 1.4; g.setLineDash([4, 3]); g.strokeRect(q.x - 2, q.y - 2, q.w + 4, q.h + 4); g.setLineDash([]); if (q.w < 60) return; const s = 10.5, w = textW('MOCKED', CODEB) * s + 10; g.fillStyle = P.ink; g.fillRect(q.x + q.w - w + 2, q.y - 10, w, 15); g.fillStyle = P.on; put('MOCKED', q.x + q.w - w + 7, q.y - 2.5, s, CODEB);
 }
