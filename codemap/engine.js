@@ -696,14 +696,17 @@ class Linker {
     if ((PASSES.test(f.id) || this.passes(f.id).length) && f.node.parent && f.node.parent.type !== 'scoped_identifier') { const o = inst(this.settle(this.resolve(f.obj, ctx), ctx)); return o && !this.memberOf(o.c, f.id) ? o : null; } return null;
   }
   /* Rust: `trait Hold<T> { fn held(&self) -> MutexGuard<'_, T>; }`, written for every `Mutex<T>`: a method of the project that gives what is in it,
-     as lock() does. The functions that do it, when all of that name do. */
+     as lock() does. The functions that do it, when none of that name does something else with a lock. */
   passes(name) {
     const m = this.m, known = m.passing || (m.passing = new Map()); if (known.has(name)) { for (const id of known.get(name).seen) m.sees(id); return known.get(name); }
-    const ids = m.methods.get(m.group(this.L) + name) || [], out = []; let all = ids.length > 0 && ids.length < 9;
+    const ids = m.methods.get(m.group(this.L) + name) || [], out = []; let all = ids.length > 0;
     for (const id of all ? ids : []) {
       const x = m.info.get(id), fn = x.L.id === 'rust' && (x.def.body ? x.def.body.parent : x.def.name.parent); let p = fn && fn.parent; while (p && !/^(impl_item|trait_item|function_item|mod_item)$/.test(p.type)) p = p.parent;
-      const to = x.def.returns && core(x.def.returns), of = p && field(p, 'type_parameters'), free = to && /^\w+$/.test(to) && of && kids(of).some(c => (field(c, 'name') || kids(c)[0] || c).text === to), t = p && field(p, 'type'); if (!free || !x.def.returns.descendantsOfType('generic_type').length) { all = false; break; }
-      if (p.type === 'trait_item') continue; if (p.type !== 'impl_item' || !t || t.type !== 'generic_type' || core(t) !== to || !WRAPPERS.has(field(t, 'type').text.split('::').pop())) { all = false; break; } out.push(id);
+      const to = x.def.returns && core(x.def.returns), of = p && field(p, 'type_parameters'), free = to && /^\w+$/.test(to) && of && kids(of).some(c => (field(c, 'name') || kids(c)[0] || c).text === to), t = p && field(p, 'type'), locks = t && t.type === 'generic_type' && WRAPPERS.has(field(t, 'type').text.split('::').pop()), fits = free && x.def.returns.descendantsOfType('generic_type').length > 0;
+      /* What belongs to a type of its own says nothing about a lock. What is written for every type, or for a lock in another way, does. */
+      if (!fn || !p || /^(function_item|mod_item)$/.test(p.type)) continue; if (p.type === 'trait_item') { if (!fits && x.def.body) { all = false; break; } continue; }
+      if (!locks && t && /^(type_identifier|scoped_type_identifier|generic_type)$/.test(t.type) && !(of && kids(of).some(c => (field(c, 'name') || kids(c)[0] || c).text === t.text))) continue;
+      if (!fits || !locks || core(t) !== to) { all = false; break; } out.push(id);
     }
     const r = all ? out : []; r.seen = ids.map(id => m.ids.get(id).path); known.set(name, r); for (const p of r.seen) m.sees(p); return r;
   }
