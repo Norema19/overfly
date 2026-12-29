@@ -143,7 +143,7 @@ function plain(d, kept, partOf) {
   return kept({type: 'sequence', title: d.title, about: d.about, who: d.parts.map(p => { const {area, ...q} = partOf(p); return q; }), messages: d.steps.map(s => kept({from: s.from, to: s.to, when: s.when, later: s.later, say: s.say, code: s.code, answer: s.how === 'answer' ? true : undefined, proof: s.at ? s.how === 'answer' ? {at: s.at, line: s.line, text: s.text} : kept({at: s.at, line: s.line, text: s.text, to: s.goal, via: s.via}) : undefined})), left_out: (d.left || []).filter(x => x.why).map(x => ({what: x.what, why: x.why}))});
 }
 /* The place in the order, for a terminal or an AI. */
-const placeSays = s => [...(s.frames || []).map(f => frameSays(f) + (f.words ? ` ("${f.words}")` : '')), ...(s.past || []).slice(-1).map(p => `only when line ${p.line} lets it go on (${p.when === 'no' ? 'not ' : ''}${p.text})`)].join(' > ');
+const placeSays = s => [...(s.frames || []).map(f => frameSays(f) + (f.words ? ` ("${f.words}")` : '')), ...(s.past || []).slice(-1).map(p => p.when === 'ends' ? `only when it does not end at line ${p.line} (${p.text})` : `only when line ${p.line} lets it go on (${p.when === 'no' ? 'not ' : ''}${p.text})`)].join(' > ');
 
 /* For an AI: what a function sets off, call by call, in the order in which it runs. */
 function follow(F, id, {depth = 3, most = 120} = {}) {
@@ -153,8 +153,8 @@ function follow(F, id, {depth = 3, most = 120} = {}) {
       /* Each goes in front of the first that runs after it. */
       for (const x of all.filter(x => !/^kind database /.test(x.l.to) || !rows.has(x.line)).sort((a, b) => a.line - b.line || (a.node ? a.node.endIndex : 0) - (b.node ? b.node.endIndex : 0))) { let i = done.length; while (i > 0 && T.order(id, done[i - 1].node, x.node).rel === 'before') i--; done.splice(i, 0, x); }
       for (const {l, line, node} of done) {
-        if (++count > most) return; const f = node ? T.frames(id, node).list : [], stay = F.byId.has(l.to) ? T.stays(id, node, l.to) : {done: true}, to = /^table /.test(l.to) ? F.tableRef(F.stored.find(e => 'table ' + e.id === l.to)) : /^kind /.test(l.to) ? `${l.to.split(' ')[1]} "${l.to.split(' ').slice(2).join(' ')}"${l.detail ? ' ' + l.detail : ''}` : l.to, does = /^(calls|next)$/.test(l.op || l.kind) ? 'calls' : l.op || l.kind;
-        out.push(`${'  '.repeat(deep)}line ${line}  ${does} ${to}${f.length ? `  [${f.map(frameSays).join(' > ')}]` : ''}${stay.done ? '' : `  [${stay.why}, so what is in it runs at its own time]`}`);
+        if (++count > most) return; const at = node ? T.frames(id, node) : {list: [], past: []}, f = at.list, gate = placeSays({past: at.past}), stay = F.byId.has(l.to) ? T.stays(id, node, l.to) : {done: true}, to = /^table /.test(l.to) ? F.tableRef(F.stored.find(e => 'table ' + e.id === l.to)) : /^kind /.test(l.to) ? `${l.to.split(' ')[1]} "${l.to.split(' ').slice(2).join(' ')}"${l.detail ? ' ' + l.detail : ''}` : l.to, does = /^(calls|next)$/.test(l.op || l.kind) ? 'calls' : l.op || l.kind;
+        out.push(`${'  '.repeat(deep)}line ${line}  ${does} ${to}${f.length ? `  [${f.map(frameSays).join(' > ')}]` : ''}${gate ? `  [${gate}]` : ''}${stay.done ? '' : `  [${stay.why}, so what is in it runs at its own time]`}`);
         const next = [l.to, ...l.by || []].map(x => T.home(x)).filter(x => F.byId.has(x) && /function|method|component|constructor/.test(F.byId.get(x).kind)), go = (F.out.get(l.to) || []).filter(x => x.op === 'runs' && x.sure).map(x => T.home(x.to)).concat(next); for (const y of new Set(go)) if (!way.includes(y) && deep + 1 < depth) say(y, deep + 1, [...way, y]);
       }
     }; say(fn, 0, [fn]); const ends = (F.logicOf(fn) || []).filter(x => x.type === 'end').map(x => `line ${x.line} "${x.text.slice(0, 80)}"`);

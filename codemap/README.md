@@ -222,6 +222,10 @@ Often the code does not settle the order, or not for every time. The drawing the
 - `at the same time` holds work that is started together, such as in `Promise.all`
 - `at its own time` holds what nobody waits for: a timer, a callback that something else runs, an `async` function without `await`
 
+A list can be described on one line and gone through on another, as with `map` in Rust and Python, streams in Java, LINQ in C# and sequences in Kotlin. What such a list calls then runs "at its own time", unless the same expression goes through it, such as with `collect()`. When Overfly cannot tell whether something is such a list, it says "may".
+
+The sidebar also names what can end the code before a message: a `return` or a `break`, or an error that is handed on with `?` in Rust or `try` in Swift. It names the nearest one. An exception that a called function throws is not named.
+
 A message for which the order stays open is also marked in the sidebar, with the messages it could come before. A call that nobody waits for has an open arrowhead, and cannot get an answer.
 
 This works in all languages of the map. What Overfly cannot see: when a library runs a function that it is given, unless it is a well-known one, so that is "at its own time". Work that a thread is started with, such as `Thread(target=send)` in Python, is not followed. A sequence can have up to 12 who take part and 60 messages; three to seven of them read best. A part of a flow can hold a sequence as well.

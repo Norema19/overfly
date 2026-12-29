@@ -217,4 +217,4 @@ function treeOf(language, text) {
   const parser = loaded.get(LANGUAGES[language] && LANGUAGES[language].grammar), as = opened1(language, text), tree = parser && parser.parse(as ? as.text : text); if (!tree) return null; if (!as) return {tree, to: i => i, back: i => i};
   return {tree, back: as.back, to: i => { let a = 0, b = as.text.length; while (a < b) { const c = (a + b + 1) >> 1; if (as.back(c) <= i) a = c; else b = c - 1; } return a; }};
 }
-module.exports = {TYPES, load, look, belongs, answerOf, inside, goesRound, acts, treeOf, syntax: {IF, EITHER, CASES, CASE, SWITCH, FAILS, LAST, OUTS, BREAKS, GOES, OWN, CALL, SEQ, FALLS, ATONCE, sides, casesOf, ends, row1, isTry, isLoop, bodyOf, named, field, tidy}};
+module.exports = {TYPES, load, look, belongs, answerOf, inside, goesRound, acts, treeOf, syntax: {IF, EITHER, CASES, CASE, SWITCH, FAILS, LAST, OUTS, BREAKS, GOES, OWN, CALL, SEQ, FALLS, ATONCE, sides, casesOf, ends, row1, isTry, isLoop, bodyOf, named, field, tidy, first, STOPS}};
