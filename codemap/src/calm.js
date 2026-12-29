@@ -13,7 +13,7 @@ const MENUS = [
     {icon: 'side', name: 'Details', says: 'All about the part you are at, in a sidebar', key: 'D', go: press('side'), on: () => !$('panel').hidden && !listing && !routing}, '-',
     {icon: 'route', name: 'Route', says: 'Pick two parts and see how one reaches the other', key: 'R', there: () => !alone(), go: press('route'), on: () => !!route},
     {icon: 'runbtn', name: 'Play a scenario', says: 'Watch what happens in the code, step by step', there: () => phrase('runbtn') && !alone(), go: press('runbtn')},
-    {icon: 'M3 5h6v5H3zM15 5h6v5h-6zM9 14h6v5H9zM9 7.500h6M18 10v6.500h-3', name: 'Flows', says: 'One process as a few parts, each open to its real code', there: () => flowsHere().length > 0, go: () => flowsShow(), on: () => !!mask && !onSketch()},
+    {icon: 'M3 5h6v5H3zM15 5h6v5h-6zM9 14h6v5H9zM9 7.500h6M18 10v6.500h-3', name: 'Flows', says: 'Processes, states, sequences and timelines, each open to its real code', there: () => flowsHere().length > 0, go: () => flowsShow(), on: () => !!mask && !onSketch()},
     {icon: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8', name: 'Sketches', says: 'Ideas that have no code yet, drawn from a description and not proven', there: () => sketchesHere().length > 0, go: () => sketchesShow(), on: () => onSketch()},
     {icon: 'M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15 9v.2', name: 'Save as a picture', says: 'For a document or a pull request, without any code in it', there: () => !!mask, go: () => pictureOpen()},
     {icon: 'chg', name: 'Changes', says: 'What is new, different or gone in this version', key: 'C', there: () => phrase('chg'), go: press('chg'), on: () => reviewing()},
@@ -71,7 +71,7 @@ function showOns() {
   if (simple && !document.body.classList.contains('running')) {
     if (hiddenParts.length) list.push(['Tests hidden', 'Show the tests again (T)', toggleTests]);
     if (only) list.push([upper(((SYS[only] || {}).many || (ROLE[only] || [])[1] || 'one kind')) + ' lit up', 'Show everything again', () => setOnly(only)]);
-    if (mask && !alone()) list.push([(isSeq(mask.d) ? 'Sequence: ' : onSketch() ? 'Sketch, not proven: ' : 'Flow: ') + (mask.d.title.length > 34 ? mask.d.title.slice(0, 33) + '…' : mask.d.title), 'Back to the whole map (Escape)', () => maskClose()]);
+    if (mask && !alone()) list.push([(isSeq(mask.d) ? 'Sequence: ' : isTime(mask.d) && !onSketch() ? 'Timeline: ' : onSketch() ? 'Sketch, not proven: ' : 'Flow: ') + (mask.d.title.length > 34 ? mask.d.title.slice(0, 33) + '…' : mask.d.title), 'Back to the whole map (Escape)', () => maskClose()]);
     if (route) list.push(['Route', 'Take the route off the map (Escape)', routeOff]);
   }
   const key = list.map(v => v[0]).join(); if (key === onsKey) return; onsKey = key;

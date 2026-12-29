@@ -3,7 +3,7 @@
    nobody takes one for the other: a folder of their own (.overfly/sketches), a mark in the file ("type": "sketch", "proven": false), a list of
    their own in the page, and other colors with the words "not proven" on the drawing itself. A sketch cannot name code, and a flow cannot hold
    a sketch. When a step was refused as a flow and comes back in a sketch, the sketch says so, in the file and on the drawing. */
-const fs = require('fs'), path = require('path'), D = require('./diagrams.js'), logic = require('./logic.js');
+const fs = require('fs'), path = require('path'), D = require('./diagrams.js'), logic = require('./logic.js'), T = require('./timelines.js');
 const DIR = path.join('.overfly', 'sketches'), HOME = DIR.split(path.sep).join('/'), MOSTPARTS = 24, MOSTSTEPS = 60, MARK = 'Drawn from a description. No line of code proves any of it.';
 const RULES = `A sketch is a drawing of something that has no code yet: an idea, a plan, or a system that is told and not read. It looks different from a flow
 and always says "not proven". It is never a way out for a flow that was refused: then tell the user what the code does not show, and save the flow
@@ -17,7 +17,9 @@ parts    "id" is a short word for the steps, "name" is for people, "say" is one 
          this part. Three to nine parts read best. A part cannot name code.
 steps    In their order. "from" and "to" are ids of parts, "say" is what happens, in a few words. "when" is the answer on a step out of a decision,
          loop or parallel, such as yes, no, each, done. "later": true is for a step at another time. An architecture works the same way: the steps
-         say what goes from one part to another.`;
+         say what goes from one part to another.
+
+${T.IDEAS}`;
 const text = (v, most = 400) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, most) : '', list = v => Array.isArray(v) ? v : [], low = s => s.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 /* What only a flow over the code has. */
 const CODED = ['code', 'at', 'line', 'proof', 'flow', 'left_out', 'answer', 'opposite', 'value', 'system'], coded = o => CODED.filter(f => o[f] !== undefined);
@@ -26,8 +28,8 @@ const CODED = ['code', 'at', 'line', 'proof', 'flow', 'left_out', 'answer', 'opp
 function check(raw, more = null) {
   const problems = [], notes = [], bad = s => problems.push(s), out = {type: 'sketch', proven: false, title: text(raw.title, 120), about: text(raw.about), areas: list(raw.areas).map(a => text(a, 40)).filter(Boolean), parts: [], steps: [], refused: [], problems, notes}, parts = new Map();
   if (raw.type !== 'sketch') { bad(`it is not marked as a sketch. A flow belongs in ${D.HOME}, where it is held against the code`); return out; }
-  if (!out.title) { bad('it has no "title"'); out.title = 'Sketch without a name'; } if (!list(raw.parts).length) bad('it has no "parts"'); if (!list(raw.steps).length) bad('it has no "steps"');
-  const own = coded(raw); if (own.length) bad(`it has "${own.join('", "')}", which only a flow over the code has. A sketch cannot name code`);
+  if (!out.title) { bad('it has no "title"'); out.title = 'Sketch without a name'; } const own = coded(raw); if (own.length) bad(`it has "${own.join('", "')}", which only a flow over the code has. A sketch cannot name code`); if (raw.events !== undefined) return T.idea(raw, out, bad, coded);
+  if (!list(raw.parts).length) bad('it has no "parts"'); if (!list(raw.steps).length) bad('it has no "steps"');
   if (list(raw.parts).length > MOSTPARTS) bad(`it has ${raw.parts.length} parts; more than ${MOSTPARTS} cannot be read`); if (list(raw.steps).length > MOSTSTEPS) bad(`it has ${raw.steps.length} steps; more than ${MOSTSTEPS} cannot be read`);
   for (const [i, p] of list(raw.parts).slice(0, MOSTPARTS).entries()) {
     if (!p || typeof p !== 'object') { bad(`part ${i + 1} is not an object`); continue; } const id = text(p.id, 60) || text(p.name, 60), me = `part "${id || i + 1}"`; if (!id) { bad(me + ' has no "id"'); continue; } if (parts.has(id)) { bad(`two parts have the id "${id}"`); continue; }
@@ -55,7 +57,7 @@ const readFiles = root => D.readFiles(root, DIR);
 function readSketches(root) { const files = readFiles(root); return [...files.keys()].map(shelf(files)); }
 /* As it is kept in its file. The mark comes first, so that it is what one reads first there too. */
 const kept = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && !(Array.isArray(v) && !v.length)));
-const plain = d => kept({type: 'sketch', proven: false, note: MARK, title: d.title, about: d.about, areas: d.areas, parts: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, area: p.area, kind: p.kind, sketch: p.flow})), steps: d.steps.map(s => kept({from: s.from, to: s.to, when: s.when, say: s.say, later: s.later})),
+const plain = d => d.form === 'timeline' ? kept({type: 'sketch', proven: false, note: MARK, title: d.title, about: d.about, lanes: d.areas, zone: d.zone, events: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, lane: p.area, kind: p.kind, at: p.at})), refused: d.steps.filter(s => s.refused).map(s => ({from: s.from, to: s.to, say: s.say, why: s.refused}))}) : kept({type: 'sketch', proven: false, note: MARK, title: d.title, about: d.about, areas: d.areas, parts: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, area: p.area, kind: p.kind, sketch: p.flow})), steps: d.steps.map(s => kept({from: s.from, to: s.to, when: s.when, say: s.say, later: s.later})),
   refused: d.steps.filter(s => s.refused).map(s => ({from: s.from, to: s.to, say: s.say, why: s.refused}))});
 const write = (root, key, d) => D.writeFile(root, DIR, key, plain(d));
 
@@ -80,6 +82,6 @@ function writePage(root, key, page, file = pageFile(root, key)) { fs.mkdirSync(p
 /* After a sketch was saved: its page, and those of the sketches that hold it. */
 function writePages(root, key, page) { const all = readSketches(root); for (const d of all) if (d.key !== key && dataOf(all, '', d.key).sketches.some(o => o.key === key)) writePage(root, d.key, page); return writePage(root, key, page); }
 function report(d) {
-  const by = id => (d.parts.find(p => p.id === id) || {name: id}).name; return [`${d.title}  (${d.file})  SKETCH, NOT PROVEN${d.problems.length ? ', ' + d.problems.length + ' to repair' : ''}`, ...d.problems.map(p => '  REPAIR ' + p), ...d.notes.map(n => '  look at ' + n), ...d.steps.map((s, i) => `  ${i + 1}. ${by(s.from)} -> ${by(s.to)}: ${[s.when, s.say].filter(Boolean).join(': ')}${s.refused ? '\n     REFUSED AS A FLOW: ' + s.refused : ''}`)].join('\n');
+  const by = id => (d.parts.find(p => p.id === id) || {name: id}).name; return [`${d.title}  (${d.file})  SKETCH, NOT PROVEN${d.problems.length ? ', ' + d.problems.length + ' to repair' : ''}`, ...d.problems.map(p => '  REPAIR ' + p), ...d.notes.map(n => '  look at ' + n), ...d.steps.map((s, i) => `  ${i + 1}. ${d.form === 'timeline' ? d.parts[i].at + ' ' : `${by(s.from)} -> ${by(s.to)}: `}${[s.when, s.say].filter(Boolean).join(': ')}${s.refused ? '\n     REFUSED AS A FLOW: ' + s.refused : ''}`)].join('\n');
 }
 module.exports = {check, shelf, readFiles, readSketches, plain, write, memory, dataOf, writePage, writePages, report, RULES, MARK, DIR, HOME};

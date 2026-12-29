@@ -6,7 +6,7 @@
  * there": a file watcher, a filter for the text of a file, a hook. A folder that is copied or unpacked can bring them along. The map
  * only reads, so none of these may run. Settings of the user of this computer, outside the project, stay as they are.
  */
-const {execFileSync} = require('child_process');
+const {execFileSync, execFile} = require('child_process');
 
 /* What git would start to reach another computer. Only fetching needs that. */
 const REACH = /^(core\.(sshcommand|gitproxy|askpass|alternaterefscommand)|credential\.(.*\.)?helper|remote\..*\.(uploadpack|vcs)|protocol\.(.*\.)?allow)$/i;
@@ -32,4 +32,7 @@ function own(root) {
 }
 const git = (root, args, how) => start(root, args, own(root).env, how);
 
-module.exports = {git, own};
+/* The same without waiting for it, for many questions at once. Gives null when git has no answer. */
+const later = (root, args, input) => new Promise(done => { const c = execFile('git', ['-C', root, ...args], {maxBuffer: 1 << 30, cwd: __dirname, env: {...own(root).env, GIT_OPTIONAL_LOCKS: '0'}}, (e, out) => done(e ? null : out)); c.stdin.on('error', () => {}); c.stdin.end(input); });
+
+module.exports = {git, own, later};

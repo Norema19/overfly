@@ -37,7 +37,7 @@ function save(root, name, key, data, state) {
   const file = fileOf(root, name), part = file + '.' + process.pid + '.part', {sources, runs, compare, ...map} = data;
   try {
     fs.mkdirSync(folder(), {recursive: true, mode: 0o700}); fs.writeFileSync(part, key + JSON.stringify(map), {mode: 0o600}); fs.renameSync(part, file); if (state) state.mapper.plainly(() => saveParts(root, name, state));
-    for (const f of fs.readdirSync(folder())) if (/^[0-9a-f]{24}\.(json|parts)(\.\d+\.part)?$/.test(f)) { const p = path.join(folder(), f); if (Date.now() - fs.statSync(p).mtimeMs > KEEP) fs.unlinkSync(p); }
+    for (const f of fs.readdirSync(folder())) if (/^(lines-)?[0-9a-f]{24}\.(json|parts)(\.\d+\.part)?$/.test(f)) { const p = path.join(folder(), f); if (Date.now() - fs.statSync(p).mtimeMs > KEEP) fs.unlinkSync(p); }
   } catch { try { fs.unlinkSync(part); } catch {} }
 }
 /* -- what each file came to, so that after a change only a part of the work is done again. One file: a line of JSON, then the syntax trees as numbers. -- */

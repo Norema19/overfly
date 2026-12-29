@@ -160,7 +160,7 @@ A flow shows one process, such as "A page view is counted", as a few parts with 
 
 ### A flow as a picture
 
-To put a flow in a document, on a slide or in a pull request, choose "Save as a picture" under "Explore" or at the end of the sidebar. You get the flow, the states, the sequence or the sketch of the level you are in, and see it before you save it.
+To put a flow in a document, on a slide or in a pull request, choose "Save as a picture" under "Explore" or at the end of the sidebar. You get the flow, the states, the sequence, the timeline or the sketch of the level you are in, and see it before you save it.
 
 - **PNG** can be used everywhere. **SVG** stays sharp at any size. "Copy" puts the PNG on the clipboard, to paste it into a comment, for example.
 - The background is light or dark, and the title can be left out.
@@ -168,7 +168,7 @@ To put a flow in a document, on a slide or in a pull request, choose "Save as a 
 
 There is no code in the file, also not hidden inside it: no lines, no conditions, no addresses, no names of files, functions or tables that Overfly found. The picture has only what the writer of the flow wrote for people: the title, the names of parts, what they do, and the words of the steps. The answer of a decision that is a piece of code, such as `job.recv()`, becomes "case 1". Those words can still tell something that is not for everyone, so read them before you share the picture.
 
-In a sequence the order, the frames and the waits come along, but not the conditions: a frame has the words that its writer gave it, or only says that a condition holds. Where the code leaves the order open, or can end before a message, a line below the picture says so. A sketch always has "SKETCH, NOT PROVEN" in its picture.
+In a timeline the dates come along, but not the commits, the tags or what they say. In a sequence the order, the frames and the waits come along, but not the conditions: a frame has the words that its writer gave it, or only says that a condition holds. Where the code leaves the order open, or can end before a message, a line below the picture says so. A sketch always has "SKETCH, NOT PROVEN" in its picture.
 
 ### From an overview into the flows inside it
 
@@ -300,6 +300,37 @@ A step whose code is gone is no longer drawn, and has to be repaired. A step who
 
 These flows are not the scenarios of "Play a scenario", which are in `.overfly/flows.json` and can run your code. A flow is only a drawing, and nothing of the project runs.
 
+### When it happened: timelines
+
+A timeline shows how something came about: a feature from its first commit to its release, or the releases of a year. Its events stand on one axis of time, in rows such as "Releases" and "Payments". The same distance is always the same time, except where nothing happened for long: there the axis has a break, which says how long it was. Zoom in and the marks on the axis go from months to days to hours. Play goes from one event to the next.
+
+**Git proves every event.** Each one is a commit or a tag of the project, and its moment is the one git has. Whoever draws the timeline never gives a date, and an event without a commit or a tag is refused. So is a commit that is not in the history of the code you see.
+
+Zoom into an event and you see the code that is left of it: the pieces with lines that this commit wrote last, with those lines marked. A merge stands for all that came in with it, a tag for all since the tag before. If later work replaced everything, the event says that nothing of it is in the code as it is now.
+
+Ask your AI, for example: "Use Overfly to draw a timeline of how payments came about." It reads the history with `read_history`, also that of one function, and saves with `save_timeline`. The file is `.overfly/diagrams/<name>.json`:
+
+```json
+{
+  "type": "timeline",
+  "title": "How payments came about",
+  "lanes": ["Releases", "Payments"],
+  "zone": "Europe/Amsterdam",
+  "events": [
+    {"name": "Paying by card", "lane": "Payments", "commit": "3f2a91c", "code": "src/pay.ts#charge", "say": "Only for the web shop"},
+    {"name": "Version 2", "lane": "Releases", "tag": "v2.0.0"}
+  ]
+}
+```
+
+- `zone` is the time zone to show the times in. Without it, everyone sees their own.
+- `code` names pieces that the event is about. Without it Overfly takes those with the most lines from the event, at most six, out of the 12 files that it changed most.
+- `since` on a tag names the tag or commit to count from.
+
+What to know: the moment of a commit comes from the clock of the computer that made it. Overfly cannot check that your words fit a commit, so the sidebar shows what the commit says next to them. After a squash there is only one commit left, and a copy with a part of the history (`git clone --depth`) proves only that part.
+
+An outage, a meeting or a plan is not in git. Such a timeline can only be a sketch, see below, and the two never stand in one drawing.
+
 ## Sketch an idea that has no code yet
 
 An idea, a plan or a system you only want to talk about can be drawn too, as a sketch. Describe it to your AI, for example: "Use Overfly to sketch a supper club that cooks what is left over." The same server does it (see [Let your AI build a flow](#let-your-ai-build-a-flow)), and it also works in an empty folder or without a project. Started in your home folder, it keeps sketches there.
@@ -312,6 +343,8 @@ An idea, a plan or a system you only want to talk about can be drawn too, as a s
 - when a step was refused as a flow and the AI draws it in a sketch in the same session, that step is red and says why it was refused, on the drawing, in the sidebar and in the file
 
 Otherwise it works like a flow: the steps play, there are decisions, loops and people, and with `"sketch": "<other sketch>"` a part opens into a sketch of its own.
+
+A sketch can also be a timeline, of an outage or of what you plan. Then it has `events` instead of parts and steps, each with a moment that you tell: `"at": "2027"`, `"2027-02"`, `"2027-02-15"` or `"2027-02-15T10:05:00+01:00"`. An event can be a change, an alert, an action, a recovery or a plan (`"kind"`), and has its own color for it.
 
 The AI gives you a link to a page with only the sketch and those inside it. That page has none of your code. It is kept in the cache folder of Overfly. You can also open a sketch yourself:
 
@@ -614,6 +647,7 @@ What to know about it:
 | `machines.js` | Finds the states of things in the code, what sets them, and what they were before |
 | `states.js` | Holds drawn states against that, and gives an AI the list and a first draft |
 | `sequences.js` | Holds drawn sequences against the code: each message, and its place in the order |
+| `timelines.js` | Holds drawn timelines against git: the commit or tag of each event, its moment, and the lines that are left of it |
 | `turns.js` | Reads in what order one function makes its calls, and under which conditions |
 | `sketches.js` | Drawings of ideas without code, kept apart from flows |
 | `mcp.js` | The server for AI tools: looks things up in the map and saves flows and sketches |
@@ -626,7 +660,7 @@ What to know about it:
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
 | `src/` | The parts of the page. `src/list.js` is the sortable list. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
-| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `picture`, `states`, `sequences`, `sketches`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
+| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `picture`, `states`, `sequences`, `timelines`, `sketches`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `vendor/` | tree-sitter and its grammars, unmodified |
 
