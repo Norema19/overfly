@@ -14,7 +14,7 @@ const MENUS = [
     {icon: 'route', name: 'Route', says: 'Pick two parts and see how one reaches the other', key: 'R', there: () => !alone(), go: press('route'), on: () => !!route && !route.of},
     {icon: 'M4.500 9a8 8 0 0114-2.500M19 3v4h-4M19.500 15a8 8 0 01-14 2.500M5 21v-4h4', name: 'Cycles and hotspots', says: 'Files that go round in a cycle, and files to be careful with', there: () => !alone(), go: () => reportOpen(), on: () => reportOn()},
     {icon: 'runbtn', name: 'Play a scenario', says: 'Watch what happens in the code, step by step', there: () => phrase('runbtn') && !alone(), go: press('runbtn')},
-    {icon: 'M3 5h6v5H3zM15 5h6v5h-6zM9 14h6v5H9zM9 7.500h6M18 10v6.500h-3', name: 'Flows', says: 'One process as a few parts, each open to its real code', there: () => flowsHere().length > 0, go: () => flowsShow(), on: () => !!mask && !onSketch()},
+    {icon: 'M3 5h6v5H3zM15 5h6v5h-6zM9 14h6v5H9zM9 7.500h6M18 10v6.500h-3', name: 'Flows', says: 'Processes, states, sequences and timelines, each open to its real code', there: () => flowsHere().length > 0, go: () => flowsShow(), on: () => !!mask && !onSketch()},
     {icon: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8', name: 'Sketches', says: 'Ideas that have no code yet, drawn from a description and not proven', there: () => sketchesHere().length > 0, go: () => sketchesShow(), on: () => onSketch()},
     {icon: 'M5 4h10l4 4v12H5zM8 11h8M8 14h8M8 17h5', name: 'Answers', says: 'Questions about this code, each answered on one page that leads to the code', there: () => answersHere().length > 0, go: () => talesShow('answer'), on: () => !!tale && !isStory(tale.d)},
     {icon: 'M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500M12 6.500v13', name: 'Stories', says: 'A guided walk over the map, stop by stop', there: () => storiesHere().length > 0, go: () => talesShow('story'), on: () => !!tale && isStory(tale.d)},
@@ -74,7 +74,7 @@ function showOns() {
   if (simple && !document.body.classList.contains('running')) {
     if (hiddenParts.length) list.push(['Tests hidden', 'Show the tests again (T)', toggleTests]);
     if (only) list.push([upper(((SYS[only] || {}).many || (ROLE[only] || [])[1] || 'one kind')) + ' lit up', 'Show everything again', () => setOnly(only)]);
-    if (mask && !alone()) list.push([(isSeq(mask.d) ? 'Sequence: ' : onSketch() ? 'Sketch, not proven: ' : 'Flow: ') + (mask.d.title.length > 34 ? mask.d.title.slice(0, 33) + '…' : mask.d.title), 'Back to the whole map (Escape)', () => maskClose()]);
+    if (mask && !alone()) list.push([(isSeq(mask.d) ? 'Sequence: ' : isTime(mask.d) && !onSketch() ? 'Timeline: ' : onSketch() ? 'Sketch, not proven: ' : 'Flow: ') + (mask.d.title.length > 34 ? mask.d.title.slice(0, 33) + '…' : mask.d.title), 'Back to the whole map (Escape)', () => maskClose()]);
     if (tale) list.push([(isStory(tale.d) ? 'Story: ' : 'Answer: ') + (tale.d.title.length > 34 ? tale.d.title.slice(0, 33) + '…' : tale.d.title), isStory(tale.d) ? 'End the story' : 'Close the answer', taleClose]);
     if (route && route.of) list.push([route.marks ? 'Hotspots' : 'A cycle', 'Take the marks off the map (Escape)', reportOff]); else if (route) list.push(['Route', 'Take the route off the map (Escape)', routeOff]);
   }
