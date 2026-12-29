@@ -370,9 +370,9 @@ An AI can explain a part of the code in plain words. This is optional and off un
 
 **Choose the AI** under "Explore", "AI explanations", or press X. You can take:
 
-- **A service with your own key:** Anthropic, OpenAI, Google Gemini, Mistral or OpenRouter.
+- **A service with your own key:** Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek or OpenRouter.
 - **A model on your own computer,** through [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai). Then no key is needed.
-- **Any other service, by its address,** also one of your company. It has to be reached the way OpenAI, Anthropic or Ollama is, which nearly all are.
+- **Any other service, by its address,** also one of your company. It has to be reached the way OpenAI, Anthropic or Ollama is, which nearly all are. Fill in the address of its API, not of its website: for example `https://api.example.com/v1`.
 - **[Claude Code](https://code.claude.com),** when it is installed and signed in on your computer. No key is needed.
 
 "Show its models" lists what the service has. "Try it first" asks about a small example, not your code, to see that the key and the model work. The choice is kept for all your projects. "Nobody (off)" switches it off again, and `--no-ai` leaves it off for one time.
