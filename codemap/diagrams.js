@@ -157,8 +157,8 @@ function whyNot(F, S, T, o = {}) {
     return `nothing ${o.line ? 'on line ' + o.line : 'in ' + bare(o.at)} leads to it${near ? `. That line goes to ${near}` : ''}${w ? `. The two parts do meet at ${spotOf(F, w[0].id, w[0].l.lines[0])}, which ${calls(w[0].l)} ${bare(w[0].l.to)}. Read it first: it proves this step only when that is what the step says` : ''}`; }
   const back = wayTo(F, T, S); return 'no link in the code leads from the one to the other' + (back ? `. The other way round there is one, at ${spotOf(F, back[0].id, back[0].l.lines[0])}` : '');
 }
-/* The different places that could be meant by a step that does not say which one. */
-const places = ways => [...new Map(ways.map(w => [w[0].id + '\0' + w[w.length - 1].l.to + '\0' + (w[w.length - 1].l.op || ''), w])).values()];
+/* The different places that could be meant by a step that does not say which one. Of two ways to the same thing the shortest is told. */
+const places = ways => [...new Map([...ways].reverse().map(w => [w[0].id + '\0' + w[w.length - 1].l.to + '\0' + (w[w.length - 1].l.op || ''), w])).values()].reverse();
 
 /* The numbers of steps, for people. */
 const stepsNo = l => (l.length > 1 ? 'steps ' : 'step ') + l.map(i => i + 1).join(', ').replace(/, (\d+)$/, ' and $1');
@@ -208,15 +208,16 @@ function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
       t.code = f.id; T = new Set(F.all(f.id)); from = new Set([...S].filter(x => !T.has(x)));
     } else if (/^kind /.test([...S][0]) && ENTER.includes(a.kind)) {
       /* Something that sets the code off: the code has to be there for it. */
-      const all = [...T].flatMap(id => (F.enters.get(id) || []).map(e => [id, e])).filter(([id, e]) => e.type === a.kind && e.system === a.system && e.sure && (!o.at || F.all(o.at).includes(id)) && (!o.line || e.line === o.line)).sort((x, y) => (proof && y[0] === proof.at) - (proof && x[0] === proof.at) || comesIn(b, y[0]) - comesIn(b, x[0])), [id, e] = all[0] || []; if (!id) { refuse(`nothing in part "${b.id}" answers to ${a.kind === 'endpoint' || a.kind === 'event' ? 'an' : 'a'} ${a.kind}`); continue; }
+      let all = [...T].flatMap(id => (F.enters.get(id) || []).map(e => [id, e])).filter(([id, e]) => e.type === a.kind && e.system === a.system && e.sure && (!o.at || F.all(o.at).includes(id)) && (!o.line || e.line === o.line)).sort((x, y) => (proof && y[0] === proof.at) - (proof && x[0] === proof.at)); if (!o.at && !proof && all.some(([id]) => comesIn(b, id))) all = all.filter(([id]) => comesIn(b, id)); const [id, e] = all[0] || []; if (!id) { refuse(`nothing in part "${b.id}" answers to ${a.kind === 'endpoint' || a.kind === 'event' ? 'an' : 'a'} ${a.kind}`); continue; }
       if (unclear([...new Set(all.map(([id, e]) => `${spotOf(F, id, e.line)} ${bare(id)} answers to ${e.detail || e.type}`))])) continue;
       Object.assign(t, {how: 'enter', at: id, line: e.line || (F.byId.get(id).range || {}).startLine, goal: id, does: a.kind, detail: e.detail, via: []}); saw(); continue;
     }
     let w = proof && !o.at && F.byId.has(proof.at) && S.has(proof.at) ? wayTo(F, from, T, {...o, at: proof.at}) : null, moved = !!proof && !w;
-    /* What a flow inside shows already is the best proof there is for the step out of it. */
-    const shown = !w && !o.at && !o.line && a !== b && within.has(a.id) ? within.get(a.id).steps.find(x => x.at && S.has(x.at) && T.has(x.goal)) : null; if (shown && (w = wayTo(F, from, T, {at: shown.at, line: shown.line, goal: shown.goal}))) o.line = shown.line;
+    /* What the flow inside shows already is the best proof there is for the step out of it, and which line does it was said there. */
+    const shown = proof || a === b || !within.has(a.id) ? [] : within.get(a.id).steps.filter(x => x.at && S.has(x.at) && T.has(x.goal) && (!o.at || F.all(o.at).includes(x.at)) && (!o.line || x.line === o.line)).map(x => [x, wayTo(F, from, T, {at: x.at, line: x.line, goal: x.goal})]).filter(x => x[1]);
+    if (shown.length) { if (unclear([...new Map(shown.map(([x]) => [x.at + ' ' + x.line, `${spotOf(F, x.at, x.line)} ${x.does} ${bare(x.goal)}, as in "${x.say || x.when}" inside`])).values()])) continue; w = shown[0][1]; o.line = shown[0][0].line; }
     const ways = w ? [w] : waysTo(F, from, T, o); w = ways[0];
-    if (w && unclear(places(choose && !(o.at && o.line) && !proof ? waysTo(F, from, T, {...o, all: true}) : ways).map(w => `${spotOf(F, w[0].id, o.line || w[0].l.lines[0])} ${calls(w[0].l)} ${bare(w[0].l.to)}${w.length > 1 ? ', which leads to ' + bare(w[w.length - 1].l.to) : ''}`))) continue;
+    if (w && !shown.length && unclear(places(choose && !(o.at && o.line) && !proof ? waysTo(F, from, T, {...o, all: true}) : ways).map(w => `${spotOf(F, w[0].id, o.line || w[0].l.lines[0])} ${calls(w[0].l)} ${bare(w[0].l.to)}${w.length > 1 ? ', which leads to ' + bare(w[w.length - 1].l.to) : ''}`))) continue;
     if (w) {
       const l = w[w.length - 1].l, first = w[0], before = last.get(first.id) || 0; let line = o.line || first.l.lines.find(x => x > before) || first.l.lines[0]; if (proof && !moved && !o.line && first.l.lines.length) { const near = [...first.l.lines].sort((x, y) => Math.abs(x - proof.line) - Math.abs(y - proof.line)); line = near.find(x => F.text(first.id, x) === proof.text) || near[0]; }
       Object.assign(t, {how: a === b ? 'own' : w.length > 1 ? 'through' : 'direct', at: first.id, line: line || (F.byId.get(first.id).range || {}).startLine, goal: l.to, does: l.op || l.kind, detail: l.detail || '', via: w.slice(1).map(x => x.id)}); const over = [...new Set(t.via.map(x => taken.get(x)).filter(x => x && x !== a.id && x !== b.id))]; if (over.length) notes.push(`${no} goes over part "${over[0]}", so there may be a step missing`);
@@ -305,7 +306,7 @@ function shelf(files, data, F = finder(data), asked = '') {
   };
 }
 /* All drawings of a project, looked up in its code. A file that cannot be read is in the list too, with the reason. */
-function readDiagrams(root, data) { const files = readFiles(root); return files.size ? [...files.keys()].map(shelf(files, data)) : []; }
+function readDiagrams(root, data) { const files = readFiles(root); return files.size ? [...files.keys()].map((look => key => look(key))(shelf(files, data))) : []; }
 
 /* What the check found, for a terminal or an AI. */
 const insideSays = s => s.inside ? [s.inside.from && stepsNo(s.inside.from) + ' of the flow in it', s.inside.to && stepsNo(s.inside.to) + ' of the flow it leads to'].filter(Boolean).join(', ') : '';
