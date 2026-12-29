@@ -166,7 +166,7 @@ To put a flow in a document, on a slide or in a pull request, choose "Save as a 
 - The background is light or dark, and the title can be left out.
 - Words that have no room at their place in the picture are listed below it.
 
-There is no code in the file, also not hidden inside it: no lines, no conditions, no addresses, no names of files, functions or tables that Overfly found. The picture has only what the writer of the flow wrote for people: the title, the names of parts, what they do, and the words of the steps. The answer of a decision that is a piece of code, such as `job.recv()`, becomes "case 1". Those words can still tell something that is not for everyone, so read them before you share the picture.
+There is no code in the file, also not hidden inside it: no lines, no conditions, no addresses, no names of files, functions or tables that Overfly found. The picture has only what the writer of the flow wrote for people: the title, the names of parts, what they do, and the words of the steps. An answer of a decision that is taken from the code, such as `job.recv()` or `Allow`, becomes "case 1"; "yes", "no", "else", "each" and the like are Overfly's own words and stay. Those words can still tell something that is not for everyone, so read them before you share the picture.
 
 In a sequence the order, the frames and the waits come along, but not the conditions: a frame has the words that its writer gave it, or only says that a condition holds. Where the code leaves the order open, or can end before a message, a line below the picture says so. A sketch always has "SKETCH, NOT PROVEN" in its picture.
 
