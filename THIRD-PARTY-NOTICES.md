@@ -22,6 +22,12 @@ Overfly includes these parts, unchanged, in `codemap/vendor/`. All of them are u
 
 The page asks Google Fonts for Space Grotesk and JetBrains Mono. They are not included here.
 
+## Where the idea comes from
+
+Sun, Chuanqi (MIT Media Lab). *Continuous UI for Generative Media*. 2026. <https://github.com/chuanqisun/continuous-ui>, demo: <https://chuanqisun.github.io/continuous-ui/>. MIT license, (c) 2026 Sun Chuanqi.
+
+Overfly follows its idea of one continuous zoom, and much of its look and sound. It was made after a video of the demo, and none of its code is included.
+
 ## The MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

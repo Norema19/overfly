@@ -63,6 +63,10 @@ With the keys alone: the arrows go from part to part, Enter goes in, Escape goes
 
 Your code stays on your computer, and opening a project runs nothing of it. Overfly runs your code or changes a file only when you press Run or Save. The page answers on your computer only, and other websites cannot use it. The page does load its two typefaces from Google Fonts, and if you choose an AI to explain code, the parts you ask about go to that AI. [What is guarded and what is not](codemap/README.md#is-it-safe).
 
+## Inspired by
+
+The way Overfly zooms, and much of its look and sound, follow [Continuous UI for Generative Media](https://github.com/chuanqisun/continuous-ui) by Chuanqi Sun, MIT Media Lab, 2026. [Try the demo](https://chuanqisun.github.io/continuous-ui/). Overfly brings that idea to code.
+
 ## License
 
 MIT: you may use, change and share Overfly, also at work, as long as the copyright notice stays with it. The full text is in [LICENSE](LICENSE). Parts made by others are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
