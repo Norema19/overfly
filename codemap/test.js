@@ -194,6 +194,14 @@ const pageParts = () => ['run.js', 'compare.js', 'own.js', 'both.js'].map(f => f
   }
   if (!process.argv[2] || /^(code|salesforce)$/.test(process.argv[2])) await require('./test-salesforce.js')(map, (what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|services)$/.test(process.argv[2])) await require('./test-services.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
+  if (!process.argv[2] || process.argv[2] === 'code') {
+    /* The large grammars must not reach Node's full compiler: Node 24 runs out of memory in it. */
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codemap-swift-')), wrong = []; let text = 'import Foundation\n';
+    for (let i = 0; i < 60; i++) text += `struct View${i}: View {\n  @State var count: Int = ${i}\n  var body: some View { VStack(alignment: .leading) { Text("a \\(count)").padding(.top, 3); if count > 2 { ForEach(items) { it in Row(it) } } } }\n  func add(_ n: Int, to list: [String]) -> Int { guard let x = list.first else { return 0 }; return x.count + n }\n}\n`;
+    fs.writeFileSync(path.join(dir, 'A.swift'), text); const r = require('child_process').spawnSync(process.execPath, ['--trace-wasm-compilation-times', path.join(__dirname, 'codemap.js'), dir, '--page', '--no-open', '-o', path.join(dir, 'a.html')], {encoding: 'utf8', maxBuffer: 1 << 28, env: {...process.env, CODEMAP_CACHE: path.join(dir, 'cache')}});
+    if (r.status !== 0) wrong.push('it ended with ' + (r.signal || r.status) + ': ' + r.stderr.slice(0, 200)); if (!/liftoff/i.test(r.stdout)) wrong.push('Node did not say how it compiled'); if (/turbofan|turboshaft/i.test(r.stdout)) wrong.push('a grammar went to the full compiler');
+    fs.rmSync(dir, {recursive: true, force: true}); console.log(`${wrong.length ? 'FAIL' : 'ok  '} the grammars stay out of the full compiler`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); }
+  }
   if (!process.argv[2] || /^(code|calm)$/.test(process.argv[2])) require('./test-calm.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|route)$/.test(process.argv[2])) await require('./test-route.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|safe)$/.test(process.argv[2])) await require('./test-safe.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
