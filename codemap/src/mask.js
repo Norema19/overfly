@@ -162,7 +162,7 @@ function maskCode(n, rows, bx, y0, i0, lh, e, cw, a, near) {
 }
 
 /* ---- The sidebar ---- */
-const PLAIN = {calls: 'calls', builds: 'makes a', asks: 'asks', sends: 'sends to', fires: 'sets off', next: 'goes on to', uses: 'uses'};
+const PLAIN = {calls: 'calls', builds: 'makes a', runs: 'runs', asks: 'asks', sends: 'sends to', fires: 'sets off', next: 'goes on to', uses: 'uses'};
 function stepProof(s) {
   const d = mask.d, more = s.changed ? 'Look again: this code has changed since the flow was saved.' : ''; if (s.how === 'answer') return ['the answer to step ' + (s.of + 1), '']; if (s.how === 'enter') return ['answers to ' + (s.detail || 'the ' + s.does), more];
   const goal = /^table /.test(s.goal) ? 'table ' + ((d.parts.flatMap(p => p.tables).find(t => t.id === s.goal) || {}).name || '') : /^kind /.test(s.goal) ? s.goal.split(' ').slice(2).join(' ') + (s.detail ? ' ' + s.detail : '') : bare(s.goal), does = PLAIN[s.does] || s.does;

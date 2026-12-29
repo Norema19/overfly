@@ -382,7 +382,13 @@ class Model {
   }
   /* Of several services, each has its own tables. One that has the same name elsewhere is another table, unless both work on one database. */
   kin(a, b) {
-    const m = this.m; if (!a || !b || !m.apart(a, b)) return true; const x = this.dbsOf(m.serviceOf(a)), y = this.dbsOf(m.serviceOf(b)); return !!x && !!y && [...x].some(s => y.has(s));
+    const m = this.m; if (!a || !b) return true; if (!m.apart(a, b)) return this.bound(a, b); const x = this.dbsOf(m.serviceOf(a)), y = this.dbsOf(m.serviceOf(b)); return !!x && !!y && [...x].some(s => y.has(s));
+  }
+  /* Two packages in one project that have nothing to do with each other: the same name for a table does not make it one table. */
+  bound(a, b) {
+    const x = this.groupOf(a), y = this.groupOf(b), m = this.m; if (x === y || !m.trees.has(a) || !m.trees.has(b)) return true;
+    if (!this.ties) { this.ties = new Set(); for (const e of m.edges.values()) { if (e.confidence !== 'resolved') continue; const p = m.ids.get(e.from), q = m.ids.get(e.to); if (p && q && p.path && q.path && p.path !== q.path) { const g = this.groupOf(p.path), h = this.groupOf(q.path); if (g !== h) this.ties.add(g + '\n' + h); } } }
+    return this.ties.has(x + '\n' + y) || this.ties.has(y + '\n' + x);
   }
   dbsOf(s) { const m = this.m; if (!this.uses) { this.uses = new Map(); for (const t of this.data.touches) if (t.type === 'database' && t.system) { const s = m.serviceOf(m.ids.get(t.node).path); if (s) this.uses.set(s, (this.uses.get(s) || new Set()).add(t.system)); } } return this.uses.get(s) || null; }
   whose(by, t) { const at = this.m.ids.get(t.node).path, l = (by.get(low(String(t.detail).split(/\s/)[0].split('.').pop())) || by.get(low(String(t.detail).split(/[.\s]/)[0])) || []).filter(e => this.kin(e.path, at)), g = this.groupOf(at); return l.find(e => e.group === g) || (l.length === 1 ? l[0] : null); }
