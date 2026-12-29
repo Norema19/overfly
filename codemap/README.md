@@ -205,6 +205,18 @@ A refused step comes with the reason, such as "it is only a best guess" or "the 
 
 The server runs nothing of the project and writes only flows. What the AI asks for, which includes code, goes to the AI you use, as with any tool that you let read your project.
 
+### What a flow leaves out
+
+A flow tells one story, and the code often does more. Once all steps are proven, Overfly looks at what else the functions of the flow do that lasts or that others notice: a row that is written or deleted, a file, a request, a mail, a message in a queue. It also looks for the other side of a decision that the flow shows only one side of. The AI can save the flow only when it has added each of these as a step, or has said why it is not shown.
+
+The sidebar lists them under "Not shown", with the line and the reason. The reasons are the words of the AI, so read them: this is where you see that a payment was left out. In the file they are in `"left_out"`:
+
+      "left_out": [{"what": "src/orders.ts#place > saveDiscount", "why": "Only for orders with a coupon"}]
+
+When someone later adds such a line to the code, `--check-diagrams` tells it, as something to look at. The same goes for a flow that you write by hand: nothing is refused for it.
+
+Overfly finds only what it can follow in the code for certain, up to five calls deep, and it does not list what is only read. With more than 15, it asks about the nearest 15 and says how many more there are.
+
 ### When the code changes
 
 A flow is a small file in the project, `.overfly/diagrams/<name>.json`, so it can go into git. It keeps the line behind each step, and they are looked up again each time:

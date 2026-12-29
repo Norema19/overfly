@@ -54,6 +54,24 @@ export function pack(c) { return c; }
 export function ship(c) { return c; }
 export function sorry(c) { return c; }
 `;
+const LEAVES = {'core/Cargo.toml': '[package]\nname = "core1"\n', 'core/src/lib.rs': 'pub mod agent;\n', 'core/src/agent.rs': `pub struct Agent { c: rusqlite::Connection }
+impl Agent {
+    pub fn ask(&self, needs_ok: bool) {
+        self.count();
+        self.look();
+        if needs_ok {
+            self.propose();
+        } else {
+            self.run_now();
+        }
+    }
+    fn propose(&self) { self.c.execute("INSERT INTO plans (id) VALUES (1)", []).unwrap(); }
+    fn run_now(&self) { self.write_action(); }
+    fn write_action(&self) { self.c.execute("INSERT INTO actions (id) VALUES (1)", []).unwrap(); }
+    fn count(&self) { self.c.execute("UPDATE counts SET n = n + 1", []).unwrap(); }
+    fn look(&self) { self.c.query_row("SELECT id FROM actions", [], |r| r.get(0)).unwrap(); }
+}
+`};
 const copy = v => JSON.parse(JSON.stringify(v));
 const read = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
 const D3 = id => id ? id.split('#')[0].split('/').pop() : '-';
@@ -154,6 +172,14 @@ module.exports = async tell => {
     writeDiagram(far3, 'road', good); lg('till.js', '\n\n' + TILL); const {data: D8} = await map(far3, 'till'), [moved] = readDiagrams(far3, D8); same('a condition that moved', [moved.problems, moved.parts.find(p => p.id === 'full').logic.line, moved.steps.some(s => s.changed)], [[], 4, false]);
     lg('till.js', TILL.replace('!cart.length', 'cart.closed')); const {data: D9} = await map(far3, 'till'), [other] = readDiagrams(far3, D9); if (![...other.problems, ...other.notes].some(t => /full|step 1/.test(t)) && !other.steps.some(s => s.changed)) wrong.push('a condition that became another one was not told');
     tell('decisions, loops and ends in a drawn flow', wrong);
+    /* What a flow leaves out: rows, requests and the other way of a decision. It has to be said why, and what is new later is told. */
+    wrong = []; const far9 = path.join(top, 'far9'), desk = (f, t) => { fs.mkdirSync(path.dirname(path.join(far9, f)), {recursive: true}); fs.writeFileSync(path.join(far9, f), t); }; for (const f in LEAVES) desk(f, LEAVES[f]); let D5 = (await map(far9, 'leaves')).data; await require('./diagrams.js').ready(D5);
+    const ASK5 = 'core/src/agent.rs#Agent.ask', story = {title: 'A change is asked for', parts: [{id: 'agent', name: 'Agent', code: [ASK5, 'core/src/agent.rs#Agent.propose']}, {id: 'plans', name: 'Plans', code: 'table plans'}], steps: [{from: 'agent', to: 'agent', say: 'Makes a plan', code: 'core/src/agent.rs#Agent.propose'}, {from: 'agent', to: 'plans', say: 'Keeps the plan'}]};
+    const told5 = (extra, choose = true) => check({...story, ...extra}, D5, undefined, {choose}), first = told5({}); same('what is left out', (first.left || []).map(x => x.what), [ASK5 + ' > Agent.count', ASK5 + ' > Agent.run_now']); if (!/when "needs_ok" \(line \d+\) is "no", calls Agent\.run_now, which writes table actions/.test(((first.left || [])[1] || {}).says)) wrong.push('the other way of a decision should say so: ' + JSON.stringify(first.left)); if (first.problems.length !== 2 || !first.problems.every(p => /^the flow leaves out/.test(p))) wrong.push('an AI has to answer for each: ' + first.problems);
+    const why = [{what: [ASK5 + ' > Agent.run_now'], why: 'This is about changes that need an OK'}, {what: ASK5 + ' > Agent.count', why: 'Only counts how often it is used'}], fine = told5({left_out: why}); same('with reasons', [fine.problems, fine.notes, fine.left.map(x => !!x.why)], [[], [], [true, true]]); if (told5({left_out: [why[0], {...why[1], why: 'no'}]}).problems.length !== 1) wrong.push('a reason has to say something');
+    if (!/explains what is not left out: "nothing"/.test(told5({left_out: [...why, {what: 'nothing', why: 'just to be sure'}]}).notes.join())) wrong.push('a reason for nothing should be told'); const hand = told5({}, false); if (hand.problems.length || !/also does 2 things/.test(hand.notes.join())) wrong.push('by hand it is only something to look at: ' + hand.problems + hand.notes);
+    writeDiagram(far9, 'ask', fine); same('kept', JSON.parse(fs.readFileSync(path.join(far9, DIR, 'ask.json'), 'utf8')).left_out, [...why].reverse().map(x => ({what: [].concat(x.what)[0], why: x.why}))); desk('core/src/agent.rs', '// a line more\n' + LEAVES['core/src/agent.rs'].replace('self.count();', 'self.count();\n        self.c.execute("INSERT INTO bills (id) VALUES (1)", []).unwrap();')); D5 = (await map(far9, 'leaves')).data; const [later] = readDiagrams(far9, D5); if (later.problems.length || !/also does something that the flow does not show.*table bills/.test(later.notes.join())) wrong.push('a new row should be told: ' + later.problems + later.notes);
+    tell('what a drawn flow leaves out', wrong);
     /* The layout on the page: parts apart from each other and inside, areas from left to right, and a way for each step that is not its own. */
     wrong = []; const code = read('mask.js'), piece = (a, b) => { const i = code.indexOf(a), j = code.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found in mask.js: ' + a); return code.slice(i, j); };
     const box = {ASPECT: 1.5, lerp: (a, b, t) => a + (b - a) * t}; vm.createContext(box); vm.runInContext('var mask;\n' + piece('const partSize', '/* The map of one flow') + piece('function flowPlace', '/* ---- Drawing') + piece('function flowTracks', '/* Which steps are bright'), box);

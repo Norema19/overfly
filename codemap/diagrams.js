@@ -4,7 +4,7 @@
    table or another system that is used, or a request that comes in. All else is refused, with the reason. Nothing of the project is run.
    A part can hold a flow of its own, which is another of these files: from an overview into the flows it is made of, and from those into the code. */
 const fs = require('fs'), path = require('path'), logic = require('./logic.js');
-const DIR = path.join('.overfly', 'diagrams'), LARGE = 300000, MOSTPARTS = 24, MOSTSTEPS = 60, LEVELS = 6, MOSTALL = 200;
+const DIR = path.join('.overfly', 'diagrams'), LARGE = 300000, MOSTLEFT = 15, MOSTPARTS = 24, MOSTSTEPS = 60, LEVELS = 6, MOSTALL = 200;
 /* What a part can be when it is not code of the project: something outside that the code uses, or something that sets the code off. */
 const OUT = ['database', 'cache', 'queue', 'files', 'request', 'email'], ENTER = ['endpoint', 'command', 'schedule', 'event', 'screen', 'record'], KINDS = [...OUT, ...ENTER, ...logic.TYPES];
 /* Links that say one piece of code sets off another. Only naming something, such as a type, does not. */
@@ -51,7 +51,12 @@ steps   In the order in which they happen. "say" is what happens, in a few words
 
 An overview of a whole system is a flow whose parts hold flows. Make the flows inside first, each good on its own, and then the overview, with
 three to seven parts. Its steps are proven by the same lines of code as the steps inside. When a step leads out of a part with a flow, show that
-in the flow inside as well.`;
+in the flow inside as well.
+left_out  What the code does as well, but the flow does not show: a row that is written, a message, a request, or another way to one of the
+        steps. Overfly looks for these from the code of the steps and names them. For each, add a step, or say why it is not shown:
+        {"what": "src/orders.ts#place > saveDiscount", "why": "Only for orders with a coupon, and this is about one without"}.
+        "what" is the name that Overfly gave, or a list of such names with one reason. The reason is shown to people next to the flow, so give
+        the real one. When the user's description names it, it belongs in the flow.`;
 const GUIDE = `How to draw a flow for Overfly
 
 The best way is to let your AI build it with the tools of Overfly, which only take what is in the code:
@@ -256,7 +261,15 @@ function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
   }
   for (const q of out.parts) if (q.logic) { const away = out.steps.filter(s => s.from === q.id); if (/^(decision|loop)$/.test(q.kind) && away.length) { const open = q.logic.answers.filter(w => !away.some(s => s.when === w)); if (open.length && q.logic.how !== 'cases') notes.push(`no step says what happens after "${q.id}" when the answer is "${open.join('" or "')}"`); } if (q.kind === 'parallel' && away.filter(s => !s.when).length === 1) notes.push(`"${q.id}" does only one thing at once`); }
   for (const q of out.parts) delete q.place;
-  const idle = out.parts.filter(q => !out.steps.some(s => s.from === q.id || s.to === q.id)); if (idle.length && out.steps.length) notes.push(`no step uses ${idle.map(q => '"' + q.id + '"').join(', ')}`); return out;
+  const idle = out.parts.filter(q => !out.steps.some(s => s.from === q.id || s.to === q.id)); if (idle.length && out.steps.length) notes.push(`no step uses ${idle.map(q => '"' + q.id + '"').join(', ')}`);
+  /* What the code does as well, next to what the steps show. Each is a step more, or says why it is none. */
+  if (out.steps.length && !out.refused.length) {
+    const inner = [], add = f => { if (f && f.steps && !inner.includes(f)) { inner.push(f); for (const p of f.parts) if (p.flow && more) add(more(p.flow)); } }; for (const f of within.values()) add(f); const said = many(d.left_out).filter(x => x && typeof x === 'object').map(x => ({what: many(x.what).map(w => text(w, 300)), why: text(x.why, 300)})), there = inner.flatMap(f => (f.left || []).map(x => x.what)), all = leftOut(F, out, inner).filter(x => !there.includes(x.what));
+    out.left = all.map(x => { const s = said.find(s => s.what.includes(x.what)); return s && s.why.length > 7 ? {...x, why: s.why} : x; }); const open = out.left.filter(x => !x.why), told = x => `"${x.what}": ${spotOf(F, x.at, x.line)} ${x.says}`, ask = open.slice(0, MOSTLEFT);
+    if (choose && !problems.length) { for (const x of ask) bad(`the flow leaves out ${told(x)}. Show it as a step, or name it in "left_out" and say why it is not shown`); } else if (open.length) notes.push(`the code also does ${open.length === 1 ? 'something' : open.length + ' things'} that the flow does not show, and nothing says why: ${open.slice(0, 5).map(told).join('; ')}${open.length > 5 ? '; and more' : ''}`);
+    if (open.length > ask.length && choose) notes.push(`${open.length - ask.length} more things that the code does were not asked about, because they are further away`); const old = said.flatMap(s => s.what).filter(w => w && !all.some(x => x.what === w)); if (old.length) notes.push(`"left_out" explains what is not left out${choose ? '' : ' any more'}: ${old.slice(0, 5).map(w => `"${w}"`).join(', ')}`);
+  }
+  return out;
 }
 
 /* ---- Decisions, loops and the like: a place in a function, and which code belongs to which answer. ---- */
@@ -308,6 +321,35 @@ const keeps = (F, s, id, lines) => s.proof && typeof s.proof === 'object' ? [...
 /* The first line that runs for an answer. Nothing when all it does is stop. */
 function firstOf(F, L, a) { const at = [...a.own, ...a.then][0]; if (!at) return 0; const src = F.sources[L.logic.path], from = at[0] + src.slice(at[0], at[1]).search(/[^\s{:]/), stop = (F.logicOf(L.logic.at) || []).find(s => s.type === 'end' && s.how !== 'last' && Math.abs(s.from - from) < 2); return stop ? 0 : src.slice(0, from).split('\n').length; }
 
+/* ---- What the flow passes by. ---- */
+/* Doing something that lasts or that others notice: a row that is written, a message, a request. Reading is not told. */
+const lasting = l => l.sure && (/^table /.test(l.to) ? /write|delete/.test(l.op || '') : /^kind (request|email|queue) /.test(l.to) || /^kind (database|files) /.test(l.to) && /write|delete/.test(l.op || ''));
+/* From the functions that the steps run through, every call that no step shows, when it does something lasting that is not in the flow, or
+   gets to a step that does so by another way. Nearest first. Each has a name, `what`, that stays the same when lines move. */
+function leftOut(F, d, within) {
+  const steps = [d, ...within].flatMap(f => f.steps.filter(s => s.at)), code = id => !!id && F.byId.has(id) && !/^(file|folder|project)$/.test(F.byId.get(id).kind), walked = new Set(steps.flatMap(s => [s.at, ...s.via || [], s.goal]).filter(code));
+  const key = l => l.to, twice = (f, l) => /^kind database /.test(l.to) && (F.out.get(f) || []).some(m => /^table /.test(m.to) && m.lines.some(x => l.lines.includes(x))), does = l => `${l.op} ${/^table /.test(l.to) ? F.tableRef(F.stored.find(e => 'table ' + e.id === l.to)) : l.to.split(' ').slice(2).join(' ')}${/^kind /.test(l.to) && l.detail ? ' ' + l.detail : ''}`;
+  const shown = new Set(steps.filter(s => lasting({to: s.goal || '', op: s.does, sure: true})).map(s => s.goal)), doing = new Set(steps.filter(s => shown.has(s.goal)).map(s => [s.at, ...s.via || []].pop())), covered = (f, l) => steps.some(s => (s.at === f || (s.via || []).includes(f)) && (s.goal === l.to || (s.via || []).includes(l.to)));
+  const out = [], told = new Set(shown), sites = [];
+  for (const f of walked) for (const l of F.out.get(f) || []) if (l.sure && !l.idle && !covered(f, l) && l.to !== f && !twice(f, l)) sites.push({f, l});
+  /* What one call comes to, not over what the flow goes through itself. */
+  const comes = ({f, l}) => { if (lasting(l)) return [{deep: 0, l, in: f}]; const got = [], seen = new Set([f, l.to]); let row = walked.has(l.to) || !F.byId.has(l.to) ? [] : [l.to]; for (let deep = 1; deep < DEEP && row.length; deep++) { const next = []; for (const id of row) for (const m of F.out.get(id) || []) { if (!m.sure || m.idle) continue; if (lasting(m)) { if (!twice(id, m)) got.push({deep, l: m, in: id}); } else if (walked.has(m.to)) { if (m.to !== f) got.push({deep, on: m.to, in: id}); } else if (!seen.has(m.to) && F.byId.has(m.to)) { seen.add(m.to); next.push(m.to); } } row = next; } if (walked.has(l.to)) got.push({deep: 0, on: l.to, in: f}); return got; };
+  /* The functions of the flow from which a step that lasts is reached. */
+  const leads = new Set(doing); for (let i = 0, n = -1; n !== leads.size && i < 12; i++) { n = leads.size; for (const id of walked) if (!leads.has(id) && (F.out.get(id) || []).some(l => l.sure && leads.has(l.to))) leads.add(id); }
+  /* Whether it is the other side of a decision, one side of which the flow does show. */
+  const other = ({f, l}) => {
+    const all = F.logicOf(f), path = F.byId.get(f).path; if (!all) return ''; const own = steps.filter(s => s.at === f && s.line); let best = null;
+    for (const s of all) if (s.type === 'decision') { const L = {logic: {path}, place: s}, on = (a, line, id) => !lineIn(F, L, a, line, lastName(id || '')), seen = s.answers.filter(a => own.some(x => x.line && on(a, x.line, (x.via || [])[0] || x.goal))); if (!seen.length || seen.length === s.answers.length) continue; const a = s.answers.find(a => !seen.includes(a) && l.lines.some(x => on(a, x, l.to) && !seen.some(b => on(b, x, l.to)))); if (a) best = {s, a}; }
+    return best ? `when "${best.s.text.slice(0, 80)}" (line ${best.s.line}) is "${best.a.when}"` : '';
+  };
+  const all = sites.map(x => ({...x, got: comes(x)})).filter(x => x.got.length).sort((x, y) => Math.min(...x.got.map(g => g.deep)) - Math.min(...y.got.map(g => g.deep)));
+  for (const x of all) {
+    const fresh = x.got.filter(g => g.l && !told.has(key(g.l))), when = other(x), again = x.got.filter(g => g.l ? true : leads.has(g.on)); if (!fresh.length && !(when && again.length)) continue;
+    const list = (fresh.length ? fresh : again).sort((a, b) => a.deep - b.deep); for (const g of fresh) told.add(key(g.l)); const says = [...new Set(list.map(g => g.l ? does(g.l) + (g.deep ? ` (${spotOf(F, g.in, g.l.lines[0])})` : '') : g.deep ? `gets to ${bare(g.on)}, which is in the flow, by another way` : 'is in the flow, but not by this way'))];
+    const direct = lasting(x.l), what = `${x.f} > ${direct ? does(x.l).replace(/^\w+( and \w+)* /, '') : bare(x.l.to)}`; if (out.some(o => o.what === what)) continue; out.push({what, at: x.f, line: x.l.lines[0] || 0, when, name: direct ? '' : bare(x.l.to), does: [...new Set(list.map(g => g.l ? does(g.l) : `${g.deep ? 'gets to' : 'calls'} ${bare(g.on)} in another way`))].slice(0, 3).join(', '), says: `${when ? when + ', ' : ''}${direct ? '' : `${calls(x.l)} ${bare(x.l.to)}, which `}${says.slice(0, 4).join(', ')}${says.length > 4 ? ' and more' : ''}`});
+  }
+  return out;
+}
 /* The files with drawings, as they are written: name to {file, raw}, or {file, no} with the reason why it cannot be read. */
 function readFiles(root) {
   let files = []; try { files = fs.readdirSync(path.join(root, DIR), {withFileTypes: true}).filter(e => e.isFile() && /\.json$/i.test(e.name)).map(e => e.name).sort(); } catch { return new Map(); }
@@ -339,7 +381,8 @@ function report(d, data, F = finder(data)) {
 function plain(d) {
   const kept = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)));
   return kept({title: d.title, about: d.about, areas: d.areas, parts: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, area: p.area, kind: p.kind, system: p.ids.length || p.logic || p.flow ? '' : p.system, flow: p.flow, ...(p.logic ? {code: p.logic.at, line: p.logic.line, opposite: p.logic.opposite, proof: {text: p.logic.text, after: p.logic.after}} : {}), ...(p.logic ? {} : {code: p.flow && !p.given ? [] : p.ids.map(id => /^table /.test(id) ? p.tables.find(t => t.id === id).ref : id)})})),
-    steps: d.steps.map(s => kept({from: s.from, to: s.to, when: s.when, say: s.say, code: s.code, answer: s.how === 'answer' && !s.at ? true : undefined, proof: s.how === 'answer' && !s.at ? undefined : kept({at: s.at, line: s.line, text: s.text, to: s.goal, via: s.via})}))});
+    steps: d.steps.map(s => kept({from: s.from, to: s.to, when: s.when, say: s.say, code: s.code, answer: s.how === 'answer' && !s.at ? true : undefined, proof: s.how === 'answer' && !s.at ? undefined : kept({at: s.at, line: s.line, text: s.text, to: s.goal, via: s.via})})),
+    left_out: (d.left || []).filter(x => x.why).map(x => ({what: x.what, why: x.why}))});
 }
 /* Written next to the file and then put in its place, and never through a link that leads out of the project. */
 function writeDiagram(root, key, d) {
@@ -348,4 +391,4 @@ function writeDiagram(root, key, d) {
 }
 /* The grammars that the check needs for decisions and the like. To be waited for once after a map is made. */
 const ready = data => logic.load(data.nodes.map(n => n.language).filter(Boolean));
-module.exports = {ready, lineIn, lastName, readDiagrams, readFiles, shelf, insideSays, check, report, finder, wayTo, waysTo, places, proves, spotOf, nameIt, whyNot, writeDiagram, GUIDE, RULES, DIR, HOME, KINDS, OUT, ENTER};
+module.exports = {ready, leftOut, lineIn, lastName, readDiagrams, readFiles, shelf, insideSays, check, report, finder, wayTo, waysTo, places, proves, spotOf, nameIt, whyNot, writeDiagram, GUIDE, RULES, DIR, HOME, KINDS, OUT, ENTER};
