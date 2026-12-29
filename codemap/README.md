@@ -128,6 +128,8 @@ What is read for this, next to the code:
 - Spring settings (`application.yml`, `bootstrap.yml`, `.properties`, profiles, and the files that a config server hands out), Docker Compose, nginx routes, the proxy settings of Angular, OpenAPI files, and build files such as `pom.xml`, `build.gradle`, `package.json`, `go.mod` and `.csproj`.
 - In the code: Feign clients and other declared HTTP clients, `RestTemplate`, `WebClient`, `RestClient`, and the common request libraries of the other languages, with the address put together from constants, fields and settings. Kafka, RabbitMQ and Spring Cloud Stream, by the name of the topic or queue.
 - Channels in Rust: from `sender.send(id)` to the `recv` that waits for it, and from `notify_one` to `notified`. Overfly follows the channel from where it is made, through variables, inputs and fields. When more than one channel comes together in a place, the link is a best guess.
+- Tables of functions in Rust: from the place that takes a function out of a table and calls it, to each function in the table, with the name it is kept under. Rows inside a macro count too (`rows![PotStart => |pots, params| pots.start(params)]`). When two tables share a function type, the links are best guesses. A name that a window sends, such as `call('pot.start')`, leads straight to the function that answers to it.
+- A Unix socket: when a project opens only one, connecting to a socket is a best guess for that one. It proves no step.
 - Names over a bridge: `invoke('ask')` in the window of a Tauri program goes to its `#[tauri::command] fn ask`. A request that Rust code knows by a name, such as `AgentAsk = "agent.ask"`, goes from where that name is sent, as in `stream("agent.ask", ...)`, to the one `impl ... for AgentAsk` that answers it. The function that gets the name has to come to a socket or the like, or be called something like `call`, `send` or `request`.
 - Passwords, keys and tokens in those files are skipped. Of the rest, only names, ports, addresses, topics and kinds of database go into the page, not the files. `.env` files are never opened.
 
@@ -511,6 +513,7 @@ What to know about it:
 | `types.js` | Finds endpoints, databases and other systems, and the role of each part |
 | `setup.js` | Reads settings, Docker Compose, gateways and build files: which services there are, their names, ports, routes and databases |
 | `services.js` | Works out the address of each request and the topic of each message, and links them to the code that answers |
+| `tables.js` | Rust: links the place that calls a function out of a table to each function in it, with the name it is kept under |
 | `schema.js` | Reads tables from SQL, Prisma, Diesel, Rails, Laravel and Salesforce objects |
 | `members.js` | Lists the fields of a class or type in each language, with their types |
 | `datamodel.js` | Puts the tables together: their fields, what points to what, which code reads and writes them, and the database they are in |

@@ -652,6 +652,13 @@ class Linker {
     const args = n => n && n.type === 'call_expression' ? kids(field(n, 'arguments')) : [], site = x.fn.t === 'member' ? x.fn.node.parent.parent : x.fn.node.parent, a = args(site)[0], m = a && this.L.norm(a, this.L), e = m && this.resolve(m, ctx), v = e && e.k === 'def' && !e.g && e.v && e.v.value; if (!v || v.type !== 'call_expression' || !/(^|\.)createContext$/.test(field(v, 'function').text)) return null;
     const o = this.m.linker(e.v.path), t = kids(v).find(c => c.type === 'type_arguments'), c = {env: new Map()}, r = t ? o.typeOf(kids(t)[0], c) : args(v)[0] ? o.value(args(v)[0], c) : null; return r && r.k === 'inst' ? r : null;
   }
+  /* Rust: in `rows![Hub::for_kiln; PotStart => |kiln, params| kiln.start(params)]` the macro calls the function in front of the `;` and
+     hands what it gives to the closure as its first input. Whether that fits shows in the methods it is asked for. */
+  rowInput(n, ctx) {
+    let t = n.parent; while (t.parent && t.parent.type === 'token_tree') t = t.parent; const at = t.parent, src = at && at.type === 'macro_invocation' ? this.m.files[this.path] : null; if (!src) return null;
+    const head = src.slice(t.startIndex + 1, t.endIndex).match(/^\s*(?:\w+\s*::\s*)*\w+\s*;/); if (!head) return null; const end = t.startIndex + head[0].length + 1, bars = [...src.slice(end, n.startIndex).matchAll(/\|\s*(?:mut\s+)?(\w+)\s*(?:,[^|()]*)?\|/g)].pop(); if (!bars || bars[1] !== n.text) return null;
+    const last = kids(t).filter(c => c.endIndex < end).pop(), x = last && this.L.norm(last, this.L), e = x && this.resolve(x, ctx); if (!e || e.k !== 'def' || e.g || !/function|method/.test(this.m.ids.get(e.n).kind)) return null; const r = this.returned(e.n); return r && r.k === 'inst' ? r : null;
+  }
   /* Rust: the call that this name is called by. */
   site(n) { let p = n.parent; while (p && /^(scoped_identifier|field_expression|generic_function)$/.test(p.type) && !(p.type === 'field_expression' && (field(p, 'field') || {}).id !== n.id) && !(p.type === 'scoped_identifier' && (field(p, 'name') || {}).id !== n.id)) p = p.parent; return p && p.type === 'call_expression' ? p : null; }
   /* Rust: Arc::new(x), Some(x), x.lock(), x.clone()? and the like come to what x is; T::default() is a T. */
@@ -728,7 +735,7 @@ class Linker {
         case 'crate': return {k: 'crate'};
         case 'above': return this.above(x.at, 1);
         case 'as': return this.typeOf(x.type, ctx);
-        case 'other': return this.value(x.node, ctx);
+        case 'other': return this.L.id === 'rust' && x.node.type === 'identifier' && x.node.parent.type === 'token_tree' ? this.rowInput(x.node, ctx) : this.value(x.node, ctx);
         case 'new': return this.typeOf(x.type, ctx) || {k: 'ext'};
         case 'call': {
           if (this.L.family === 'js' && x.fn.node && /^(useContext|use)$/.test(x.fn.id)) { const c = this.context(x, ctx); if (c) return c; }
