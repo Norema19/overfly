@@ -13,7 +13,8 @@ const MENUS = [
     {icon: 'side', name: 'Details', says: 'All about the part you are at, in a sidebar', key: 'D', go: press('side'), on: () => !$('panel').hidden && !listing && !routing}, '-',
     {icon: 'route', name: 'Route', says: 'Pick two parts and see how one reaches the other', key: 'R', go: press('route'), on: () => !!route},
     {icon: 'runbtn', name: 'Play a scenario', says: 'Watch what happens in the code, step by step', there: () => phrase('runbtn'), go: press('runbtn')},
-    {icon: 'chg', name: 'Changes', says: 'What is new, different or gone in this version', key: 'C', there: () => phrase('chg'), go: press('chg'), on: () => reviewing()}, '-',
+    {icon: 'chg', name: 'Changes', says: 'What is new, different or gone in this version', key: 'C', there: () => phrase('chg'), go: press('chg'), on: () => reviewing()},
+    {icon: 'mind', name: 'AI explanations', says: 'Parts of the code in plain words, by an AI that you choose. Off until you do', there: () => phrase('mind'), go: press('mind'), on: () => !!M.ai}, '-',
     {icon: 'link', name: 'Copy a link', says: 'A link that brings you back to this exact place', key: 'K', go: press('link')}]],
   ['View', [
     {icon: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 8.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7', name: 'Light up', says: 'Keep one kind of part bright and dim the rest', there: () => kindsHere.length > 0, opts: () => [null, ...kindsHere].map(t => ({name: lightName(t), on: only === t, go: () => { if (only !== t) setOnly(t || only); }}))},
@@ -86,7 +87,7 @@ addEventListener('keydown', e => {
   if (e.key === '?') { e.preventDefault(); return helpShow($('key').hidden); }
   if (e.key.length > 1 || e.key === ' ') return; if (!$('tools').hidden) toolsShow(null); if (document.body.classList.contains('running')) return;
   const no = NOTHERE[e.key.toLowerCase()]; if (no) { if (!phrase(no[0])) toast(no[1]); }
-  else if (e.key.toLowerCase() === 'x' && !M.ai) toast('Explanations in plain words are off. Start with --ai to have them.');
+  else if (e.key.toLowerCase() === 'x' && !M.ai) { if (runLive()) { e.preventDefault(); mindOpen(); } else toast('This page is a file, so no AI can explain the code in it.'); }
   else if (e.key.toLowerCase() === 'e' && !M.live) toast('This page is a file: it shows the code, but cannot change it.');
   else if (/^[a-z]$/i.test(e.key) && !/[ktlrdxecsnp]/i.test(e.key)) toast('That key does nothing here. Press ? for all keys.');
 });

@@ -96,6 +96,7 @@ dialog{border:1px solid var(--line);border-top:2px solid var(--hue);padding:26px
 dialog::backdrop{background:#000a}
 dialog h2{margin:0 40px 8px 0;font:500 24px/1.15 var(--sans)}
 dialog p{margin:0 0 16px;color:var(--soft)}
+#aibox label{display:block;margin:0 0 14px;color:var(--dim);font-size:13px}#aibox input,#aibox select{display:block;width:100%;height:36px;margin-top:4px;padding:0 9px;font:14px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:0}#aibox select{padding:0 6px}#aibox input:focus,#aibox select:focus{outline:1px solid var(--hue);outline-offset:-1px}#aibox p{font-size:13.5px;line-height:1.5;margin-bottom:14px}#aibox .acts{margin:-6px 0 12px}#aibox .acts button{min-height:28px;font-size:13px}#aibox .end{display:flex;align-items:center;gap:18px}#aibox .end button{color:var(--hue);min-height:36px}#aibox .end .go{border:1px solid var(--hue);padding:0 16px}#aibox button:disabled{color:var(--dim);border-color:var(--line)}#aibox [role=status]{min-height:21px;margin:12px 0 0;overflow-wrap:anywhere}#aibox .bad{color:var(--red)}#aibox .good{color:var(--back)}
 dialog code{font:14px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);display:block;padding:10px 12px;overflow-wrap:anywhere}
 details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:13px/1.5 var(--sans);max-height:180px;overflow:auto}
 .deck{display:flex;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);flex:none}.deck button{height:34px;min-width:38px;display:flex;align-items:center;justify-content:center;gap:9px;color:var(--soft);border-right:1px solid var(--line)}.deck #play{color:var(--bg);background:var(--hue);padding:0 18px 0 14px;font-weight:500;min-width:104px}.deck button:hover{color:var(--ink);background:var(--lift)}.deck #play:hover{color:var(--bg);background:var(--hue);filter:brightness(1.12)}#pace{height:34px;border:0;border-right:1px solid var(--line);background:none;color:var(--soft);font:400 13px var(--mono);padding:0 6px 0 12px;cursor:pointer}#pace option{background:var(--card);color:var(--ink)}
@@ -168,6 +169,7 @@ details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:1
  <button class="main" id="chg" hidden aria-label="What changed" aria-pressed="false" title="Open the list of changes (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3.5 8h7M14 12h7M14 18h7M17.5 8.5v7"/></svg><span>Changes</span><i></i></button>
   <button class="main" id="route" aria-label="Route between two parts" aria-pressed="false" title="Pick two parts and see how one reaches the other (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><path d="M8 18.5h6a3.2 3.2 0 000-6.5h-4a3.2 3.2 0 010-6.5h6"/></svg><span>Route</span></button>
   <button class="main" id="tests" hidden aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4v6L4.5 19.5h15L14.5 10V4M8 4h8M7.5 14.5h9"/></svg><span>Hide tests</span></button>
+  <button class="main" id="mind" hidden aria-label="AI explanations" aria-haspopup="dialog" title="Choose which AI explains the code, or none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg><span>AI</span></button>
   <button class="main" id="list" aria-label="List of files, types and functions" aria-pressed="false" title="Open the list of files, types and functions (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h4M18 5v14M14.5 15.5L18 19l3.5-3.5"/></svg><span>List</span></button>
   <button class="main" id="side" aria-label="Details in the sidebar" aria-pressed="false" title="Open the sidebar (D)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17v14h-17z"/><path class="in" d="M14 5h6.5v14H14z"/></svg><span>Details</span></button>
   <div id="ons"></div>
@@ -205,10 +207,11 @@ details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:1
   <p>Run this on your computer. It reads the folder and opens the map in your browser. Your code stays on your machine.</p>
   <code>overfly path/to/your/code</code>
   <p style="margin-top:14px">Name several folders to see several services or repositories on one map.</p>
-  <p style="margin-top:14px">While it runs, you can also run your code for real from the page and replay what it did, and change a function in its card. Add <code style="display:inline;padding:2px 6px">--page</code> to get the map as one file instead. Add <code style="display:inline;padding:2px 6px">--ai</code> to have parts explained in plain words by Claude: what you ask about is then sent to it.</p>
+  <p style="margin-top:14px">While it runs, you can also run your code for real from the page and replay what it did, and change a function in its card. Add <code style="display:inline;padding:2px 6px">--page</code> to get the map as one file instead. Under "Explore" you can choose an AI that explains parts in plain words: what you ask about is then sent to it.</p>
   <p style="margin-top:14px">It reads Python, JavaScript, TypeScript, Java, Kotlin, C#, Go, Rust, Ruby, PHP, Swift, C, C++ and Salesforce projects (Apex, triggers, flows and components). It needs Node.js 18 or later.</p>
   <details id="credit" style="margin-top:14px" hidden><summary>About the sample</summary><pre></pre></details>
 </dialog>
+<dialog id="aibox" aria-labelledby="aih"></dialog>
 <script type="application/json" id="data">__MAP_DATA__</script>
 <script>
 {
@@ -356,7 +359,7 @@ function load(data) {
     for (const s of e.sites || []) { if (!per.has(s.line)) per.set(s.line, []); per.get(s.line).push({a: s.startCol, b: s.endCol, to: b, kind: e.kind, sure: edge.sure && !s.guessed}); }
   }
   hiddenLinks(data.edges); ASPECT = innerWidth < 700 ? 1 : 1.5; CHIP = innerWidth < 700 ? 112 : 152;
-  $('keyx').hidden = !data.ai; measure(); readSystems(data); readAccess(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes);
+  $('mind').hidden = !runLive(); $('keyx').hidden = !data.ai && !runLive(); measure(); readSystems(data); readAccess(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes);
   root.w = WORLD; root.h = WORLD * clamp((H - m.t - m.b) / (W - m.l - (beside ? sideW + 12 : m.r)), .45, 1.5); place(root, 0, 0); keepBase(); spread(); describe(root); for (const t of root.sys) if (t.ents) furnish(t);
   document.title = root.name + ' code map';
   $('panel').hidden = true; document.body.classList.remove('open'); teaching = false; $('hint').style.opacity = 1;

@@ -27,6 +27,7 @@ The map can change files and run commands, so it matters who can ask it to.
 - **Opening a project runs nothing of it.** The files are read as text. git and Cargo are asked which files there are, without the watchers, filters, hooks and compiler settings that a project can bring along. Running a scenario or a test does run the project's code, with everything you may do yourself, so do that only with code you trust.
 - **Other websites cannot reach it.** The page answers on this computer only, not on the network. Every request that does something needs a key that is made anew at each start and is only in the page, and a request from another website is refused. The page cannot be shown inside another page.
 - **Text in the code stays text.** The browser is told to run the script of the map and nothing else, so a name or a comment made to look like a script does nothing.
+- **An AI only gets code when you ask it to explain some.** None is chosen at first. Keys are kept on this computer and go only to the address they are for. See [explained in plain words](#explained-in-plain-words).
 - **What it does not stop:** programs that already run on this computer can open the address too, also those of other people who are signed in to it. On a computer you share, use `--page`.
 
 ## Languages
@@ -39,7 +40,7 @@ Salesforce projects as well: Apex classes and triggers, flows, validation and wo
 
 **On the screen at the start:** the map, a field to find a name, the zoom buttons, and three menus. Point at a line in a menu to read what it does; its key stands beside it.
 
-- "Explore" has the tools: where to start, the list, details, a route, scenarios, changes when there are any, and a link to this place.
+- "Explore" has the tools: where to start, the list, details, a route, scenarios, changes when there are any, AI explanations, and a link to this place.
 - "View" says what shows on the map: one kind of part lit up, tests or not, the space between the parts, what pointing does, colors and sound. "All buttons in the bars" puts the tools back in the bars at the top and the bottom, and is remembered.
 - "Help" has "Marks and keys", also the ? key, which explains every color, line and sign that this map can show and lists every key. It also turns the tips on and off.
 
@@ -365,23 +366,37 @@ What to know:
 
 ## Explained in plain words
 
-    overfly path/to/your/code --ai
+An AI can explain a part of the code in plain words. This is optional and off until you choose an AI: the map works the same without it.
 
-With `--ai`, the page can explain a part of the code in plain words. Open a folder, file, type or function and choose "Explain" in its heading or in the sidebar, or press X. The sidebar then says what it does, step by step, who relies on it, and what a newcomer would not expect. Names in the text lead to that part on the map.
+**Choose the AI** under "Explore", "AI explanations", or press X. You can take:
+
+- **A service with your own key:** Anthropic, OpenAI, Google Gemini, Mistral or OpenRouter.
+- **A model on your own computer,** through [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai). Then no key is needed.
+- **Any other service, by its address,** also one of your company. It has to be reached the way OpenAI, Anthropic or Ollama is, which nearly all are.
+- **[Claude Code](https://code.claude.com),** when it is installed and signed in on your computer. No key is needed.
+
+"Show its models" lists what the service has. "Try it first" asks about a small example, not your code, to see that the key and the model work. The choice is kept for all your projects. "Nobody (off)" switches it off again, and `--no-ai` leaves it off for one time.
+
+**Then ask.** Open a folder, file, type or function and choose "Explain" in its heading or in the sidebar, or press X. The sidebar then says what it does, step by step, who relies on it, and what a newcomer would not expect. Names in the text lead to that part on the map.
 
 Explaining a place also describes what is in it, in one line marked "AI" on each card: every folder, file and type, nearest and largest first, up to 80 at a time. In a large project, explain a folder to describe the rest of it.
 
 Functions and methods get a line only when they matter: the main function, one that much of the code uses, one that a class many files depend on works with, or one that sets off a lot. At most 12 at a time get one, and the sidebar says why. You can still press "Explain" on any other.
 
-The text is written by Claude, through [Claude Code](https://code.claude.com), which has to be installed and signed in on your computer. It does not go together with `--page`.
+What to know about it:
 
-- **Off without `--ai`.** The map works the same without it.
-- **Nothing is sent until you choose "Explain".** Then the code of that part goes to Anthropic, together with its place, the lines that call it and the names and notes of what it uses. For a folder or the project, that is all the code in it, up to 60,000 characters. When it is longer, only names, signatures and notes are sent, and the sidebar says that the text was written from those. Do not use it on code that you may not share with an AI service.
-- **It counts toward your Claude usage.** It uses the model that your Claude Code uses, or the one you name with `--ai-model`, such as `--ai-model sonnet`.
-- **The same code is not sent twice.** Explanations are kept on your computer, in the same folder as the saved maps, in a file that ends in `.ai.json`. They come back the next time you use `--ai`. When the code of a part has changed, its explanation stays and says that it is out of date.
-- **It can be wrong.** Claude only reads: it gets no tools, runs nothing and changes nothing. Comments in the code are treated as text, but code from someone else can still try to mislead it.
+- **Nothing is sent until you choose "Explain".** Then the code of that part goes to the AI you chose, together with its place, the lines that call it and the names and notes of what it uses. For a folder or the project, that is all the code in it, up to 60,000 characters, or 24,000 for a model on your computer. When it is longer, only names, signatures and notes are sent, and the sidebar says that the text was written from those. Do not use a service on code that you may not share with it. What a service does with what it gets, and what it costs, is between you and that service.
+- **A model of Ollama whose name ends in "cloud" does not run on your computer.** Ollama passes the question on to its own servers, and the page says so.
+- **Your key stays on your computer.** It is kept in `~/.config/overfly/ai.json` (on Windows in `%APPDATA%\overfly`), as plain text that only your account can read. It is sent only to the address you gave it for, and the page never gets it back. "Remove the kept key" deletes it. A project cannot change the choice or the address. An address that is not on your own computer or network has to begin with `https://`.
+- **The same code is not sent twice.** Explanations are kept on your computer, in the same folder as the saved maps, in a file that ends in `.ai.json`. They come back the next time, also when you have chosen another AI since. When the code of a part has changed, its explanation stays and says that it is out of date.
+- **It can be wrong,** and small models are wrong more often. The AI only reads: it gets no tools, runs nothing and changes nothing. Comments in the code are treated as text, but code from someone else can still try to mislead it.
 
-`--claude <path>` names the Claude Code command when it is not simply `claude`.
+**From the command line,** for one time and without keeping anything:
+
+    OVERFLY_AI_KEY=... overfly --ai-url https://api.mistral.ai/v1 --ai-model <name of a model>
+    overfly --ai-url http://localhost:11434 --ai-model <name of a model>
+
+`--ai` alone switches on the AI you chose last, or Claude Code when you never chose one. `--claude <path>` uses Claude Code and names its command. None of this goes together with `--page`.
 
 ## Links
 
@@ -404,7 +419,8 @@ The text is written by Claude, through [Claude Code](https://code.claude.com), w
 | `again.js` | Works out which files must have their links followed again after an edit |
 | `changes.js` | For `--changes`: asks git what is different, and marks each part as new, changed or gone |
 | `edit.js` | For edits from the page: writes the lines that changed, checks that nobody else changed the file, and undoes |
-| `explain.js` | With `--ai`: writes the question about one part, asks Claude Code, and keeps the answer |
+| `explain.js` | Writes the question about one part for an AI, asks Claude Code when that is the one, and keeps the answer |
+| `ai.js` | Which AI explains: keeps the choice and the keys, and asks services and models on the computer |
 | `twice.js` | Runs one scenario with the code from before and after an edit, in copies of the project |
 | `languages.js` | What the engine must know about each language |
 | `standard.js` | Names that belong to a language itself, which are never guessed to be the project's own |
