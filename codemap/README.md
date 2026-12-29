@@ -154,13 +154,22 @@ A flow shows one process, such as "A page view is counted", as a few parts with 
 - The sidebar has the steps, and under each the line of code that proves it. A step that the code does not prove is not drawn; the sidebar says which ones, and why.
 - "On the whole map", in the sidebar of a part, shows that code among everything else. Escape, or the cross at the top, goes back to where you were.
 
+### From an overview into the flows inside it
+
+A part can hold a flow of its own; it looks like the first of a few sheets. So a whole system can start as an overview of a few parts. Zoom into one and you see the flow inside it, with its own steps, and so on until you are in the code.
+
+- The sidebar follows you: it has the steps of the flow you are in, "Play" plays those, and the line above its title leads back out.
+- A step of the overview rests on the steps inside. The sidebar names them, such as "inside Counting visits: steps 3, 6 and 8", and a click goes there.
+- In the file, such a part has `"flow": "<name of the other file, without .json>"`. The code of the part is then the code of that flow. Add `"code"` when the part is more than that, such as the folder of a service. Code that two such parts share counts for neither of them.
+- Each flow is a file of its own and also works alone. When something inside has to be repaired, the overview says so too.
+
 ### Let your AI build a flow
 
 Overfly has a server for AI tools (MCP). With it, an AI can look up what the map knows and build a flow out of that, and out of nothing else. Add it once, in the folder of the project. For Claude Code:
 
       claude mcp add overfly -- overfly --mcp
 
-In another tool, such as Cursor or VS Code, add a local (stdio) MCP server with the command `overfly` and the arguments `--mcp` and the full path of the project. Then describe the process, for example: "Use Overfly to draw what happens when an order is placed."
+In another tool, such as Cursor or VS Code, add a local (stdio) MCP server with the command `overfly` and the arguments `--mcp` and the full path of the project. Then describe the process, for example: "Use Overfly to draw what happens when an order is placed." For an overview, ask for that: "Draw our system in five parts, each with its own flow inside."
 
 The AI can search the code, read it, ask what a function calls and what calls it, and ask whether one piece of code leads to another. It can save a flow only when every part exists and every step is proven. What proves a step:
 

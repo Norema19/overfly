@@ -2,7 +2,8 @@
    them, and the camera goes nearer by as much, so tiles keep their size on the screen and only the gaps between them grow.
    A place that no longer fits the screen is moved by dragging. The order of the parts never changes with the spacing. ---- */
 const AIRMAX = 3; let air = 1; try { air = clamp(+localStorage.getItem('codemap-spacing') || 1, 1, AIRMAX); } catch {}
-const airOf = n => n.pairs.length || n.sys.length ? air : 1;
+/* A drawn flow has room between its parts already, so there the slider changes nothing. */
+const airOf = n => n.inflow ? 1 : n.pairs.length || n.sys.length ? air : 1;
 /* The layout without extra space, kept in the measure of each place, so a change of spacing needs no new layout. */
 function keepBase(from = root) {
   (function walk(n) {
