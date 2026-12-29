@@ -197,7 +197,7 @@ Overfly also points out what looks unfinished: a decision or a loop that leads n
 
 ### What something goes through: its states
 
-An order is open, then paid, then sent. Such states, with the changes between them, can be drawn over the code as well. Each state is a card with round corners, and each arrow is a change. A dot is where a new one begins, and a state with a double line is one that nothing leads away from. "Any state" stands for a change that the code makes without looking at what it was before.
+An order is open, then paid, then sent. Such states, with the changes between them, can be drawn over the code as well. Each state is a card with round corners, and each arrow is a change. A dot is where a new one begins, and a state with a double line is one that nothing leads away from. "Any state" stands for a change that the code makes without looking at what it was before. It is also used where the code only rules some states out and the field can be empty as well; the change then says which it was not.
 
 Zoom into a state and you see the functions that lead into it and those that lead on from it. In their code, the line that makes the change is marked, and so is the line that looks at what the state was. A part of a flow can hold states too, so you can go from an overview into the life of an order and from there into the code.
 
