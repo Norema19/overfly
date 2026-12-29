@@ -7,11 +7,18 @@ let shot = null;                                       /* while a picture is mad
 const PAPER = {bg: '#ffffff', field: '#ffffff', tile: '#ffffff', card: '#ffffff', line: '#d8d0c6', ink: '#1d1712', soft: '#5a5047', dim: '#71675d', faint: '#cfc7bd', hue: '#a05c00', red: '#c02638', k: '#7a4a12', s: '#4f5a24', c: '#6b6157', n: '#94452a', d: '#000000', p: '#3a332c', l: '#7a4600', back: '#3d6b4a', turn: '#ad3568', sIn: '#0f66b3', sKeep: '#6a3fc4', sQueue: '#5c6b00', sOut: '#00766a'};
 /* The answers of a decision are words, such as "yes" or "paid". A case can also be a piece of code, and then it only gets a number. */
 const plainWord = s => /^["'`]?[\p{L}\p{N}][\p{L}\p{N} ,?!%+-]*["'`]?$/u.test(s);
+/* The frames of a sequence without what stands in the code: which ones belong together is kept as numbers, and of a condition only that there is one,
+   or the words that the writer gave it. */
+function framesOnly(steps) {
+  const nos = new Map(), no = v => { if (v === undefined || v === null || v === '') return ''; if (!nos.has(v)) nos.set(v, '#' + nos.size); return nos.get(v); }, kinds = /^(if|case|fails|loop|together|later|maybe)$/;
+  return steps.map(s => ({under: Number.isInteger(s.under) ? s.under : undefined, async: !!s.async, open: Array.isArray(s.open) ? s.open.filter(Number.isInteger) : null, round: Array.isArray(s.round) ? s.round.filter(Number.isInteger) : null, gated: !!(s.past || []).length, frames: (s.frames || []).map(f => ({kind: kinds.test(f.kind) ? f.kind : 'maybe', key: no(f.key), arm: no(f.arm), when: /^(yes|no)$/.test(f.when) ? f.when : no(f.when), text: no(f.text), before: (f.before || []).map(no), words: f.words || '', stops: !!f.stops}))}));
+}
 /* The flow with only the words of its writer. Each field is named here, so what is added to a flow later stays out until someone puts it in. */
 function wordsOnly(d) {
   const cases = new Map(), when = s => { if (!s.when || plainWord(s.when)) return (s.when || '').replace(/["'`]/g, ''); const n = (cases.get(s.from) || 0) + 1; cases.set(s.from, n); return 'case ' + n; }, all = new Map((d.type === 'sketch' ? M.sketches || [] : flowsHere()).map(o => [o.key, o]));
   const parts = d.parts.map(p => { const sub = p.flow && all.get(p.flow); return {id: p.id, name: p.name, say: p.say || '', area: p.area || '', kind: p.kind || '', last: !!p.last, idea: !!p.idea, ids: [], tables: [], gone: p.gone.length ? [''] : [], ...(p.logic ? {logic: {how: p.logic.how === 'fails' ? 'fails' : ''}} : {}), ...(sub && sub.parts.length ? {sub: {type: sub.type, parts: sub.parts.map(q => ({kind: q.kind})), steps: sub.steps.map(() => 0)}} : {})}; });
-  return {type: d.type, title: d.title, about: d.about || '', areas: [...d.areas || []], parts, steps: d.steps.map(s => ({from: s.from, to: s.to, say: s.say || '', when: when(s), later: !!s.later, refused: !!s.refused, how: /^(answer|round)$/.test(s.how) ? s.how : ''}))};
+  const seq = isSeq(d) ? framesOnly(d.steps) : null; if (seq) d.parts.forEach((p, i) => { parts[i].busy = !!p.ids.length && !p.ids.every(id => /^table /.test(id)); });
+  return {type: d.type, title: d.title, about: d.about || '', areas: [...d.areas || []], parts, ...(seq ? {bare: true} : {}), steps: d.steps.map((s, i) => ({...(seq ? seq[i] : {}), from: s.from, to: s.to, say: s.say || '', when: when(s), later: !!s.later, refused: !!s.refused, how: /^(answer|round|enter)$/.test(s.how) ? s.how : ''}))};
 }
 
 /* ---- Writing down what is painted, by everything that paints on the map ---- */
@@ -39,6 +46,19 @@ function flowFrame(d, w, h) {
   L.kids = d.parts.map((p, seq) => ({id: p.id, seq, part: p, parent: L, kids: [], sys: [], kind: 'file', nativeKind: p.logic ? 'logic' : '', inflow: p.sub, name: p.name})); L.all = L.kids; for (const n of L.kids) L.lvl.parts.set(n.part.id, n);
   [L.cols, L.rows] = flowPlace(L, w, h); for (const n of L.kids) { n.x = n.rx; n.y = n.ry; } return evenOut(L);
 }
+/* A sequence on a page: columns and rows of one size, so that it is as long as it has messages. */
+function seqFrame(d) {
+  const page = {cw: 218, hh: 96, rh: 46}, w = page.cw * d.parts.length, h = page.hh * 1.12 + page.rh * seqRows(d).high, L = {id: '', x: 0, y: 0, w, h, head: 0, kind: 'project', inflow: d, sys: [], pairs: [], zones: [], lvl: {parts: new Map(), at: [], short: []}};
+  L.all = L.kids = d.parts.map((p, seq) => ({id: p.id, seq, part: p, parent: L, kids: [], sys: [], kind: 'file', nativeKind: '', inflow: p.sub, name: p.name})); for (const n of L.kids) L.lvl.parts.set(n.part.id, n);
+  seqPlace(L, w, h, page); for (const n of L.kids) { n.x = n.rx; n.y = n.ry; } return L;
+}
+/* What the drawing of a sequence cannot show and nobody should miss: an order that the code leaves open, and an end before a message. */
+function seqTold(d) {
+  const no = l => stepsNo(l).replace('step', 'message'), gated = d.steps.flatMap((s, i) => s.gated ? [i] : []), out = [];
+  const rows = gated.filter(i => !gated.includes(i - 1)).map(a => { let b = a; while (gated.includes(b + 1)) b++; return a === b ? a + 1 : b === a + 1 ? `${a + 1}, ${b + 1}` : `${a + 1} to ${b + 1}`; });
+  d.steps.forEach((s, i) => { if (s.open) out.push([String(i + 1), 'The code does not say whether this comes before or after ' + (s.open.length ? no(s.open) : 'the others') + '.', P.turn]); else if (s.round) out.push([String(i + 1), 'In one round of the loop this comes after ' + no(s.round) + '. A round can leave that out, so this can also run first.', P.turn]); });
+  if (gated.length) out.push(['', 'Message' + (gated.length > 1 ? 's ' : ' ') + rows.join(', ').replace(/, ([^,]+)$/, ' and $1') + ' only ' + (gated.length > 1 ? 'come' : 'comes') + ' when nothing has ended it before.', P.soft]); return out;
+}
 /* On a screen the parts spread over the window. On a page they stand as far apart as the words between them need, and no further. */
 function evenOut(L) {
   const unit = Math.max(...L.kids.map(n => n.w / partSize(n.part)[0])), tall = L.zones.length ? L.w * .034 : 0;
@@ -57,7 +77,7 @@ function inked(d, {light, titled}) {
   try {
     g = pen; if (light) P = PAPER; ASPECT = 1.36; hot = sel = lens = mouse = fly = overRow = null; dives = []; cx = cy = 0; let best = null;
     /* The shape in which the parts are largest for the width of a page. */
-    for (const form of [2.6, 2.1, 1.7, 1.4, 1.15, .95, .88, .75]) { const L = flowFrame(clean, 1000, 1000 / form), unit = Math.max(...L.kids.map(n => n.w / partSize(n.part)[0])), xs = L.kids.flatMap(n => [n.x, n.x + n.w]), ys = L.kids.flatMap(n => [n.y, n.y + n.h]), w = L.zones.length ? L.w : Math.max(...xs) - Math.min(...xs) + unit * .3, h = Math.max(...ys) - Math.min(...ys), v = unit / Math.max(w, h * .95); if (!best || v > best.v * 1.04) best = {L, unit, v}; }
+    if (isSeq(clean)) best = {L: seqFrame(clean), unit: PICW}; else for (const form of [2.6, 2.1, 1.7, 1.4, 1.15, .95, .88, .75]) { const L = flowFrame(clean, 1000, 1000 / form), unit = Math.max(...L.kids.map(n => n.w / partSize(n.part)[0])), xs = L.kids.flatMap(n => [n.x, n.x + n.w]), ys = L.kids.flatMap(n => [n.y, n.y + n.h]), w = L.zones.length ? L.w : Math.max(...xs) - Math.min(...xs) + unit * .3, h = Math.max(...ys) - Math.min(...ys), v = unit / Math.max(w, h * .95); if (!best || v > best.v * 1.04) best = {L, unit, v}; }
     const {L, unit} = best; k = PICW / unit; W = L.w * k; H = L.h * k; cx = L.w / 2; cy = L.h / 2; shot = {l: -40, r: -40, t: -40, b: -40}; root = L; mask = {d: clean, lv: L, root: L, step: -1, on: false, clock: 0, laps: 9, born: 0, seen: [], near: null, lit: new Set(), core: new Set(), nos: new Map(), marks: new Map()};
     const short1 = new Map(), told = [];
     /* As on the map: areas, wires, parts, words. A part that has more to say than fits is remembered. */
@@ -65,8 +85,8 @@ function inked(d, {light, titled}) {
     drawFlow(L, 1); for (const f of names) f();
     for (const n of L.kids) { const q = rest(n), from = pen.list.length; g.globalAlpha = 1; if (ownShape(n.part)) partGround(n, q, false); else { g.fillStyle = P.tile; g.fillRect(q.x, q.y, q.w, q.h); g.strokeStyle = light ? P.dim : P.line; g.lineWidth = 1; g.strokeRect(q.x, q.y, q.w, q.h); g.fillStyle = P.hue; } g.globalAlpha = 1; partTile(n, q, 1); if (pen.list.slice(from).some(o => /…$/.test(o.text || ''))) short1.set(n, true); }
     flowTop(L); const said = L.lvl.said || {list: [], tags: []}, shown1 = new Map(said.list.map(e => [e.l.i, e]));
-    clean.steps.forEach((s, i) => { const e = shown1.get(i), says = [s.when && s.say ? upper(s.when) + ': ' : '', stepSays(s)].join(''); if (says && (!e || e.cut)) told.push([String(i + 1), says, stepHue(s)]); }); for (const n of short1.keys()) told.push(['', n.part.name + (n.part.say ? ': ' + n.part.say : ''), P.soft]);
-    const ends = L.lvl.lines.flatMap(l => Array.from({length: 21}, (_, j) => { const [x, y] = along(l.way, j / 20); return {x: x - 3, y: y - 3, w: 6, h: 6}; })), E = inkEdges(L, [...L.kids.map(rest).map(q => ({x: q.x, y: q.y - 9, w: q.w + 9, h: q.h + 9})), ...ends, ...said.list.map(e => e.q), ...said.tags.map(e => e.q)]);
+    clean.steps.forEach((s, i) => { const e = shown1.get(i), says = [s.when && s.say ? upper(s.when) + ': ' : '', stepSays(s)].join(''); if (says && (!e || e.cut)) told.push([String(i + 1), says, stepHue(s)]); }); if (isSeq(clean)) { told.push(...seqTold(clean)); for (const [word, says] of L.lvl.short) told.push(['', upper(word) + ': ' + says, P.turn]); } for (const n of short1.keys()) told.push(['', n.part.name + (n.part.say ? ': ' + n.part.say : ''), P.soft]);
+    const ends = L.lvl.lines.flatMap(l => Array.from({length: 21}, (_, j) => { const [x, y] = along(l.way, j / 20); return {x: x - 3, y: y - 3, w: 6, h: 6}; })), E = inkEdges(L, [...L.kids.map(rest).map(q => ({x: q.x, y: q.y - 9, w: q.w + 9, h: q.h + 9})), ...(isSeq(clean) ? seqRows(clean).boxes.filter(b => b.at).map(({at: [a, b, c, e]}) => ({x: a, y: b, w: c - a, h: e - b})) : []), ...ends, ...said.list.map(e => e.q), ...said.tags.map(e => e.q)]);
     /* Around it: the title above, and below it the words that had no room at their place. */
     const wide1 = Math.max(E.x1 - E.x0, 460), x0 = (E.x0 + E.x1 - wide1) / 2, line = (rows, x, y, px, face, high) => { for (const t of rows) { put(t, x, y + high / 2, px, face); y += high; } return y; }; let top = E.y0, low = E.y1; g.globalAlpha = 1;
     /* A drawing of an idea says so in the picture itself, whatever is chosen: once it is in a document, nothing else tells it from a proven one. */
@@ -105,7 +125,7 @@ function pictureOpen() {
   const b = (text, title1, go, main) => el('button', {type: 'button', textContent: text, title: title1, className: main ? 'go' : '', onclick: () => Promise.resolve().then(go).catch(() => { say.textContent = 'That did not work in this browser. Try another of the three.'; })});
   const tones = el('select', {ariaLabel: 'Background', onchange: () => { picSet.light = tones.value === 'light'; draw(); }}, ...[['light', 'Light'], ['dark', 'Dark']].map(([value, textContent]) => el('option', {value, textContent, selected: (value === 'light') === picSet.light}))), titled = el('input', {type: 'checkbox', checked: picSet.titled, onchange: () => { picSet.titled = titled.checked; draw(); }});
   box.replaceChildren(el('button', {className: 'x', ariaLabel: 'Close', title: 'Close (Escape)', textContent: '×', onclick: () => box.close()}), el('h2', {id: 'pich', textContent: 'Save as a picture'}),
-    el('p', {textContent: `No code is in it, and no names of files or functions. All words in it are those of whoever wrote the ${what}, so read them before you share it.` + (left ? ` ${upper(words(left, stepWord(d)))} without proof in the code ${left > 1 ? 'are' : 'is'} not drawn.` : '')}),
+    el('p', {textContent: `No code is in it, and no names of files or functions. All words in it are those of whoever wrote the ${what}, so read them before you share it.` + (isSeq(d) ? ' A condition that nobody gave words is only shown as a condition.' : '') + (left ? ` ${upper(words(left, stepWord(d)))} without proof in the code ${left > 1 ? 'are' : 'is'} not drawn.` : '')}),
     el('div', {className: 'view'}, view), el('div', {className: 'set'}, el('label', {}, 'Background', tones), el('label', {}, titled, 'With title')), say,
     el('div', {className: 'end'}, b('Save PNG', 'For documents, slides and pull requests', async () => save(await png(), name('.png')), true), b('Save SVG', 'Stays sharp at any size', () => save(new Blob([svgInk(pic)], {type: 'image/svg+xml'}), name('.svg'))), b('Copy', 'Copy the PNG, to paste it somewhere', async () => { await navigator.clipboard.write([new ClipboardItem({'image/png': png()})]); say.textContent = 'Copied.'; })));
   box.showModal(); draw(); box.querySelector('.go').focus(); if (document.fonts) document.fonts.ready.then(() => { if (box.open) draw(); });

@@ -427,7 +427,7 @@ function leftOut(F, d, within) {
   /* Whether it is the other side of a decision, one side of which the flow does show. */
   const other = ({f, l}) => {
     const all = F.logicOf(f), path = F.byId.get(f).path; if (!all) return ''; const own = steps.filter(s => s.at === f && s.line); let best = null;
-    for (const s of all) if (s.type === 'decision') { const L = {logic: {path}, place: s}, on = (a, line, id) => !lineIn(F, L, a, line, lastName(id || '')), seen = s.answers.filter(a => own.some(x => x.line && on(a, x.line, (x.via || [])[0] || x.goal))); if (!seen.length || seen.length === s.answers.length) continue; const a = s.answers.find(a => !seen.includes(a) && l.lines.some(x => on(a, x, l.to) && !seen.some(b => on(b, x, l.to)))); if (a) best = {s, a}; }
+    for (const s of all) if (s.type === 'decision') { const L = {logic: {path}, place: s}, on = (a, line, id) => !lineIn(F, L, a, line, lastName(id || '')), reaches = (a, line, id) => /^$|whatever the answer is/.test(lineIn(F, L, a, line, lastName(id || ''))), seen = s.answers.filter(a => own.some(x => x.line && on(a, x.line, (x.via || [])[0] || x.goal))); if (!seen.length || seen.length === s.answers.length) continue; const a = s.answers.find(a => !seen.includes(a) && l.lines.some(x => on(a, x, l.to) && !seen.some(b => reaches(b, x, l.to)))); if (a) best = {s, a}; }
     return best ? `when "${best.s.text.slice(0, 80)}" (line ${best.s.line}) is "${best.a.when}"` : '';
   };
   const all = sites.map(x => ({...x, got: comes(x)})).filter(x => x.got.length).sort((x, y) => Math.min(...x.got.map(g => g.deep)) - Math.min(...y.got.map(g => g.deep)));

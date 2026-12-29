@@ -160,13 +160,15 @@ A flow shows one process, such as "A page view is counted", as a few parts with 
 
 ### A flow as a picture
 
-To put a flow in a document, on a slide or in a pull request, choose "Save flow as a picture" under "Explore", or "Save as a picture" at the end of the sidebar. You get the flow, or the states, of the level you are in, and see it before you save it.
+To put a flow in a document, on a slide or in a pull request, choose "Save as a picture" under "Explore" or at the end of the sidebar. You get the flow, the states, the sequence or the sketch of the level you are in, and see it before you save it.
 
 - **PNG** can be used everywhere. **SVG** stays sharp at any size. "Copy" puts the PNG on the clipboard, to paste it into a comment, for example.
 - The background is light or dark, and the title can be left out.
 - Words that have no room at their place in the picture are listed below it.
 
 There is no code in the file, also not hidden inside it: no lines, no conditions, no addresses, no names of files, functions or tables that Overfly found. The picture has only what the writer of the flow wrote for people: the title, the names of parts, what they do, and the words of the steps. The answer of a decision that is a piece of code, such as `job.recv()`, becomes "case 1". Those words can still tell something that is not for everyone, so read them before you share the picture.
+
+In a sequence the order, the frames and the waits come along, but not the conditions: a frame has the words that its writer gave it, or only says that a condition holds. Where the code leaves the order open, or can end before a message, a line below the picture says so. A sketch always has "SKETCH, NOT PROVEN" in its picture.
 
 ### From an overview into the flows inside it
 

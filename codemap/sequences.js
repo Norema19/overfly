@@ -146,7 +146,7 @@ function plain(d, kept, partOf) {
 /* The place in the order, for a terminal or an AI. */
 /* The nearest place where the code can end before this one, and the nearest in each function that was given what this is in. */
 const pastOf = (l = []) => [...l.filter(p => !p.by).slice(-1), ...l.filter(p => p.by)];
-const placeSays = s => [...(s.frames || []).map(f => frameSays(f) + (f.words ? ` ("${f.words}")` : '')), ...pastOf(s.past).map(p => p.by ? `only when ${p.by} does not end before it, at line ${p.line} (${p.when === 'ends' ? p.text : (p.when === 'no' ? '' : 'not ') + p.text})` : p.when === 'ends' ? `only when it does not end at line ${p.line} (${p.text})` : `only when line ${p.line} lets it go on (${p.when === 'no' ? 'not ' : ''}${p.text})`)].join(' > ');
+const placeSays = s => [...(s.frames || []).map(f => frameSays(f) + (f.words ? ` ("${f.words}")` : '')), ...pastOf(s.past).map(p => p.by ? `only when ${p.by} does not end before it. At line ${p.line} it ends${p.when === 'ends' ? ` with: ${p.text}` : ` if ${p.when === 'no' ? '' : 'not '}${p.text}`}` : p.when === 'ends' ? `only when it does not end at line ${p.line} (${p.text})` : `only when line ${p.line} lets it go on (${p.when === 'no' ? 'not ' : ''}${p.text})`)].join(' > ');
 
 /* For an AI: what a function sets off, call by call, in the order in which it runs. */
 function follow(F, id, {depth = 3, most = 120} = {}) {
