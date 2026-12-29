@@ -127,7 +127,7 @@ What is read for this, next to the code:
 
 - Spring settings (`application.yml`, `bootstrap.yml`, `.properties`, profiles, and the files that a config server hands out), Docker Compose, nginx routes, the proxy settings of Angular, OpenAPI files, and build files such as `pom.xml`, `build.gradle`, `package.json`, `go.mod` and `.csproj`.
 - In the code: Feign clients and other declared HTTP clients, `RestTemplate`, `WebClient`, `RestClient`, and the common request libraries of the other languages, with the address put together from constants, fields and settings. Kafka, RabbitMQ and Spring Cloud Stream, by the name of the topic or queue.
-- Names over a bridge: `invoke('ask')` in the window of a Tauri program goes to its `#[tauri::command] fn ask`. A request that Rust code knows by a name, such as `AgentAsk = "agent.ask"`, goes from where that name is sent, as in `call("agent.ask", ...)`, to the one `impl ... for AgentAsk` that answers it.
+- Names over a bridge: `invoke('ask')` in the window of a Tauri program goes to its `#[tauri::command] fn ask`. A request that Rust code knows by a name, such as `AgentAsk = "agent.ask"`, goes from where that name is sent, as in `stream("agent.ask", ...)`, to the one `impl ... for AgentAsk` that answers it. The function that gets the name has to come to a socket or the like, or be called something like `call`, `send` or `request`.
 - Passwords, keys and tokens in those files are skipped. Of the rest, only names, ports, addresses, topics and kinds of database go into the page, not the files. `.env` files are never opened.
 
 What it does not know: addresses and topics that only exist while the program runs, such as those in environment variables or a remote config server, services whose code you did not give it, and links through a shared table. A link is dashed as a best guess when only the path is known, not the service. `--changes` works on one folder at a time.
@@ -176,11 +176,14 @@ The AI can search the code, read it, ask what a function calls and what calls it
 
 - a call that Overfly followed, at once or over functions in between; a best guess is not enough, and neither is only naming something
 - making an object counts only when its constructor goes on to do something; filling in a record, such as `NewOrder { ... }`, proves nothing, because only what is done with it later is a step
+- what an interface promises leads on to the code that carries it out, when there is only one in the project; with several, the flow has to name the one it means
 - a place where the code uses a table, a queue, a cache, a file or another service
 - a web address, a command or a schedule that the code answers to
 - for a step back, the step that asked
 
-When several places could prove a step, the AI has to say which function and line it means. Overfly checks that this line leads there. Whether the words of the step fit the line is up to the AI, and you can read the line in the sidebar.
+When several places could prove a step, the AI has to say which function and line it means. Overfly checks that this line leads there. Whether the words of the step fit the line is up to the AI, and you can read the line in the sidebar. A step that is only an answer has `"answer": true`. When two parts of a project each have a table `plans`, a flow says which: `table plans in core/schema.sql`.
+
+A saved step stays with the function and the call that proved it. When that call is gone, the step is refused, also when another line leads to the same part.
 
 A refused step comes with the reason, such as "it is only a best guess" or "the other way round there is one", so the AI can look again. Links that only exist while the program runs, such as an address that is put together from settings, cannot be proven this way, so flows can have gaps. The proof is about the links: the names and descriptions are the words of the AI, so read them next to the code.
 
