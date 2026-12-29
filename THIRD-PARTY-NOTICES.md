@@ -24,9 +24,9 @@ The page asks Google Fonts for Space Grotesk and JetBrains Mono. They are not in
 
 ## Where the idea comes from
 
-Sun, Chuanqi (MIT Media Lab). *Continuous UI for Generative Media*. 2026. <https://github.com/chuanqisun/continuous-ui>, demo: <https://chuanqisun.github.io/continuous-ui/>. MIT license, (c) 2026 Sun Chuanqi.
+Sun, Chuanqi (MIT Media Lab). *Continuous UI for Generative Media*. 2026. <https://chuanqisun.github.io/continuous-ui/>, code: <https://github.com/chuanqisun/continuous-ui>. MIT license, (c) 2026 Sun Chuanqi.
 
-Overfly follows its idea of one continuous zoom, and much of its look and sound. It was made after a video of the demo, and none of its code is included.
+Overfly follows its idea of one continuous zoom, and much of its look and sound. None of its code is included.
 
 ## The MIT License
 

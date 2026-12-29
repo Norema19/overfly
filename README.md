@@ -65,7 +65,7 @@ Your code stays on your computer, and opening a project runs nothing of it. Over
 
 ## Inspired by
 
-The way Overfly zooms, and much of its look and sound, follow [Continuous UI for Generative Media](https://github.com/chuanqisun/continuous-ui) by Chuanqi Sun, MIT Media Lab, 2026. [Try the demo](https://chuanqisun.github.io/continuous-ui/). Overfly brings that idea to code.
+The way Overfly zooms, and much of its look and sound, follow [Continuous UI for Generative Media](https://chuanqisun.github.io/continuous-ui/) by Chuanqi Sun, MIT Media Lab, 2026. Overfly brings that idea to code.
 
 ## License
 
