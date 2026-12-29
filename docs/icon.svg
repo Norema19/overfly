@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="512" height="512" role="img" aria-label="Overfly">
+  <rect width="200" height="200" rx="44" fill="#17120e"/>
+  <g transform="translate(19 22) scale(0.78)"><path fill="#e9a23b" d="M14 152C56 156 82 142 98 116C110 96 126 84 146 84C160 84 170 91 174 102L195 111L173 120C165 154 136 176 98 176C64 176 34 170 14 152Z"/>
+  <path fill="none" stroke="#f1e9df" stroke-width="19" stroke-linecap="round" d="M101 88 46 24M80 109 32 53M57 128 24 90"/></g>
+</svg>
