@@ -1,7 +1,7 @@
 'use strict';
 /* node test.js: for each language, a small project whose links are known.
    One part at a time, for instance side by side: node test.js code, salesforce, model, run, compare, changes, edit, both, hover, keys, calm, theme, ai, tests, services,
-   route, access, safe,
+   route, access, safe, hand,
  flows or forms. */
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
 const {map} = require('./codemap.js');
@@ -213,6 +213,7 @@ const pageParts = () => ['run.js', 'compare.js', 'own.js', 'both.js'].map(f => f
   if (!process.argv[2] || /^(code|diagrams)$/.test(process.argv[2])) await require('./test-diagrams.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|sketches)$/.test(process.argv[2])) await require('./test-sketches.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|written)$/.test(process.argv[2])) await require('./test-written.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
+  if (!process.argv[2] || /^(code|hand)$/.test(process.argv[2])) await require('./test-hand.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|safe)$/.test(process.argv[2])) await require('./test-safe.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|ai)$/.test(process.argv[2])) await require('./test-ai.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|access)$/.test(process.argv[2])) failed += await require('./test-access.js')() + await require('./test-overloads.js')();

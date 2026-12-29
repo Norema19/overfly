@@ -3,7 +3,7 @@
    nobody takes one for the other: a folder of their own (.overfly/sketches), a mark in the file ("type": "sketch", "proven": false), a list of
    their own in the page, and other colors with the words "not proven" on the drawing itself. A sketch cannot name code, and a flow cannot hold
    a sketch. When a step was refused as a flow and comes back in a sketch, the sketch says so, in the file and on the drawing. */
-const fs = require('fs'), path = require('path'), D = require('./diagrams.js'), logic = require('./logic.js'), T = require('./timelines.js');
+const fs = require('fs'), path = require('path'), D = require('./diagrams.js'), logic = require('./logic.js'), T = require('./timelines.js'), H = require('./hand.js');
 const DIR = path.join('.overfly', 'sketches'), HOME = DIR.split(path.sep).join('/'), MOSTPARTS = 24, MOSTSTEPS = 60, MARK = 'Drawn from a description. No line of code proves any of it.';
 const RULES = `A sketch is a drawing of something that has no code yet: an idea, a plan, or a system that is told and not read. It looks different from a flow
 and always says "not proven". It is never a way out for a flow that was refused: then tell the user what the code does not show, and save the flow
@@ -50,7 +50,7 @@ function check(raw, more = null) {
 function shelf(files) {
   const done = new Map(), way = []; return function look(key) {
     const f = files.get(key); if (!f) return {no: `there is no sketch "${key}"${files.size ? '. There ' + (files.size > 1 ? 'are' : 'is') + ': ' + [...files.keys()].slice(0, 12).join(', ') : ''}`}; if (done.has(key)) return done.get(key); if (way.includes(key)) return {no: `the sketch "${key}" is inside itself: ${[...way.slice(way.indexOf(key)), key].join(' > ')}`};
-    way.push(key); const d = {key, file: f.file, ...(f.no ? {...check({type: 'sketch', title: key}), problems: [f.no]} : check(f.raw, look))}; way.pop(); done.set(key, d); return d;
+    way.push(key); const d = {key, file: f.file, ...(f.no ? {...check({type: 'sketch', title: key}), problems: [f.no]} : H.seen(f.raw, check(f.raw, look)))}; way.pop(); done.set(key, d); return d;
   };
 }
 const readFiles = root => D.readFiles(root, DIR);
@@ -59,7 +59,7 @@ function readSketches(root) { const files = readFiles(root); return [...files.ke
 const kept = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && !(Array.isArray(v) && !v.length)));
 const plain = d => d.form === 'timeline' ? kept({type: 'sketch', proven: false, note: MARK, title: d.title, about: d.about, lanes: d.areas, zone: d.zone, events: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, lane: p.area, kind: p.kind, at: p.at})), refused: d.steps.filter(s => s.refused).map(s => ({from: s.from, to: s.to, say: s.say, why: s.refused}))}) : kept({type: 'sketch', proven: false, note: MARK, title: d.title, about: d.about, areas: d.areas, parts: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, area: p.area, kind: p.kind, sketch: p.flow})), steps: d.steps.map(s => kept({from: s.from, to: s.to, when: s.when, say: s.say, later: s.later})),
   refused: d.steps.filter(s => s.refused).map(s => ({from: s.from, to: s.to, say: s.say, why: s.refused}))});
-const write = (root, key, d) => D.writeFile(root, DIR, key, plain(d));
+const write = (root, key, d) => D.writeFile(root, DIR, key, H.kept(d, plain(d)));
 
 /* What was refused as a flow while this server runs, so that it does not come back as a sketch without a word. */
 function memory() {

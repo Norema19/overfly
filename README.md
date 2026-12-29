@@ -55,6 +55,7 @@ With the keys alone: the arrows go from part to part, Enter goes in, Escape goes
 - **See who calls whom, in order:** a sequence from the first request to the answer, also built by your AI. The order, the conditions and the loops come from the code, and each message opens into its lines.
 - **Get a written answer, or a story that shows you round:** ask your AI. Under each sentence stands what Overfly itself found in the code, one click away, and what the code does not show says "not proven".
 - **See when it happened:** a timeline of how a feature came about, or of your releases. Every event is a commit or a tag, its date comes from git, and it opens into the lines that are left of it.
+- **Change a drawing by hand:** drag the boxes where you want them and click words to change them. What the code proves stays as it is, and your changes stay when an AI draws it again.
 - **Sketch an idea that has no code yet:** describe it to your AI, with or without a project. A sketch looks like a building plan and always says "not proven", so nobody takes it for a flow.
 - **Find cycles and hotspots:** which files need each other in a circle, and which ones are used a lot, long and changed often. Each opens at its place on the map, or as text with `overfly --report`.
 - **Review changes:** `overfly --changes` shows your uncommitted work on the map, and `overfly --changes main` compares with a branch.

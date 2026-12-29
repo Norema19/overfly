@@ -361,6 +361,14 @@ function serve(data, root, o, record, again) {
         catch (e) { send(500, 'application/json', JSON.stringify({error: String(e.message || e)})); }
       }); return;
     }
+    /* A drawing that was changed by hand: where its boxes stand, or its words. See hand.js. */
+    if (req.method === 'POST' && req.url === '/drawing') {
+      const parts = []; let size = 0; req.on('data', b => { parts.push(b); if ((size += b.length) > 3e5) req.destroy(); });
+      req.on('end', () => {
+        let q; try { q = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { return send(400, 'text/plain', 'Bad request.'); } if (!q || q.token !== token) return send(403, 'text/plain', 'No.');
+        const hand = require('./hand.js'); try { send(200, 'application/json', JSON.stringify({file: hand.save(root, q.sketch === true ? sketches.DIR : drawings.DIR, q, drawings)})); } catch (e) { send(e instanceof hand.Refused ? 409 : 500, 'application/json', JSON.stringify({error: String(e.message || e)})); }
+      }); return;
+    }
     if (req.method === 'POST' && (req.url === '/edit' || req.url === '/undo')) {
       const parts = []; let size = 0; req.on('data', b => { parts.push(b); if ((size += b.length) > 2e7) req.destroy(); });
       req.on('end', async () => {

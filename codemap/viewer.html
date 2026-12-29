@@ -168,6 +168,9 @@ details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:1
 .outer{display:block;font-size:12.5px;color:var(--soft);padding:2px 0 6px;max-width:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.outer:hover{color:var(--hue)}
 .left1{margin-left:14px;margin-bottom:10px}.left1 .note{flex-basis:100%;margin:2px 0 0;padding:0}
 .by{margin:0 12px 0 25px;padding:4px 0 5px 22px;border-left:2px solid var(--hue);display:flex;flex-wrap:wrap;gap:1px 10px;align-items:baseline;font-size:12.5px}.by em{font:400 12px var(--mono);color:var(--hue);overflow-wrap:anywhere}.by button{font:400 12px var(--mono);color:var(--soft);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding:2px 0}.by button:hover{color:var(--ink)}.by span{flex-basis:100%;color:var(--dim);overflow-wrap:anywhere}.mask .way .stop b{font-size:14.5px}.mask .by{margin-bottom:3px}.mask .warn1{color:var(--red);padding:0 14px 4px;font-size:13.5px;overflow-wrap:anywhere}.acts.inset{padding:0 18px}#panel.mask .deck #play{min-width:92px}.row:disabled{opacity:.6;cursor:default}.apart{padding:9px 14px 5px;color:var(--soft);font-size:13px}
+#handbar{position:fixed;z-index:4;top:calc(var(--head) + 6px);left:12px;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:5px 6px 5px 14px;background:var(--card);border:1px solid var(--line);border-left:2px solid var(--hue);font-size:13.5px}#handbar[hidden]{display:none}body.open #handbar{max-width:calc(100vw - var(--side) - 24px)}#handsay{color:var(--soft);overflow-wrap:anywhere}#handbar button{height:28px;color:var(--hue);white-space:nowrap}#handbar button:hover{text-decoration:underline}#handbar .go,#handform .go{border:1px solid var(--hue);padding:0 14px}
+#handform{position:fixed;z-index:5;width:min(330px,calc(100vw - 16px));max-height:calc(100dvh - var(--head) - var(--foot) - 16px);overflow:auto;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-top:2px solid var(--hue);font-size:13.5px;line-height:1.45}#handform h3{margin:0 0 8px;font:500 15px/1.3 var(--sans);overflow-wrap:anywhere}#handform label{display:block;margin-bottom:9px;color:var(--soft)}#handform input,#handform textarea{display:block;width:100%;margin-top:3px;padding:6px 8px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font:14px/1.4 var(--sans);resize:vertical}#handform input:focus,#handform textarea:focus{border-color:var(--hue);outline:none}#handform pre{margin:0 0 6px;padding:6px 8px;max-height:90px;overflow:auto;border-left:2px solid var(--hue);color:var(--soft);font:12px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}#handform p{margin:0 0 9px;color:var(--soft);overflow-wrap:anywhere}#handform .bad{color:var(--red)}#handform .end{display:flex;gap:6px 16px;align-items:center}#handform .end button{min-height:32px;color:var(--hue)}.by .byhand{color:var(--turn)}
+@media(max-width:820px){body.open #handbar{max-width:calc(100vw - 24px)}}@media(max-width:520px){#handbar{top:calc(var(--head) + 32px)}}@media(pointer:coarse){#handbar button,#handform .end button{height:40px}}
 #toast{position:fixed;z-index:6;left:50%;bottom:calc(var(--foot) + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:min(720px,calc(100vw - 24px));padding:8px 14px;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--add);font-size:14px}#toast.bad{border-top-color:var(--red)}.undo{flex:none;color:var(--hue);white-space:nowrap;padding:3px 0}.undo:hover{text-decoration:underline}.chg-say .undo{margin-left:auto}
 #tools{position:fixed;z-index:5;top:calc(var(--head) - 1px);width:254px;max-height:calc(100dvh - var(--head) - 8px);overflow:auto;padding:5px;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--hue);box-shadow:0 12px 32px color-mix(in srgb,var(--shade) 67%,transparent)}
 .tool{display:flex!important;align-items:center;gap:10px;width:100%;height:30px;min-height:0;padding:0 8px;color:var(--soft);font-size:13.5px;white-space:nowrap}.tool:hover,.tool:focus-visible{background:var(--lift);color:var(--ink)}.tool>svg{width:15px;height:15px;color:var(--hue);flex:none;fill:none}.tool b{font-weight:400;font-size:13.5px;margin-right:auto;overflow:hidden;text-overflow:ellipsis}.tool kbd{font:400 11.5px var(--mono);color:var(--dim)}.tool[aria-pressed=true]{box-shadow:inset 2px 0 var(--hue);color:var(--ink)}
@@ -236,7 +239,7 @@ details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:1
 <div id="key" role="dialog" aria-label="Marks and keys" tabindex="-1" hidden><button class="x" id="keyx2" aria-label="Close" title="Close (Escape)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div><h3 class="cap">What you see</h3><span class="cm"><i></i>Many files depend on this part</span><span><svg viewBox="0 0 24 12" style="stroke-width:2.4"><path d="M7 11V2M12 11V6M17 11V8"/></svg>Its size, parts and links beside those of others</span><span class="cm"><u></u>Goes against the reading order, from right to left</span><span><u class="dash"></u>A best guess: the code does not say for sure</span><span class="cm"><b></b>A value that is passed in</span><span class="cm"><b class="back"></b>A value that is given back</span><span class="ac" hidden><svg viewBox="0 0 24 12"><path d="M9 5a3 3 0 016 0M7.5 5.5h9V11h-9z" style="fill:var(--soft)"/></svg>Only its own class can use it</span><span class="ac" hidden><svg viewBox="0 0 24 12"><path d="M9 5a3 3 0 016 0M7.5 5.5h9V11h-9z"/></svg>Its class and the classes built on it can use it</span><span class="ac" hidden><svg viewBox="0 0 24 12"><circle cx="12" cy="6" r="4"/></svg>Only its file, package or module can use it</span><span class="ac" hidden><svg viewBox="0 0 24 12"><path d="M12 1l6 10H6z"/><circle cx="12" cy="7.6" r="1.2" style="fill:var(--soft)"/></svg>Helper: only its own class or file calls it</span><span class="pm" hidden><svg viewBox="0 0 24 12"><path stroke-dasharray="2.4 1.8" d="M12 1l6 10H6z"/></svg>Only named here, the code is written elsewhere</span><span class="pm" hidden><svg viewBox="0 0 24 12"><path d="M12 1l6 10H6z" style="fill:var(--soft)"/></svg>Has the code of such a method</span><span class="chg" hidden><u class="new"></u>Link that is new</span><span class="chg" hidden><u class="gone"></u>Link that is gone</span><span class="chg" hidden><em class="added">+</em>New</span><span class="chg" hidden><em class="changed">~</em>Changed</span><span class="chg" hidden><em class="removed">−</em>Removed, shown as it was</span><span class="chg" hidden><em class="seen">✓</em>Seen</span><span class="sv" hidden><u class="ask"></u>One service asks another</span><span class="sv" hidden><u class="msg"></u>A message to another service</span><span class="sf" hidden><u class="fault"></u>Salesforce flow, when a step fails</span><span class="sf" hidden><b class="stop"></b>Salesforce flow, ends here</span><h3 class="cap dm" hidden>Between tables</h3><span class="dm" hidden><i></i>Many tables point to it</span><span class="dm" hidden><svg viewBox="0 0 24 12"><path d="M0 6h13M13 6l10-5M13 6h10M13 6l10 5"/></svg>Many on this side</span><span class="dm" hidden><svg viewBox="0 0 24 12"><path d="M0 6h24M18 1v10"/></svg>Exactly one on this side</span><span class="dm" hidden><svg viewBox="0 0 24 12"><path d="M0 6h7M15 6h9M20 1v10"/><circle cx="11" cy="6" r="4"/></svg>One or none on this side</span><span class="dm" hidden><svg viewBox="0 0 24 12"><path d="M0 6h12M12 6l6-4 6 4-6 4z"/></svg>Holds the other</span><span class="dm" hidden><svg viewBox="0 0 24 12"><circle cx="6" cy="6" r="3"/><path d="M9 6h11v4M15 6v3"/></svg>Key of the table</span><span class="dm" hidden><em>?</em>The field may be empty</span></div>
   <div><h3 class="cap">Move</h3><span><kbd>Scroll</kbd>Zoom in and out at the mouse</span><span><kbd>Drag</kbd>Move the map</span><span><kbd>+ −</kbd>Zoom</span><span><kbd>0</kbd>The whole project</span><span><kbd>← ↑ ↓ →</kbd>From part to part</span><span><kbd>Shift ← →</kbd>Along the lines</span><span><kbd>Enter</kbd>Go in</span><span><kbd>Esc</kbd>Go out, or close what is open</span><span><kbd>Space</kbd>Open the card of a part</span><span><kbd id=keyb>Ctrl [ ]</kbd>Back, forward</span></div>
-  <div><h3 class="cap">Tools</h3><span><kbd>/</kbd>Find a name</span><span><kbd>L</kbd>List of all parts</span><span><kbd>R</kbd>Route between two parts</span><span><kbd>D</kbd>Details in the sidebar</span><span><kbd>K</kbd>Copy a link to this place</span><span class="st" hidden><kbd>← →</kbd>In a story: the stop before, the next one</span><span class="st" hidden><kbd>Space</kbd>In a story: play, pause</span><span class="ts" hidden><kbd>T</kbd>Hide or show the tests</span><span id="keyx" hidden><kbd>X</kbd>Explain in plain words</span><span class="ed" hidden><kbd>E</kbd>Change the code</span><span class="chg" hidden><kbd>C</kbd>List of changes</span><span class="chg" hidden><kbd>N P</kbd>Next, previous change</span><span class="chg" hidden><kbd>S</kbd>Seen, on to the next</span><span><kbd>?</kbd>This sheet</span></div>
+  <div><h3 class="cap">Tools</h3><span><kbd>/</kbd>Find a name</span><span><kbd>L</kbd>List of all parts</span><span><kbd>R</kbd>Route between two parts</span><span><kbd>D</kbd>Details in the sidebar</span><span><kbd>K</kbd>Copy a link to this place</span><span class="st" hidden><kbd>← →</kbd>In a story: the stop before, the next one</span><span class="st" hidden><kbd>Space</kbd>In a story: play, pause</span><span class="ts" hidden><kbd>T</kbd>Hide or show the tests</span><span id="keyx" hidden><kbd>X</kbd>Explain in plain words</span><span class="ed" hidden><kbd>E</kbd>Change the code</span><span class="hd" hidden><kbd>E</kbd>In a drawing: move boxes and change words</span><span class="chg" hidden><kbd>C</kbd>List of changes</span><span class="chg" hidden><kbd>N P</kbd>Next, previous change</span><span class="chg" hidden><kbd>S</kbd>Seen, on to the next</span><span><kbd>?</kbd>This sheet</span></div>
 </div>
 <div id="tip" hidden></div>
 <div id="hint">Point for the links, zoom for the card, zoom again to go in</div>
@@ -1507,7 +1510,7 @@ function render() {
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.textRendering = 'optimizeSpeed'; g.fontVariantLigatures = 'none';
   const closed = []; open(root, 1, closed);
   const steps = act && !hot && !dives.length, joined = steps ? drawSteps() : drawLinks(closed); if (act && route) routeOff(); if (routeLit()) drawRoute();
-  paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); dives.forEach(drawDive); if (steps) drawRider(); else drawKey(); sketchMark();
+  paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); handTop(); dives.forEach(drawDive); if (steps) drawRider(); else drawKey(); sketchMark();
   g.globalAlpha = 1; chrome(); runFrame();
 }
 
@@ -1776,7 +1779,7 @@ const atWhole = () => !act && !fly && trailKey === root && Math.abs(k / whole.k 
 function sideMoved(was) { if (!root) return; whole.k = fitAll(root).k; if (was) moveTo(fitAll(root)); dirty(); }
 function room() {                                 /* the part of the screen that nothing covers */
   if (shot) return shot; if (act && act.real) return runRoom();
-  const open = !$('panel').hidden, t = TOPH + 12;
+  const open = !$('panel').hidden, t = TOPH + 12 + (hand ? handBarBox.offsetHeight + 6 : 0);
   return wide() ? {l: 16, r: open ? sideW + 16 : 16, t, b: foot() + 16} : {l: 8, r: 8, t, b: open ? innerHeight * (act ? .54 : .4) + foot() + 10 : foot() + 10};
 }
 const mid = n => [n.x + n.w / 2, n.y + n.h / 2], fitAll = n => fit(n, 0, null, true);
@@ -1853,6 +1856,7 @@ function boxOf(b) { return {x: b.x, y: b.y, w: b.w, h: b.h}; }
 /* The pointer has left this card, further than a hand trembles. */
 const strayed = (d, x, y) => { const q = diveRect(d); return Math.hypot(x - d.at[0], y - d.at[1]) > 10 && !(x > q.x - 24 && x < q.x + q.w + 24 && y > q.y - 24 && y < q.y + q.h + 24); };
 function zoomStep(step, x, y, near) {
+  if (hand) return handZoom(step, x, y);
   let d = live(); dives.forEach(e => e.cancel = e.auto = false);
   if (step > 0) {
     /* Zooming in beside the card is not meant for it: it goes back first. */
@@ -1896,7 +1900,7 @@ function drift(x, y, step) {
   let best = null, bd = 9e99; for (const c of parts) { const px = clamp(x, c.x + c.w * .3, c.x + c.w * .7), py = clamp(y, c.y + c.h * .3, c.y + c.h * .7), d = (px - x) ** 2 + (py - y) ** 2; if (d < bd) { bd = d; best = [px - x, py - y]; } }
   const e = Math.min(.5, step * 2.2); cx += best[0] * e; cy += best[1] * e;
 }
-function hold() { cx = clamp(cx, 0, root.w); cy = clamp(cy, 0, root.h); }
+function hold() { const b = hand ? hand.L : root; cx = clamp(cx, b.x, b.x + b.w); cy = clamp(cy, b.y, b.y + b.h); }
 /* After a stop the rest of the same swipe is ignored, but a new swipe counts from its first moment. A pause that was only a slow picture is no new swipe. */
 function nudge(amount, x = W / 2, y = H / 2) { fly = null; const now = performance.now(), gap = now - lastWheel - worked; lastWheel = now; if (now < calmUntil) { if (gap < 140) return; calmUntil = 0; } if (pend * amount < 0) pend = 0; near = arguments.length < 2 ? 1e9 : 26; pend += amount; ax = x; ay = y; quiet(); if (calm.matches) { zoomStep(pend, ax, ay, near); pend = 0; } dirty(); }
 
@@ -6043,6 +6047,211 @@ function bothGaveBox(box) {
   list.slice(0, 12).forEach(({c, d, say, times}) => { const b = el('button', {className: 'split', title: 'Go to where it gives this back', onclick: () => pairGo({c, m: c.m1})}, el('b', {textContent: rname(c)}), times > 1 ? ' ' + times + ' times' : ''); for (const [name, x, y] of d.slice(0, 3)) b.append(el('span', {className: 'why'}, name ? name + ': ' : '', ...(name ? twoSaid(x, y, 44) : twoSaid(c.a.ret, c.b.ret, 70)))); if (d.length > 3) b.append(el('span', {className: 'why', textContent: 'and ' + (d.length - 3) + ' more'})); box.append(b); });
   if (list.length > 12) box.append(el('p', {className: 'like say', textContent: 'and ' + (list.length - 12) + ' more'}));
 }
+/* ---- Changing a drawing by hand: where its boxes stand, and its words. It is a mode of its own, so that nobody moves a box while looking around.
+   In it a drag on a box moves that box, a click on a box, on the words of a step or on the name of an area changes the words, and nothing opens.
+   What a drawing says about the code cannot be changed here: who a step goes from and to, its answer and its line stay as the code proves them. In a
+   sequence the order of the messages comes from the code as well, so there only who stands where can be changed. The command writes it to the file of
+   the drawing (hand.js there); in a page that is a file the change lasts as long as the page is open. ---- */
+let hand = null;                                    /* {L, sel, over, drag, lines, form, note}: L is the level that is being changed */
+const handPast = new Map(), handSaves = () => !!M && !!M.live && !M.live.demo && location.protocol.startsWith('http'), round2 = v => Math.round(v * 100) / 100;
+
+/* ---- Where the boxes stand. The file has the middle of each part, across in widths of a part and down in heights of one, so a drawing looks the same
+   on a large screen, on a phone and in a picture. ---- */
+const APART = [.16, .2], ROUND1 = [.32, .4];
+const handBox = (p, [x, y]) => { const [w, h] = partSize(p); return {x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2}; };
+/* The place nearest to `want` where a part lies on no other. */
+function handFree(d, at, p, want) {
+  const own = d.parts.filter(o => o !== p && at.has(o.id)).map(o => handBox(o, at.get(o.id))), free = v => { const q = handBox(p, v); return !own.some(o => q.x0 < o.x1 + APART[0] && q.x1 > o.x0 - APART[0] && q.y0 < o.y1 + APART[1] && q.y1 > o.y0 - APART[1]); };
+  if (free(want)) return want; for (let r = .1; r < 60; r += .1) for (let i = 0; i < 32; i++) { const v = [round2(want[0] + r * Math.cos(i * Math.PI / 16)), round2(want[1] + r * Math.sin(i * Math.PI / 16) * 1.2)]; if (free(v)) return v; } return want;
+}
+/* A place for every part. One that came into the drawing later stands beside a part that it has a step with. */
+function handSpots(d) {
+  const at = new Map(); if (!d.layout || isSeq(d)) return null; for (const p of d.parts) if (d.layout[p.id]) at.set(p.id, d.layout[p.id]); if (!at.size) return null;
+  for (const p of d.parts) if (!at.has(p.id)) { const kin = d.steps.flatMap(s => s.from === p.id ? [s.to] : s.to === p.id ? [s.from] : []).find(id => at.has(id)), [x, y] = at.get(kin) || [...at.values()].pop(); at.set(p.id, handFree(d, at, p, [round2(x + 1.6), y])); } return at;
+}
+function handSpan(d, at) { const all = d.parts.map(p => handBox(p, at.get(p.id))), m = (key, f) => f(...all.map(q => q[key])); return {x0: m('x0', Math.min) - ROUND1[0], x1: m('x1', Math.max) + ROUND1[0], y0: m('y0', Math.min) - ROUND1[1], y1: m('y1', Math.max) + ROUND1[1]}; }
+/* In flowPlace, for a drawing with places of its own. Everything is made as large as fits, in the same measure. */
+function handPlace(n, at, fw, fh, most = .3) {
+  const d = n.inflow, s = handSpan(d, at), tall = d.parts.some(p => p.area) ? n.w * .034 : 0, w = Math.min(fw / (s.x1 - s.x0), (fh - tall) * ASPECT / (s.y1 - s.y0), fw * most), h = w / ASPECT, ox = (fw - (s.x1 - s.x0) * w) / 2 - s.x0 * w, oy = tall + (fh - tall - (s.y1 - s.y0) * h) / 2 - s.y0 * h;
+  for (const c of n.kids) if (c.part) { const [x, y] = at.get(c.part.id), [zw, zh] = partSize(c.part); Object.assign(c, {w: w * zw, h: h * zh, slot: w * 1.5, rx: ox + x * w - w * zw / 2, ry: oy + y * h - h * zh / 2}); }
+  n.own = {ox, oy, w, h}; handZones(n); return [Math.max(1, Math.round(s.x1 - s.x0)), Math.max(1, Math.round(s.y1 - s.y0))];
+}
+/* The areas go around their parts. As long as they stand side by side their names are on one height. */
+function handZones(n) {
+  const {w, h} = n.own, tall = n.w * .034, off = n === root ? n.w * .018 : 0, by = new Map(); for (const c of n.kids) if (c.part && c.part.area) { if (!by.has(c.part.area)) by.set(c.part.area, []); by.get(c.part.area).push(c); }
+  const all = [...by].map(([name, list]) => ({name, x0: Math.min(...list.map(c => c.rx)) - w * .12, x1: Math.max(...list.map(c => c.rx + c.w)) + w * .12, y0: Math.min(...list.map(c => c.ry)) - tall - h * .14, y1: Math.max(...list.map(c => c.ry + c.h)) + h * .2}));
+  if (all.every((a, i) => all.every((b, j) => i === j || a.x1 <= b.x0 || b.x1 <= a.x0))) { const y0 = Math.min(...all.map(a => a.y0)), y1 = Math.max(...all.map(a => a.y1)); for (const a of all) Object.assign(a, {y0, y1}); }
+  n.zones = all.map(a => ({name: a.name, count: '', x: a.x0 + off, y: a.y0, w: a.x1 - a.x0, h: a.y1 - a.y0, note: ''}));
+}
+/* Where the parts stand now, in the measure of the file: with this the first move begins. */
+function handTake(L) { const kids = L.kids.filter(c => c.part), w = Math.max(...kids.map(c => c.w / partSize(c.part)[0])), h = w / ASPECT, mx = c => (c.x + c.w / 2) / w, my = c => (c.y + c.h / 2) / h, x0 = Math.min(...kids.map(mx)), y0 = Math.min(...kids.map(my)); return Object.fromEntries(kids.map(c => [c.part.id, [round2(mx(c) - x0), round2(my(c) - y0)]])); }
+/* For flowTracks: with places of its own a column is what stands above each other, up to a gap that goes from top to bottom. Two parts have a track of
+   their own only where nothing stands in it. `gaps` are the edges of the room behind each column. */
+function handRoom(n) {
+  const kids = n.kids.filter(c => c.part).sort((a, b) => a.x - b.x), of = new Map(), gaps = [], least = Math.max(...kids.map(c => c.w)) * .14; let right1 = -Infinity, i = -1; for (const c of kids) { if (c.x > right1 + least) { if (i >= 0) gaps[i] = [right1, c.x]; i++; } of.set(c, i); right1 = Math.max(right1, c.x + c.w); }
+  const none = (x0, x1, y0, y1, but) => !kids.some(c => !but.includes(c) && c.x < x1 && c.x + c.w > x0 && c.y < y1 && c.y + c.h > y0), out = (c, to) => none(to > 0 ? c.x + c.w : -Infinity, to > 0 ? gaps[of.get(c)][0] : c.x, c.y, c.y + c.h, [c, ...kids.filter(o => of.get(o) !== of.get(c))]);
+  return {col: c => of.get(c), gaps, by: (a, b) => { const d = of.get(b) - of.get(a), lap = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x); return Math.abs(d) === 1 ? out(a, d) && out(b, -d) ? 'side' : null : !d && lap > Math.min(a.w, b.w) * .5 && none(Math.min(a.x, b.x), Math.max(a.x + a.w, b.x + b.w), Math.min(a.y + a.h, b.y + b.h), Math.max(a.y, b.y), [a, b]) ? 'down' : null; }};
+}
+/* When no way round the parts is found, the step is still drawn, straight across. */
+function handWay({a, b}) { const right1 = a.x + a.w / 2 < b.x + b.w / 2, p = [right1 ? a.x + a.w : a.x, a.y + a.h / 2], q = [right1 ? b.x : b.x + b.w, b.y + b.h / 2], x = (p[0] + q[0]) / 2; return [p, [x, p[1]], [x, q[1]], q]; }
+
+/* Everything in its new place. The part with the name `keep` stays where it is on the screen, and as large as it is. */
+function handLay(L, keep) {
+  land(); const c = keep && L.lvl.parts.get(keep), was = c && {...rectOf(c), k}; place(root, 0, 0); keepBase(); spread(); for (const n of nodes) { n.nets = null; if (n.lvl) n.lvl.tracks = n.lvl.said = null; } whole2();
+  if (c) { k = was.w / c.w; if (L !== root) k = Math.max(k, fitAll(L).k * .95); cx = c.x + c.w / 2 - (was.x + was.w / 2 - W / 2) / k; cy = c.y + c.h / 2 - (was.y + was.h / 2 - H / 2) / k; } dirty();
+}
+function handShift(c, dx, dy) { c.x += dx; c.y += dy; for (const o of c.kids) handShift(o, dx, dy); }
+
+/* ---- What is changed. A change is {what, …}, the same as the command takes; handBack gives the one that puts it back. ---- */
+const handOrder = d => d.parts.map(p => p.id), handWas = (o, fields, q) => { const w = {...o.was}; for (const f of fields) if (typeof q[f] === 'string' && q[f] !== (o[f] || '')) { if (typeof w[f] !== 'string') w[f] = o[f] || ''; else if (w[f] === q[f]) delete w[f]; } if (Object.keys(w).length) o.was = w; else delete o.was; };
+const handFreeWhen = d => isStates(d) || isSketch(d);
+function handBack(d, q) {
+  if (q.what === 'layout') return {what: 'layout', layout: d.layout ? {...d.layout} : null}; if (q.what === 'order') return {what: 'order', order: handOrder(d)}; if (q.what === 'title') return {what: 'title', title: d.title, about: d.about || ''}; if (q.what === 'area') return {what: 'area', area: q.name, name: q.area};
+  if (q.what === 'part') { const p = partOf1(d, q.id); return {what: 'part', id: q.id, name: p.name, say: p.say || ''}; } const s = d.steps[q.i]; return {what: 'step', i: q.i, say: s.say || '', ...(handFreeWhen(d) ? {when: s.when || ''} : {})};
+}
+/* The change with what the page shows now, so that the command can see whether the file still says so. */
+function handAsk(d, q) {
+  const {i, ...ask} = q, now1 = handBack(d, q), out = {...ask, key: d.key, sketch: isSketch(d)}; if (q.what === 'title') out.seen = {title: d.title, about: d.about || ''}; if (q.what === 'part') out.seen = {name: now1.name, say: now1.say};
+  if (q.what === 'step') { const s = d.steps[i], same = d.steps.filter(o => o.from === s.from && o.to === s.to && o.say === s.say); Object.assign(out, {from: s.from, to: s.to, nth: same.indexOf(s), of: same.length, seen: now1}); } return out;
+}
+function handApply(d, q) {
+  if (q.what === 'layout') { if (q.layout) d.layout = q.layout; else delete d.layout; } else if (q.what === 'order') { const by = new Map(d.parts.map(p => [p.id, p])); d.parts.splice(0, d.parts.length, ...q.order.map(id => by.get(id))); seqRows1.delete(d); }
+  else if (q.what === 'title') { d.title = q.title; d.about = q.about; } else if (q.what === 'area') { d.areas = (d.areas || []).map(a => a === q.area ? q.name : a); for (const p of d.parts) if (p.area === q.area) p.area = q.name; }
+  else { const o = q.what === 'part' ? partOf1(d, q.id) : d.steps[q.i], fields = q.what === 'part' ? ['name', 'say'] : ['say', 'when']; if (!isSketch(d)) handWas(o, fields, q); for (const f of fields) if (typeof q[f] === 'string') o[f] = q[f]; }
+}
+let handLine = Promise.resolve();
+function handSend(ask) { if (!handSaves()) return Promise.resolve({}); return handLine = handLine.then(() => editAsk(ask, '/drawing')).then(r => r.off ? {error: 'Overfly is no longer running in your terminal, so this was not written.'} : r); }
+const handList = d => { const id = (isSketch(d) ? 's ' : 'f ') + d.key; if (!handPast.has(id)) handPast.set(id, []); return handPast.get(id); };
+/* Places are seen at once and written after that. Words are written first, so that nothing typed is lost when that fails. */
+async function handDo(q, {back, done, undo} = {}) {
+  const d = hand.L.inflow, moves = /^(layout|order)$/.test(q.what), list = handList(d), ask = handAsk(d, q); back ||= handBack(d, q); if (moves && !done) { handApply(d, q); handLay(hand.L); moveTo(fitAll(hand.L)); } if (moves) { undo ? list.pop() : list.push(back); handBar(); }
+  const r = await handSend(ask); if (r.error) { if (moves) { if (undo) list.push(q); else if (list[list.length - 1] === back) list.pop(); handApply(d, back); if (hand && hand.L.inflow === d) { handLay(hand.L); handBar(); } else if (onMask()) handLay(root); toast(r.error, true); } return r; }
+  if (q.what === 'order' && hand && hand.L.inflow === d && $('panel').classList.contains('mask') && !$('panel').hidden) maskPanel(hand.L);
+  if (!moves) { undo ? list.pop() : list.push(back); handApply(d, q); handAgain(); } handSay(handSaves() ? 'Saved in ' + d.file + '.' : 'Changed in this page only: it is a file, so nothing is written.'); return r;
+}
+async function handUndo() { if (!hand || hand.busy) return; handShut(); const l = handList(hand.L.inflow), q = l[l.length - 1]; if (!q) return handSay('There is nothing more to undo here.'); const me = hand; me.busy = true; const r = await handDo(q, {undo: true}); me.busy = false; if (hand) hand.busy = false; if (r.error && !/^(layout|order)$/.test(q.what)) toast(r.error, true); }
+/* The map made again with the new words, at the same place, with the same way back. */
+function handAgain() {
+  if (!mask) return; const held = [cx, cy, k], mode = hand, roads = [past, ahead].map(l => l.map(v => ({...v, sel: v.sel && v.sel.id, at: v.at && v.at.id}))), shown1 = !$('panel').hidden, box = $('panel').querySelector('.body'), top = box ? box.scrollTop : 0, id = hand && hand.L.id;
+  /* The bar of this mode takes no part in the size of the map. */
+  land(); hand = null; maskAgain({key: mask.d.key, sketch: isSketch(mask.d), lv: mask.lv.id, step: mask.step, view: heldView()}); hand = mode; [cx, cy, k] = held; mask.laps = 9; [past, ahead].forEach((l, i) => { l.length = 0; l.push(...roads[i].map(v => ({...v, sel: v.sel ? N.get(v.sel) || null : v.sel, at: v.at ? N.get(v.at) || null : v.at}))); }); backs();
+  if (!shown1) { $('panel').hidden = true; document.body.classList.remove('open'); } else { const b = $('panel').querySelector('.body'); if (b) b.scrollTop = top; } if (hand) { hand.L = N.get(id) || root; hand.over = null; handBar(); } $('hint').style.opacity = 0; dirty();
+}
+
+/* ---- The mode ---- */
+const handBarBox = el('div', {id: 'handbar', hidden: true}); handBarBox.setAttribute('role', 'toolbar'); handBarBox.setAttribute('aria-label', 'Edit this drawing by hand'); document.body.append(handBarBox);
+const handHint = d => isSeq(d) ? 'Drag who takes part to the left or right, or click words to change them. The order of the messages comes from the code.' : 'Drag a box to move it. Click a box or the words of a ' + stepWord(d) + ' to change them.';
+function handOn() {
+  if (!onMask() || hand || act) return; const L = mask.lv || root; if (!L.lvl) return; if (isTime(L.inflow)) return void toast('A timeline cannot be changed by hand: its events stand where their moments put them. Ask your AI for other words.'); taleRest(); if (route) routeOff(); if (veil) veil = null; hand = {L, sel: null, over: null, drag: null, lines: [], form: null, note: ''}; dives = []; if (lens) lens.grow = 0; lens = hot = peeked = null; mouse = null; byKey = false; overWire = overSide = overRow = null; $('tip').hidden = true;
+  Object.assign(mask, {on: false, step: -1, near: null, born: 0, laps: 9}); maskMark(); coachEnd(); untoast(); $('hint').style.opacity = 0; document.body.classList.add('handed'); handBar(); moveTo(fitAll(L)); cv.focus({preventScroll: true});
+}
+function handOff(still) { if (!hand) return; if (hand.drag) handDrop(true); handShut(); const L = hand.L; hand = null; handBarBox.hidden = true; document.body.classList.remove('handed'); cv.style.cursor = ''; if (mask) mask.near = null; if (!still && onMask()) moveTo(fitAll(L)); dirty(); }
+function handBar() {
+  if (!hand) return; const d = hand.L.inflow, b = (text, title1, go, main) => el('button', {type: 'button', textContent: text, title: title1, className: main ? 'go' : '', onclick: go}), at = document.activeElement && handBarBox.contains(document.activeElement) ? document.activeElement.textContent : '', say = el('span', {id: 'handsay', textContent: hand.note || handHint(d)}); say.setAttribute('role', 'status');
+  handBarBox.replaceChildren(say, b('Title and text', 'Change the title of this drawing and the line below it', () => handForm({what: 'title'})), ...(d.layout ? [b('Arrange again', 'Let Overfly place the boxes', () => handDo({what: 'layout', layout: null}))] : []), ...(handList(d).length ? [b('Undo', APPLE ? 'Command and Z' : 'Ctrl and Z', handUndo)] : []), b('Done', 'Stop editing (Escape)', () => handOff(), true)); handBarBox.hidden = false; if (at) { const same = [...handBarBox.querySelectorAll('button')].find(b => b.textContent === at); (same || cv).focus({preventScroll: true}); }
+}
+function handSay(text) { if (!hand) return; hand.note = text; handBar(); const me = hand; clearTimeout(me.timer); me.timer = setTimeout(() => { if (hand === me && me.note === text) { me.note = ''; handBar(); } }, 7000); }
+
+/* ---- With the mouse or a finger ---- */
+const handAt = (x, y) => { const c = hand.L.kids.findLast(c => c.part && hits2(rectOf(c), x, y)); return c ? {what: 'part', id: c.part.id} : null; };
+const handZoneBox = z => { const n = hand.L, fx = n === root ? 0 : n.w * .018, h = n.w * k * .034; return {x: sx(n.x + fx + z.x) - 3, y: sy(n.y + n.head + z.y), w: Math.min(z.w * k, textW(z.name, BOLD) * clamp(n.w * k * .024, 9, 24) + 14), h}; };
+function handUnder(x, y) { const part1 = handAt(x, y); if (part1) return part1; const z = (hand.L.zones || []).find(z => z.name && hits2(handZoneBox(z), x, y)); if (z) return {what: 'area', area: z.name}; const st = stepUnder(x, y); return st && st.L === hand.L ? {what: 'step', i: st.i} : null; }
+const handSame = (a, b) => a === b || !!a && !!b && a.what === b.what && a.id === b.id && a.i === b.i && a.area === b.area;
+function handHover(x, y) { const t = handUnder(x, y); if (!handSame(t, hand.over)) { hand.over = t; maskNear(t && t.what === 'step' ? {L: hand.L, i: t.i} : null); dirty(); } cv.style.cursor = !t ? '' : t.what === 'part' ? 'move' : 'text'; }
+const handWorld = (x, y) => [(x - W / 2) / k + cx, (y - H / 2) / k + cy];
+function handGrab(id, x, y) { const c = hand.L.lvl.parts.get(id); hand.drag = {id, c, x, y, moved: false, back: null}; }
+function handStart() {
+  const D = hand.drag, L = hand.L, d = L.inflow; D.moved = true; hand.sel = {what: 'part', id: D.id}; handShut(); D.back = isSeq(d) ? {what: 'order', order: handOrder(d)} : {what: 'layout', layout: d.layout ? {...d.layout} : null};
+  if (!isSeq(d)) { const at = handSpots(d); d.layout = at ? Object.fromEntries(at) : handTake(L); handLay(L, D.id); } const [wx, wy] = handWorld(D.x, D.y); D.dx = D.c.x + D.c.w / 2 - wx; D.dy = D.c.y + D.c.h / 2 - wy;
+}
+function handMove(x, y) {
+  const D = hand.drag, L = hand.L, d = L.inflow, c = D.c; if (!D.moved) { if (Math.hypot(x - D.x, y - D.y) < 4) return; handStart(); } let [X, Y] = handWorld(x, y); X += D.dx; Y += D.dy; hand.lines = [];
+  if (isSeq(d)) { const now1 = handOrder(d), i = now1.indexOf(D.id), to = clamp(Math.round((X - seqX(L, 0)) / L.sq.cw), 0, now1.length - 1); if (to !== i) { now1.splice(i, 1); now1.splice(to, 0, D.id); handApply(d, {what: 'order', order: now1}); handLay(L); } c.x = clamp(X, seqX(L, -.5), seqX(L, now1.length - .5)) - c.w / 2; return dirty(); }
+  /* Near the line of another part it takes that line, and shows it. */
+  const near = 7 / k, others = L.kids.filter(o => o.part && o !== c), line = (v, at) => others.map(at).reduce((b, o) => Math.abs(o - v) < Math.min(near, Math.abs(b - v)) ? o : b, Infinity), lx = line(X, o => o.x + o.w / 2), ly = line(Y, o => o.y + o.h / 2); if (lx < Infinity) { X = lx; hand.lines.push(['x', lx]); } if (ly < Infinity) { Y = ly; hand.lines.push(['y', ly]); }
+  handPut(L, c, X, Y);
+}
+function handPut(L, c, X, Y) { const dx = X - c.x - c.w / 2, dy = Y - c.y - c.h / 2; handShift(c, dx, dy); c.rx += dx; c.ry += dy; handZones(L); L.nets = null; L.lvl.tracks = L.lvl.said = null; dirty(); }
+/* Let go: a part never comes to lie on another one, it takes the nearest free place. */
+function handDrop(cancel) {
+  const D = hand.drag, L = hand.L, d = L.inflow; hand.drag = null; hand.lines = []; if (!D.moved) return; if (cancel) { handApply(d, D.back); handLay(L); return moveTo(fitAll(L)); }
+  if (isSeq(d)) { handLay(L); const now1 = handOrder(d); if (now1.join('\0') !== D.back.order.join('\0')) handDo({what: 'order', order: now1}, {back: D.back, done: true}); return; }
+  const c = D.c, {ox, oy, w, h} = L.own; handSet(D.id, [round2((c.rx + c.w / 2 - ox) / w), round2((c.ry + c.h / 2 - oy) / h)], D.back);
+}
+function handSet(id, want, back) { const L = hand.L, d = L.inflow, at = handSpots(d), v = handFree(d, at, partOf1(d, id), want), old = back.layout && back.layout[id]; if (old && old[0] === v[0] && old[1] === v[1]) { handApply(d, back); return handLay(L, id); } d.layout = {...Object.fromEntries(at), [id]: v}; handLay(L, id); handDo({what: 'layout', layout: d.layout}, {back, done: true}); }
+cv.addEventListener('pointerdown', e => {
+  if (!hand || e.button) return; if (touches.size) { if (hand.drag) { touches.set(-1, [hand.drag.x, hand.drag.y]); handDrop(true); touches.delete(-1); } return; } mouse = null; if (hand.form) handLeave(); const t = handAt(e.clientX, e.clientY); if (!t || !hand) return; e.stopImmediatePropagation(); try { cv.setPointerCapture(e.pointerId); } catch {} land(); pend = 0; handGrab(t.id, e.clientX, e.clientY);
+}, true);
+cv.addEventListener('pointermove', e => { if (!hand || touches.size) return; e.stopImmediatePropagation(); if (hand.drag && e.pointerType === 'mouse' && !e.buttons) handDrop(); if (hand.drag) handMove(e.clientX, e.clientY); else if (e.pointerType !== 'touch') handHover(e.clientX, e.clientY); }, true);
+for (const type of ['pointerup', 'pointercancel']) cv.addEventListener(type, e => {
+  if (!hand) return; if (hand.drag) { e.stopImmediatePropagation(); const D = hand.drag; if (D.moved) return handDrop(type === 'pointercancel'); hand.drag = null; if (type === 'pointerup') { hand.sel = {what: 'part', id: D.id}; handForm(hand.sel); } return dirty(); }
+  /* A click beside the boxes: on words it changes these, and elsewhere nothing is chosen. The map itself hears only that the drag has ended. */
+  if (down && !down.moved) { down.moved = true; if (type === 'pointerup' && touches.size < 2) { const t = handUnder(e.clientX, e.clientY); hand.sel = t; if (t) handForm(t); dirty(); } }
+}, true);
+
+/* ---- With the keys ---- */
+function handKeyMove(dx, dy) {
+  const L = hand.L, d = L.inflow, t = hand.sel; if (!t || t.what !== 'part') return handSay('Choose a part with the arrows first.');
+  if (isSeq(d)) { const now1 = handOrder(d), i = now1.indexOf(t.id), to = i + dx; if (!dx || to < 0 || to >= now1.length) return; const back = {what: 'order', order: [...now1]}; now1.splice(i, 1); now1.splice(to, 0, t.id); handApply(d, {what: 'order', order: now1}); handLay(L); return void handDo({what: 'order', order: now1}, {back, done: true}); }
+  const back = {what: 'layout', layout: d.layout ? {...d.layout} : null}, at = handSpots(d); d.layout = at ? Object.fromEntries(at) : handTake(L); const all = handSpots(d), p = partOf1(d, t.id), from = all.get(t.id); for (let i = 1; i < 200; i++) { const v = [round2(from[0] + dx * .25 * i), round2(from[1] + dy * .25 * i)]; if (handFree(d, all, p, v) !== v) continue; if (!L.own) handLay(L, t.id); handSet(t.id, v, back); const q = rectOf(L.lvl.parts.get(t.id)); return bringIn(q); } handApply(d, back);
+}
+function handPick(dx, dy) {
+  const all = hand.L.kids.filter(c => c.part).map(c => ({n: c, q: rectOf(c)})), on = hand.sel && hand.sel.what === 'part' && all.find(b => b.n.part.id === hand.sel.id), to = on ? nextTo(on.q, all.filter(b => b !== on), dx, dy) : firstOf(all); if (!to) return; hand.sel = {what: 'part', id: to.n.part.id}; $('said').textContent = to.n.part.name + '. Enter changes the words, Shift and an arrow moves it.'; bringIn(to.q); dirty();
+}
+/* What E would change in the code: then it is not for the drawing. */
+const handCode = () => { const n = live() ? live().n : byKey && hot && !hot.link ? hot : lens && hot === lens ? lens : current().code ? current() : sel; return !!n && canEdit(n); };
+addEventListener('keydown', e => {
+  if (!M || !onMask() || $('dlg').open || $('picbox').open || $('aibox').open || edBox.open || sceneOn()) return; const key = e.key, held1 = e.metaKey || e.ctrlKey || e.altKey, typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName), stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+  if (!hand) { if (/^e$/i.test(key) && !held1 && !typing && !act && !route && !picking && !handCode()) { stop(); handOn(); } return; }
+  if (key === 'Escape') { stop(); if (hand.drag) handDrop(true); else if (hand.form) { handShut(); cv.focus({preventScroll: true}); } else handOff(); return; }
+  if (typing) return; if (/^z$/i.test(key) && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) { stop(); if (!hand.drag) handUndo(); return; } if (held1 || hand.drag) return hand.drag ? stop() : undefined;
+  const way = ARROWS[key], free = e.target === cv || e.target === document.body; if (way && free) { stop(); land(); return e.shiftKey ? handKeyMove(...way) : handPick(...way); } if (key === 'Enter' && free) { stop(); return hand.sel ? handForm(hand.sel) : handPick(0, 1); } if (key === '0' || key === ' ' && free) { stop(); if (key === '0') moveTo(fitAll(hand.L)); return; }
+  if (/^e$/i.test(key)) { stop(); return handOff(); } if (key === '/' || key === 'Backspace' || /^[a-z]$/i.test(key)) handOff(true);
+}, true);
+
+/* ---- The words, in a small form beside what they belong to ---- */
+/* What stands behind the words in the code, and what the words do not change. */
+function handProof(d, t) {
+  if (isSketch(d)) return ['', 'This is a sketch: no code stands behind it.']; if (t.what === 'part') { const p = partOf1(d, t.id); return p.logic ? [logicText(p.logic) + ', line ' + p.logic.line, 'This is what the code asks or does here. Your words do not change it.'] : [p.state || p.ids.slice(0, 3).map(id => /^table /.test(id) ? 'table ' + (p.tables.find(x => x.id === id) || {}).name : id.replace('#', ', ')).join('; ') || p.system || '', p.ids.length || p.state ? 'It stands for this in the code. Your words do not change that.' : '']; }
+  const s = d.steps[t.i], [how] = stepProof(s, d); return [(s.when && !handFreeWhen(d) ? upper(s.when) + ': ' : '') + how + (s.line ? ', line ' + s.line : '') + (s.text ? '\n' + s.text : ''), `The code proves this ${stepWord(d)}, not your words for it. Keep them true to this line.`];
+}
+function handForm(t) {
+  if (!hand) return; const d = hand.L.inflow, own = t.what === 'part' ? partOf1(d, t.id) : t.what === 'step' ? d.steps[t.i] : null; if (t.what === 'part' && /^(start|any)$/.test(own.kind)) return handSay('Overfly draws this one itself, so it has no words to change. You can move it.'); handShut(); hand.sel = t.what === 'title' ? null : t;
+  const field = (name, label, value, most, many) => { const i = el(many ? 'textarea' : 'input', {name, value: value || '', maxLength: most, ...(many ? {rows: many} : {type: 'text'}), autocomplete: 'off'}); return el('label', {}, label, i); }, was = own && own.was;
+  const fields = t.what === 'title' ? [field('title', 'Title', d.title, 120), field('about', 'What it shows', d.about, 400, 4)] : t.what === 'area' ? [field('name', 'Name of this area', t.area, 40)] : t.what === 'part' ? [field('name', 'Name', own.name, 60), field('say', 'What it does', own.say, 200, 3)] : [field('say', 'Words', own.say, 200, 3), ...(handFreeWhen(d) ? [field('when', isStates(d) ? 'Only when' : 'Answer or condition', own.when, 40)] : [])];
+  const say = el('p', {className: 'bad', hidden: true}), box = el('form', {id: 'handform', noValidate: true}), [code, note] = own ? handProof(d, t) : ['', '']; say.setAttribute('role', 'alert'); box.setAttribute('role', 'dialog'); const name = t.what === 'title' ? 'Title and text' : t.what === 'area' ? 'Area' : t.what === 'part' ? own.name : upper(stepWord(d)) + ' ' + (t.i + 1) + ': ' + partOf1(d, own.from).name + (own.from === own.to ? '' : ' → ' + partOf1(d, own.to).name); box.setAttribute('aria-label', name);
+  const before = was && Object.entries(was).map(([f, v]) => v || 'nothing').join(', '), save = el('button', {type: 'submit', className: 'go', textContent: 'Save'});
+  box.append(el('h3', {textContent: name}), ...fields, ...(code ? [el('pre', {textContent: code})] : []), ...(note ? [el('p', {textContent: note})] : []), ...(before ? [el('p', {}, 'Before it was changed by hand: ' + before + ' ', el('button', {type: 'button', className: 'undo', textContent: 'Take that back', onclick: () => { for (const f in was) if (box.elements[f]) box.elements[f].value = was[f]; }}))] : []), say, el('div', {className: 'end'}, save, el('button', {type: 'button', textContent: 'Cancel', onclick: () => { handShut(); cv.focus({preventScroll: true}); }})));
+  const F = hand.form = {box, t, was: Object.fromEntries([...box.elements].filter(i => i.name).map(i => [i.name, i.value])), say(text) { say.textContent = text; say.hidden = !text; save.disabled = false; }, save, busy: false};
+  box.addEventListener('submit', e => { e.preventDefault(); handKeep(); }); box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'TEXTAREA' && !e.isComposing) { e.preventDefault(); handKeep(); } e.stopPropagation(); });
+  document.body.append(box); handStand(); const first = box.querySelector('input,textarea'); first.focus({preventScroll: true}); first.select(); dirty();
+}
+/* Beside the part or the words, where there is room. */
+function handStand() {
+  const F = hand.form, m = room(), t = F.t, w = F.box.offsetWidth, h = F.box.offsetHeight, said = hand.L.lvl.said, e = t.what === 'step' && said && said.list.find(e => e.l.i === t.i), z = t.what === 'area' && hand.L.zones.find(z => z.name === t.area), q = t.what === 'part' ? rectOf(hand.L.lvl.parts.get(t.id)) : e ? e.q : z ? handZoneBox(z) : {x: m.l, y: m.t - 10, w: 0, h: 0};
+  const right1 = q.x + q.w + 14, left1 = q.x - w - 14, low = q.y + q.h + 12 + h < H - m.b, x = right1 + w < W - m.r ? right1 : !low && left1 > m.l ? left1 : clamp(q.x, m.l, Math.max(m.l, W - m.r - w)), beside = x === right1 || x === left1, y = beside ? q.y - 6 : low ? q.y + q.h + 12 : q.y - h - 12; F.box.style.left = clamp(x, 8, Math.max(8, W - w - 8)) + 'px'; F.box.style.top = clamp(y, m.t, Math.max(m.t, H - m.b - h)) + 'px';
+}
+function handShut() { if (hand && hand.form) { hand.form.box.remove(); hand.form = null; dirty(); } }
+/* A click elsewhere keeps what was typed, as in other drawing tools. Undo takes it back. */
+function handLeave() { const F = hand.form; if (F && !F.busy) [...F.box.elements].some(i => i.name && i.value !== F.was[i.name]) ? handKeep() : handShut(); }
+async function handKeep() {
+  const F = hand.form, d = hand.L.inflow; if (F.busy) return; const v = {}; for (const i of F.box.elements) if (i.name) v[i.name] = i.value.replace(/\s+/g, ' ').trim(); if (Object.keys(v).every(f => v[f] === F.was[f])) { handShut(); return cv.focus({preventScroll: true}); }
+  if (v.name === '') return F.say('It needs a name.'); if (v.title === '') return F.say('It needs a title.'); if (F.t.what === 'step' && !v.say && !(handFreeWhen(d) ? v.when : d.steps[F.t.i].when)) return F.say(`A ${stepWord(d)} needs words.`); if (F.t.what === 'area' && d.parts.some(p => p.area === v.name)) return F.say('There is an area with that name already.');
+  F.busy = true; F.save.disabled = true; const r = await handDo({...F.t, ...v}); F.busy = false; if (r.error) return F.box.isConnected ? F.say(r.error) : toast(r.error, true); if (hand && hand.form === F) { handShut(); cv.focus({preventScroll: true}); }
+}
+
+/* ---- On the map: what is chosen, what you point at, and the lines that a part snaps to ---- */
+function handTop() {
+  if (!hand) return; if (!onMask() || act || listing || route || !fly && mask.lv !== hand.L) return void setTimeout(() => handOff(true)); const n = hand.L; g.setLineDash([]);
+  g.globalAlpha = .9; g.strokeStyle = P.turn; g.lineWidth = 1; for (const [at, v] of hand.lines) { const kids = n.kids.filter(c => c.part && Math.abs((at === 'x' ? c.x + c.w / 2 : c.y + c.h / 2) - v) < 1e-6), a = Math.min(...kids.map(c => at === 'x' ? sy(c.y) : sx(c.x))) - 14, b = Math.max(...kids.map(c => at === 'x' ? sy(c.y + c.h) : sx(c.x + c.w))) + 14; g.beginPath(); if (at === 'x') { g.moveTo(sx(v), a); g.lineTo(sx(v), b); } else { g.moveTo(a, sy(v)); g.lineTo(b, sy(v)); } g.stroke(); }
+  for (const [t, wide1, o] of [[hand.over, 1, 4], [hand.sel, 2, 5]]) { if (!t) continue; let q = null; if (t.what === 'part') { const c = n.lvl.parts.get(t.id); q = c && rectOf(c); } else if (t.what === 'area') { const z = (n.zones || []).find(z => z.name === t.area); q = z && handZoneBox(z); } else { const e = n.lvl.said && n.lvl.said.list.find(e => e.l.i === t.i); q = e && e.q; } if (!q) continue; g.globalAlpha = wide1 === 2 ? 1 : .6; g.strokeStyle = P.ink; g.lineWidth = wide1; g.strokeRect(q.x - o, q.y - o, q.w + 2 * o, q.h + 2 * o); } g.globalAlpha = 1;
+}
+/* Zoom while editing: nothing opens, however near you come. */
+function handZoom(step1, x, y) { const L = hand.L, all = fitAll(L).k, unit = Math.max(...L.kids.map(c => c.w)), z = clamp(k * Math.exp(step1), all * (L === root ? .5 : .95), Math.max(all, 285 / unit)), [wx, wy] = handWorld(x, y); k = z; cx = wx - (x - W / 2) / k; cy = wy - (y - H / 2) / k; hold(); if (hand.form) handStand(); }
+
+/* ---- In the sidebar and on the card: words that a person changed. The line proves the step, not these words, so that is said. ---- */
+const handTold = o => o.was ? 'Words changed by hand. Before: ' + ((typeof o.was.say === 'string' ? o.was.say : o.was.name) || 'nothing') : '';
+const handCount = d => [...d.steps, ...d.parts].filter(o => o.was).length;
 /* ---- Written answers and guided stories. An answer is one page of words to a question, a story goes over the map stop by stop. The words are by whoever
    wrote them, mostly an AI, and nobody can prove a sentence. So the page keeps two things apart: the words, and under them what Overfly itself found in
    the code, each a way to that place. A sentence with nothing under it says "not proven". Everything is read from files, so no AI is needed to look at it. ---- */
@@ -6169,7 +6378,7 @@ function partSays(d, p, own) {
   if (ofTime(p)) return timeSays(d, p);
   if (p.idea) return sketchSays(d, p);
   const out = d.steps.map((s, i) => [s, i]).filter(([s]) => s.from === p.id || s.to === p.id).map(([s, i]) => [upper(stepWord(d)) + ' ' + (i + 1), (s.when && s.say ? upper(s.when) + ': ' : '') + stepSays(s) + (s.from === s.to ? '' : s.from === p.id ? ' → ' + partOf1(d, s.to).name : ' ← ' + partOf1(d, s.from).name)]);
-  if (p.state) out.unshift(['Value', p.state]); if (p.logic) out.unshift([p.kind === 'decision' ? 'Asks' : 'Code', logicText(p.logic)], ['In', bare(p.logic.at) + ', line ' + p.logic.line]); else if (own.length) out.push(['Code', own.slice(0, 4).map(n => n.name || bare(n.id)).join(', ') + (own.length > 4 ? ' and more' : '')]); else if (p.system) out.push([p.kind === 'endpoint' ? 'Note' : 'Which', p.kind === 'endpoint' ? 'Comes from outside this project' : p.system]); for (const g of p.gone) out.push(['Gone', g + ' is no longer in the code']); return out;
+  if (p.was) out.push(['Words', 'Changed by hand' + (p.was.name ? ', before: ' + p.was.name : '')]); if (p.state) out.unshift(['Value', p.state]); if (p.logic) out.unshift([p.kind === 'decision' ? 'Asks' : 'Code', logicText(p.logic)], ['In', bare(p.logic.at) + ', line ' + p.logic.line]); else if (own.length) out.push(['Code', own.slice(0, 4).map(n => n.name || bare(n.id)).join(', ') + (own.length > 4 ? ' and more' : '')]); else if (p.system) out.push([p.kind === 'endpoint' ? 'Note' : 'Which', p.kind === 'endpoint' ? 'Comes from outside this project' : p.system]); for (const g of p.gone) out.push(['Gone', g + ' is no longer in the code']); return out;
 }
 const partOf1 = (d, id) => d.parts.find(p => p.id === id) || {name: id};
 const partHolding = n => { while (n && !n.part) n = n.parent; return n; };
@@ -6181,7 +6390,7 @@ function keepShot() { if (calm.matches || !cv.width) return; const c = document.
 /* Under everything: what was there before fades away. */
 function drawVeil() { if (!veil) return; const a = 1 - ease(0, 1, (now - veil.t0) / 700); if (a <= 0) return void (veil = null); g.globalAlpha = a; g.drawImage(veil.shot, 0, 0, W, H); g.globalAlpha = 1; changing = true; }
 function maskOpen(d, still) {
-  if (!d || !d.parts.length) return; if (act) stopFollow(); if (route) routeOff(); toolsShow(null); const from = !mask && !still ? risesFrom(d) : null, inn = mask, whole = inn ? inn.whole : M;
+  if (!d || !d.parts.length) return; handOff(true); if (act) stopFollow(); if (route) routeOff(); toolsShow(null); const from = !mask && !still ? risesFrom(d) : null, inn = mask, whole = inn ? inn.whole : M;
   const old = inn ? inn.old : new Map(nodes.map(n => [n.id, {raw: n.raw, level: n.level, peak: n.peak, hub: n.hub, fanin: n.fanin}])), was = inn ? inn.was : heldView(); if (!still) keepShot();
   mask = {d, lv: null, whole, was, old, from, seen: [], step: -1, on: false, clock: 0, laps: 0, born: still || calm.matches ? 0 : performance.now()}; listing = false; load(maskData(whole, d)); sketchTone(isSketch(d)); mask.root = root; maskFind();
   if (wide()) maskPanel(root); const v = fitAll(root); [cx, cy, k] = [v.x, v.y, v.k]; whole2(); mask.on = !still && !calm.matches && d.steps.length > 0; if (mask.on) maskMark(); quiet(); dirty();
@@ -6189,7 +6398,7 @@ function maskOpen(d, still) {
 const whole2 = () => { whole.k = fitAll(root).k; }, heldView = () => { const a = anchor({x: cx, y: cy, k}); return {...a, n: null, id: a.n.id}; };
 /* Back to the whole map, where it was, or at `n`, a part of the flow. */
 function maskClose(n, line) {
-  if (!mask) return; if (alone()) return void moveTo(fitAll(root)); const {whole: data, was} = mask, ids = n ? n.part && n.part.ids.length ? n.part.ids : [realId(n)] : []; keepShot(); mask = null; sketchTone(false); listing = false; for (const r of data.runs || []) delete r.calls; load(data);
+  if (!mask) return; handOff(true); if (alone()) return void moveTo(fitAll(root)); const {whole: data, was} = mask, ids = n ? n.part && n.part.ids.length ? n.part.ids : [realId(n)] : []; keepShot(); mask = null; sketchTone(false); listing = false; for (const r of data.runs || []) delete r.calls; load(data);
   const a = {...was, n: N.get(was.id) || root}; regain(a); [cx, cy, k] = [a.v.x, a.v.y, a.v.k]; hold(); quiet(); const to = ids.map(id => N.get(id)).find(Boolean); if (to) go(to, line); showOns(); dirty(); return to || null;
 }
 /* Tools that need all of the code leave the flow first. */
@@ -6220,6 +6429,7 @@ const maskDims = n => onMask() && !n.part && !act && (() => { const p = partHold
 /* ---- Where the parts stand: a column for each area, from left to right, and in it those that come in first at the left and at the top. ---- */
 function flowPlace(n, fw, fh) {
   if (isSeq(n.inflow)) return seqPlace(n, fw, fh); if (isTime(n.inflow)) return timePlace(n, fw, fh);
+  const own = handSpots(n.inflow); if (own) return handPlace(n, own, fw, fh); n.own = null;
   const d = n.inflow, of = new Map(n.kids.map(c => [c.part.id, c])), first = new Map(), deep = new Map(), P0 = d.parts, area = p => p.area || '', by = new Map(P0.map(p => [p.id, p]));
   d.steps.forEach((s, i) => { for (const [id, from] of [[s.from, null], [s.to, s.from]]) if (!deep.has(id)) { first.set(id, i); deep.set(id, from && area(by.get(from)) === area(by.get(id)) ? deep.get(from) + 1 : 0); } }); for (const p of P0) if (!deep.has(p.id)) { deep.set(p.id, 0); first.set(p.id, 1e3); }
   const names = [...new Set([...d.areas, ''])].filter(a => P0.some(p => area(p) === a)), upright = fh > fw * 1.1, most = upright ? 7 : 5, sets = names.map(a => { const cols = []; for (const p of P0) if (area(p) === a) (cols[deep.get(p.id)] ||= []).push(p); return {a, cols: cols.filter(Boolean)}; });
@@ -6313,18 +6523,18 @@ function partTile(n, q, a) {
    track, in an order in which none has to cross another. The few that go further find their way round the parts like all other wires. */
 function flowTracks(n) {
   const L = n.inflow.steps.map((s, i) => ({s, i, a: n.lvl.parts.get(s.from), b: n.lvl.parts.get(s.to)})).filter(l => l.a && l.b), key = [n.x, n.w, n.kids[0].w, n.kids[0].x].join(); if (n.lvl.tracks && n.lvl.tracks.key === key) return n.lvl.tracks;
-  const mx = c => c.x + c.w / 2, near = n.w / 500, xs = []; for (const x of n.kids.map(mx).sort((a, b) => a - b)) if (!xs.length || x - xs[xs.length - 1] > near) xs.push(x); const col = c => xs.findIndex(x => Math.abs(x - mx(c)) <= near), broad = xs.map(x => Math.max(...n.kids.filter(c => Math.abs(mx(c) - x) <= near).map(c => c.w))), my = c => c.y + c.h / 2, ends = new Map(), upright = n.upright ?? n.h > n.w * 1.1, put = (c, side, l, far) => { const id = c.seq + side; if (!ends.has(id)) ends.set(id, {c, list: []}); ends.get(id).list.push({l, far, first: l.a === c}); };
+  const mx = c => c.x + c.w / 2, near = n.w / 500, xs = []; for (const x of n.kids.map(mx).sort((a, b) => a - b)) if (!xs.length || x - xs[xs.length - 1] > near) xs.push(x); const own1 = n.own && handRoom(n), col = own1 ? own1.col : c => xs.findIndex(x => Math.abs(x - mx(c)) <= near), broad = xs.map(x => Math.max(...n.kids.filter(c => Math.abs(mx(c) - x) <= near).map(c => c.w))), my = c => c.y + c.h / 2, ends = new Map(), upright = !own1 && (n.upright ?? n.h > n.w * 1.1), put = (c, side, l, far) => { const id = c.seq + side; if (!ends.has(id)) ends.set(id, {c, list: []}); ends.get(id).list.push({l, far, first: l.a === c}); };
   const between = l => n.kids.some(c => c !== l.a && c !== l.b && col(c) === col(l.a) && my(c) > Math.min(my(l.a), my(l.b)) && my(c) < Math.max(my(l.a), my(l.b)));
-  for (const l of L) if (l.a === l.b) l.by = 'own'; else { const d = col(l.b) - col(l.a); l.by = upright ? null : Math.abs(d) === 1 ? 'side' : d === 0 ? between(l) ? 'loop' : 'down' : null; if (l.by === 'side') { put(l.a, d > 0 ? 'r' : 'l', l, my(l.b)); put(l.b, d > 0 ? 'l' : 'r', l, my(l.a)); } else if (l.by === 'loop') { put(l.a, 'r', l, my(l.b)); put(l.b, 'r', l, my(l.a)); } else if (l.by === 'down') { const low = my(l.b) > my(l.a); put(l.a, low ? 'b' : 't', l, l.i); put(l.b, low ? 't' : 'b', l, l.i); } }
+  for (const l of L) if (l.a === l.b) l.by = 'own'; else { const d = col(l.b) - col(l.a); l.by = upright ? null : Math.abs(d) === 1 ? 'side' : d === 0 ? between(l) ? 'loop' : 'down' : null; if (own1) l.by = own1.by(l.a, l.b); if (l.by === 'side') { put(l.a, d > 0 ? 'r' : 'l', l, my(l.b)); put(l.b, d > 0 ? 'l' : 'r', l, my(l.a)); } else if (l.by === 'loop') { put(l.a, 'r', l, my(l.b)); put(l.b, 'r', l, my(l.a)); } else if (l.by === 'down') { const low = my(l.b) > my(l.a); put(l.a, low ? 'b' : 't', l, l.i); put(l.b, low ? 't' : 'b', l, l.i); } }
   for (const [id, {c, list}] of ends) { const flat = /[bt]$/.test(id); list.sort((a, b) => a.far - b.far || a.l.i - b.l.i); list.forEach((e, j) => { const f = (j + 1) / (list.length + 1); e.l[e.first ? 'p' : 'q'] = flat ? [c.x + c.w * f, /b$/.test(id) ? c.y + c.h : c.y] : [/r$/.test(id) ? c.x + c.w : c.x, c.y + c.h * f]; e.l[e.first ? 'pn' : 'qn'] = list.length; }); }
   /* A step that can go straight does. */
   for (const l of L) if (l.by === 'side') { const fits = (c, y) => { const e = c.part && c.part.kind === 'decision' ? .42 : .14; return y > c.y + c.h * e && y < c.y + c.h * (1 - e); }; if (l.qn === 1 && fits(l.b, l.p[1])) l.q[1] = l.p[1]; else if (l.pn === 1 && fits(l.a, l.q[1])) l.p[1] = l.q[1]; }
   /* Two steps that cross between two columns never share a height there: they would read as one wire. */
   const bent = L.filter(l => l.by === 'side' && Math.abs(l.p[1] - l.q[1]) > .01); for (const l of bent) for (const o of bent) if (l !== o && Math.min(col(l.a), col(l.b)) === Math.min(col(o.a), col(o.b))) { const [A, B] = l.p[0] < l.q[0] ? [l.a, l.p] : [l.b, l.q], [C, E] = o.p[0] < o.q[0] ? [o.b, o.q] : [o.a, o.p]; if (A !== C && Math.abs(B[1] - E[1]) < C.h * .04) E[1] += C.h * .13; }
-  const lanes = new Map(); for (const l of L) if (l.by === 'side' && Math.abs(l.p[1] - l.q[1]) > .01) { const right1 = l.p[0] < l.q[0], [A, B] = right1 ? [l.p, l.q] : [l.q, l.p], up1 = B[1] < A[1], id = Math.min(col(l.a), col(l.b)) + (up1 ? 'u' : 'd'); if (!lanes.has(id)) lanes.set(id, []); { const c0 = Math.min(col(l.a), col(l.b)); lanes.get(id).push({l, y: up1 ? A[1] : -A[1], x0: xs[c0] + broad[c0] / 2, x1: xs[c0 + 1] - broad[c0 + 1] / 2}); } }
+  const lanes = new Map(); for (const l of L) if (l.by === 'side' && Math.abs(l.p[1] - l.q[1]) > .01) { const right1 = l.p[0] < l.q[0], [A, B] = right1 ? [l.p, l.q] : [l.q, l.p], up1 = B[1] < A[1], id = Math.min(col(l.a), col(l.b)) + (up1 ? 'u' : 'd'); if (!lanes.has(id)) lanes.set(id, []); { const c0 = Math.min(col(l.a), col(l.b)); lanes.get(id).push({l, y: up1 ? A[1] : -A[1], x0: own1 ? own1.gaps[c0][0] : xs[c0] + broad[c0] / 2, x1: own1 ? own1.gaps[c0][1] : xs[c0 + 1] - broad[c0 + 1] / 2}); } }
   /* Steps up and steps down between the same columns each have their own half, so that two never lie on one line. */
   for (const [id, list] of lanes) { list.sort((a, b) => a.y - b.y); const other = lanes.has(id.slice(0, -1) + (/u$/.test(id) ? 'd' : 'u')), [f, t] = !other ? [.34, .66] : /u$/.test(id) ? [.3, .46] : [.54, .7]; list.forEach((e, j) => e.l.x = lerp(e.x0, e.x1, list.length === 1 ? (f + t) / 2 : f + (t - f) * j / (list.length - 1))); }
-  const unit = Math.max(...broad), gap = xs.length > 1 ? xs[1] - xs[0] - unit : unit * .5; { const by = new Map(); for (const l of L) if (l.by === 'loop') { if (!by.has(col(l.a))) by.set(col(l.a), []); by.get(col(l.a)).push(l); } for (const list of by.values()) list.sort((a, b) => Math.abs(a.p[1] - a.q[1]) - Math.abs(b.p[1] - b.q[1]) || a.i - b.i).forEach((l, j) => l.out = gap * (list.length === 1 ? .2 : .1 + .18 * j / (list.length - 1))); } for (const l of L) l.pts = l.by === 'side' ? l.x === undefined ? [l.p, l.q] : [l.p, [l.x, l.p[1]], [l.x, l.q[1]], l.q] : l.by === 'loop' ? (x => [l.p, [x, l.p[1]], [x, l.q[1]], l.q])(Math.max(l.p[0], l.q[0]) + l.out) : l.by === 'down' ? Math.abs(l.p[0] - l.q[0]) < .01 ? [l.p, l.q] : [l.p, [l.p[0], (l.p[1] + l.q[1]) / 2], [l.q[0], (l.p[1] + l.q[1]) / 2], l.q] : null;
+  const unit = Math.max(...broad), gap = own1 ? clamp(Math.max(0, ...own1.gaps.map(([a, b]) => b - a)), unit * .3, unit * .9) : xs.length > 1 ? xs[1] - xs[0] - unit : unit * .5; { const by = new Map(); for (const l of L) if (l.by === 'loop') { if (!by.has(col(l.a))) by.set(col(l.a), []); by.get(col(l.a)).push(l); } for (const list of by.values()) list.sort((a, b) => Math.abs(a.p[1] - a.q[1]) - Math.abs(b.p[1] - b.q[1]) || a.i - b.i).forEach((l, j) => l.out = gap * (list.length === 1 ? .2 : .1 + .18 * j / (list.length - 1))); } for (const l of L) l.pts = l.by === 'side' ? l.x === undefined ? [l.p, l.q] : [l.p, [l.x, l.p[1]], [l.x, l.q[1]], l.q] : l.by === 'loop' ? (x => [l.p, [x, l.p[1]], [x, l.q[1]], l.q])(Math.max(l.p[0], l.q[0]) + l.out) : l.by === 'down' ? Math.abs(l.p[0] - l.q[0]) < .01 ? [l.p, l.q] : [l.p, [l.p[0], (l.p[1] + l.q[1]) / 2], [l.q[0], (l.p[1] + l.q[1]) / 2], l.q] : null;
   /* A step inside one part is a small loop on top of it. */
   for (const c of n.kids) { const own = L.filter(l => l.by === 'own' && l.a === c), wide1 = Math.min(c.w * .2, c.w * .8 / (own.length || 1) * .6), up1 = Math.min(c.h * .2, gap * .3); own.forEach((l, j) => { const x = c.x + c.w * (.9 - .8 * (own.length - j - .5) / Math.max(own.length, 3)); l.pts = [[x - wide1 / 2, c.y], [x - wide1 / 2, c.y - up1], [x + wide1 / 2, c.y - up1], [x + wide1 / 2, c.y]]; }); }
   L.key = key; L.gap = gap; L.unit = unit; return n.lvl.tracks = L;
@@ -6356,7 +6566,7 @@ function drawFlow(n, a) {
   n.lvl.lines = []; if (!mask.seen.includes(n)) mask.seen.push(n); if (n === root && risen() < 1) return; a *= n === root && mask.born ? ease(RISE, RISE + 450, performance.now() - mask.born) : 1; if (a < 1 && n === root) changing = true;
   const all = flowTracks(n), far = all.filter(l => !l.pts), found = far.length ? ways(n, 'flow', () => far.map(l => ({...l, net: 'f' + l.i, first: true}))) : [];
   if (all.found !== found) { all.found = found; all.aside = flowApart(all.map(l => l.pts ? l : {...l, far: true, pts: (found.find(r => r.link.i === l.i) || {}).pts}).filter(l => l.pts), n.kids, all.unit * .055); }
-  for (const l of all) { const pts = l.pts || all.aside.get(l.i); if (pts) n.lvl.lines.push({s: l.s, i: l.i, on: stepOn(l.s, l.i, n), way: flowWay(l, pts)}); }
+  for (const l of all) { const pts = l.pts || all.aside.get(l.i) || n.own && handWay(l); if (pts) n.lvl.lines.push({s: l.s, i: l.i, on: stepOn(l.s, l.i, n), way: flowWay(l, pts)}); }
   for (const l of [...n.lvl.lines].sort((x, y) => x.on - y.on)) { const now1 = mask.lv === n && mask.step === l.i || !!mask.near && l.on; g.globalAlpha = a * (l.on ? 1 : .22); g.strokeStyle = g.fillStyle = stepHue(l.s); g.lineWidth = now1 ? 3 : 1.7; g.setLineDash(isSketch(n.inflow) ? [4, 4] : l.s.later ? [7, 5] : []); g.beginPath(); trace(l.way); g.stroke(); g.setLineDash([]); tip(l.way, now1 ? 5.5 : 4.5); }
 }
 /* A number, as it stands on a wire, in the list and in the code. */
@@ -6456,20 +6666,20 @@ function maskPanel(L = mask.lv || root) {
     for (const x of L.lvl.sets && L.lvl.sets[i] || []) by.append(el('button', {textContent: 'set at line ' + x.line, title: 'Go into the code of ' + title(x.n) + ', to the line that sets it', onclick: () => { mask.on = false; mask.step = i; maskMark(); go(x.n, x.line); }}));
     for (const [side, id] of [['from', s.from], ['to', s.to]]) { const n = parts.get(id), nos = s.inside && s.inside[side]; if (n && n.inflow && nos && nos.length) by.append(el('button', {className: 'deeper', textContent: 'inside ' + n.part.name + ': ' + (isStates(n.inflow) ? stepsNo(nos).replace('step', 'change') : stepsNo(nos)), title: 'Go into this part, to the same step as it is seen there', onclick: () => maskInto(n, nos[0])})); }
     if (isSeq(d)) for (const [a, b] of seqNotes(s, d)) by.append(el('span', {className: 'seqsay', textContent: a + ' ' + b}));
-    if (more) by.append(el('span', {textContent: more})); li.append(by); ol.append(li);
+    if (more) by.append(el('span', {textContent: more})); if (s.was) by.append(el('span', {className: 'byhand', textContent: handTold(s)})); li.append(by); ol.append(li);
   }); part(body, isTime(d) ? 'Events' : isStates(d) ? 'Changes' : isSeq(d) ? 'Messages' : 'Steps', '', ol); const slot = el('div', {className: 'rows'}); if (!isTime(d)) for (const p of d.parts) { const n = parts.get(p.id); if (n) slot.append(row(n, p.name, isSketch(d) ? (n.inflow ? 'Opens into a sketch: ' + n.inflow.title : p.say || (p.kind ? ideaKind(p) : 'No code yet')) : n.inflow ? (isStates(n.inflow) ? 'Opens into states: ' : 'Opens into a flow: ') + n.inflow.title : ofStates(p) ? p.gone.length ? 'No longer in the code' : p.say || (p.ids.length ? words(p.ids.length, 'piece') + ' of code' : p.kind === 'start' ? 'Where a new one begins' : 'Whatever it was') : p.logic ? logicText(p.logic) + ', line ' + p.logic.line : p.ids.length ? p.ids.map(id => /^table /.test(id) ? 'table ' + p.tables.find(t => t.id === id).name : id.replace('#', ', ')).slice(0, 3).join('; ') : p.gone.length ? 'No longer in the code' : entered(p, L) || p.system || 'Not found in the code')); } if (!isTime(d)) part(body, isStates(d) ? 'States' : isSeq(d) ? 'Who takes part' : 'Parts', 'click to go in', slot); statesLeft(body, d);
   /* What a drawing of states leaves out has other fields, and statesLeft has said it. */
   const left = isStates(d) ? [] : d.left || []; if (left.length) part(body, 'Not shown', 'the code does this too', ...left.map(x => el('div', {className: 'by left1', title: upper(x.says) + '.'}, el('em', {textContent: upper(x.does) + (x.name && !x.does.includes(x.name) ? ', through ' + x.name : '')}), ...(N.get(x.at) || mask.whole.nodes.some(n => n.id === x.at) ? [el('button', {textContent: 'line ' + x.line, title: 'Close the flow and go to the line that does this', onclick: () => { maskClose(); const n = N.get(x.at); if (n) go(n, x.line); }})] : []), ...(x.when ? [el('span', {textContent: x.when})] : []), el('p', {className: 'note' + (x.why ? '' : ' warn1'), textContent: x.why || 'Nobody has said yet why it is left out.'}))));
   const others = L === root ? sameKind(d).filter(o => o.key !== d.key) : []; if (others.length) flowRows(body, isSketch(d) ? 'Other sketches' : 'Other flows', others);
-  body.append(el('section', {className: 'fine'}, el('p', {className: 'note', textContent: isTime(d) ? timeFine(d) : isSketch(d) ? 'This sketch is written in ' + d.file + '. Once there is code for it, let your AI draw it as a flow: then every step is held against the code.' : (d.steps.length ? `Every ${stepWord(d)} you see is proven by the line of code beside it. The words are those of whoever wrote the ${isStates(d) ? 'drawing' : stepWord(d) === 'message' ? 'sequence. Their order and the frames come from the code' : 'flow'}. ` : '') + (isStates(d) ? 'These states are' : isSeq(d) ? 'This sequence is' : 'This flow is') + ' written in ' + d.file + '.'}), el('div', {className: 'acts inset'}, el('button', {textContent: 'Save as a picture', title: 'A PNG or SVG of what you see here, without any code in it', onclick: pictureOpen}), alone() ? '' : el('button', {textContent: 'Back to the whole map', title: `Close the ${isSketch(d) ? 'sketch' : isTime(d) ? 'timeline' : 'flow'} (Escape)`, onclick: () => { maskClose(); cv.focus({preventScroll: true}); }})))); maskMark(); dirty();
+  body.append(el('section', {className: 'fine'}, el('p', {className: 'note', textContent: isTime(d) ? timeFine(d) : isSketch(d) ? 'This sketch is written in ' + d.file + '. Once there is code for it, let your AI draw it as a flow: then every step is held against the code.' : (d.steps.length ? `Every ${stepWord(d)} you see is proven by the line of code beside it. The words are those of whoever wrote the ${isStates(d) ? 'drawing' : stepWord(d) === 'message' ? 'sequence. Their order and the frames come from the code' : 'flow'}. ` : '') + (isStates(d) ? 'These states are' : isSeq(d) ? 'This sequence is' : 'This flow is') + ' written in ' + d.file + '.' + (handCount(d) ? ' Some words were changed by hand since: they are marked, and no line proves them.' : '')}), el('div', {className: 'acts inset'}, ...(isTime(d) ? [] : [el('button', {textContent: 'Edit by hand', title: 'Move the boxes and change the words (E)', onclick: handOn})]), el('button', {textContent: 'Save as a picture', title: 'A PNG or SVG of what you see here, without any code in it', onclick: pictureOpen}), alone() ? '' : el('button', {textContent: 'Back to the whole map', title: `Close the ${isSketch(d) ? 'sketch' : isTime(d) ? 'timeline' : 'flow'} (Escape)`, onclick: () => { maskClose(); cv.focus({preventScroll: true}); }})))); maskMark(); dirty();
 }
 function maskMark() {
   const p = $('panel'); if (!p.classList.contains('mask')) return; for (const li of p.querySelectorAll('.way li')) { const on = +li.dataset.step === mask.step; if (on && !li.classList.contains('now')) { const box = p.querySelector('.body'), t = li.offsetTop - box.offsetTop; if (t < box.scrollTop || t + li.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTo({top: Math.max(0, t - 60), behavior: calm.matches ? 'auto' : 'smooth'}); } li.classList.toggle('now', on); }
   const b = $('play'); if (b) b.replaceChildren(glyph(mask.on ? GLYPH.pause : GLYPH.play), mask.on ? 'Pause' : 'Play'); $('stepno').textContent = mask.step < 0 ? words(mask.lv.inflow.steps.length, stepWord(mask.lv.inflow)) : mask.step + 1 + ' of ' + mask.lv.inflow.steps.length;
 }
 const toFlow = () => { hot = null; if (current() !== mask.lv || live()) { remember(); moveTo(fitAll(mask.lv)); } };
-function maskPlay() { mask.on = !mask.on; if (mask.on) { if (mask.step < 0) { mask.step = 0; mask.clock = 0; } toFlow(); } maskMark(); dirty(); }
-function maskStep(i) { const m = mask.lv.inflow.steps.length; if (!m) return; mask.on = false; mask.step = (i + m) % m; mask.clock = 0; toFlow(); maskMark(); dirty(); }
+function maskPlay() { handOff(true); mask.on = !mask.on; if (mask.on) { if (mask.step < 0) { mask.step = 0; mask.clock = 0; } toFlow(); } maskMark(); dirty(); }
+function maskStep(i) { const m = mask.lv.inflow.steps.length; if (!m) return; if (hand) return handForm({what: 'step', i: (i + m) % m}); mask.on = false; mask.step = (i + m) % m; mask.clock = 0; toFlow(); maskMark(); dirty(); }
 /* All drawn flows of the project: those that hold others first. */
 const overFlows = d => sameKind(d).filter(o => o !== d && o.parts.some(p => p.flow === d.key)), topFlow = d => !overFlows(d).length;
 function flowRows(body, name, list) { list = [...list.filter(topFlow), ...list.filter(d => !topFlow(d))]; const slot = el('div', {className: 'rows'}); for (const d of list) { const bad = d.problems.length; slot.append(el('button', {className: 'row', disabled: !d.parts.length, onclick: () => { maskOpen(d); cv.focus({preventScroll: true}); }}, el('b', {textContent: d.title}), el('span', {textContent: !d.parts.length ? upper(d.problems[0]) : (isStates(d) ? words(stateCount(d), 'state') + ', ' + words(d.steps.length, 'change') + '. ' + d.about : isTime(d) ? 'Timeline, ' + words(d.steps.length, 'event') + '. ' + d.about : (isSeq(d) ? 'Sequence, ' + words(d.steps.length, 'message') + '. ' + d.about : d.about || words(d.steps.length, 'step') + '.')) + (overFlows(d).length ? ' Is inside: ' + overFlows(d).map(o => o.title).join(', ') + '.' : '') + (bad ? ' ' + upper(words(bad, 'thing')) + ' to repair.' : d.steps.some(s => s.changed) ? ' Code has changed, look again.' : '')}))); } part(body, name, String(list.length), slot); }
@@ -6798,8 +7008,10 @@ function wordsOnly(d) {
   /* The same case has the same number on every step that leaves for it. */
   const when = s => { if (!s.when) return ''; if (own(s)) return s.when.replace(/["'`]/g, ''); if (!cases.has(s.from)) cases.set(s.from, []); const l = cases.get(s.from); if (!l.includes(s.when)) l.push(s.when); return 'case ' + (l.indexOf(s.when) + 1); }, all = new Map((d.type === 'sketch' ? M.sketches || [] : flowsHere()).map(o => [o.key, o]));
   const parts = d.parts.map(p => { const sub = p.flow && all.get(p.flow); return {id: p.id, name: p.name, say: p.say || '', area: p.area || '', kind: p.kind || '', last: !!p.last, idea: !!p.idea, ...(ofTime(p) ? {when: p.when, by: p.by || 'time'} : {}), ids: [], tables: [], gone: p.gone.length ? [''] : [], ...(p.logic ? {logic: {how: p.logic.how === 'fails' ? 'fails' : ''}} : {}), ...(sub && sub.parts.length ? {sub: {type: sub.type, parts: sub.parts.map(q => ({kind: q.kind})), steps: sub.steps.map(() => 0)}} : {})}; });
+  /* Where a person put the parts: two numbers for each. */
+  const layout = d.layout && Object.fromEntries(parts.filter(p => d.layout[p.id]).map(p => [p.id, d.layout[p.id].map(Number)]));
   const seq = isSeq(d) ? framesOnly(d.steps) : null; if (seq) d.parts.forEach((p, i) => { parts[i].busy = !!p.ids.length && !p.ids.every(id => /^table /.test(id)); });
-  return {type: d.type, ...(isTime(d) ? {form: 'timeline', zone: d.zone || ''} : {}), title: d.title, about: d.about || '', areas: [...d.areas || []], parts, ...(seq ? {bare: true} : {}), steps: d.steps.map((s, i) => ({...(seq ? seq[i] : {}), from: s.from, to: s.to, say: s.say || '', when: when(s), later: !!s.later, refused: !!s.refused, how: /^(answer|round|enter)$/.test(s.how) ? s.how : ''}))};
+  return {type: d.type, ...(isTime(d) ? {form: 'timeline', zone: d.zone || ''} : {}), title: d.title, about: d.about || '', areas: [...d.areas || []], parts, ...(layout ? {layout} : {}), ...(seq ? {bare: true} : {}), steps: d.steps.map((s, i) => ({...(seq ? seq[i] : {}), from: s.from, to: s.to, say: s.say || '', when: when(s), later: !!s.later, refused: !!s.refused, how: /^(answer|round|enter)$/.test(s.how) ? s.how : ''}))};
 }
 
 /* ---- Writing down what is painted, by everything that paints on the map ---- */
@@ -6823,9 +7035,11 @@ class Inked {
 /* ---- Laying it out ---- */
 /* A flow in a frame of `w` by `h`: a place on the map like any other, but with none of the code under it. */
 function flowFrame(d, w, h) {
+  /* Places that a person gave stay as they are, on a page of that shape. */
+  const own = handSpots(d), span = own && handSpan(d, own); if (own) { w = (span.x1 - span.x0) * 200; h = (span.y1 - span.y0) * 200 / ASPECT + (d.parts.some(p => p.area) ? w * .034 : 0); }
   const L = {id: '', x: 0, y: 0, w, h, head: 0, kind: 'project', inflow: d, upright: h > w * 1.1, sys: [], pairs: [], zones: [], lvl: {parts: new Map(), at: []}};
   L.kids = d.parts.map((p, seq) => ({id: p.id, seq, part: p, parent: L, kids: [], sys: [], kind: 'file', nativeKind: p.logic ? 'logic' : '', inflow: p.sub, name: p.name})); L.all = L.kids; for (const n of L.kids) L.lvl.parts.set(n.part.id, n);
-  [L.cols, L.rows] = flowPlace(L, w, h); for (const n of L.kids) { n.x = n.rx; n.y = n.ry; } return evenOut(L);
+  [L.cols, L.rows] = own ? handPlace(L, own, w, h, 1) : flowPlace(L, w, h); for (const n of L.kids) { n.x = n.rx; n.y = n.ry; } return own ? L : evenOut(L);
 }
 /* A sequence on a page: columns and rows of one size, so that it is as long as it has messages. */
 function seqFrame(d) {
@@ -6932,6 +7146,7 @@ const MENUS = [
     {icon: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8', name: 'Sketches', says: 'Ideas that have no code yet, drawn from a description and not proven', there: () => sketchesHere().length > 0, go: () => sketchesShow(), on: () => onSketch()},
     {icon: 'M5 4h10l4 4v12H5zM8 11h8M8 14h8M8 17h5', name: 'Answers', says: 'Questions about this code, each answered on one page that leads to the code', there: () => answersHere().length > 0, go: () => talesShow('answer'), on: () => !!tale && !isStory(tale.d)},
     {icon: 'M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500M12 6.500v13', name: 'Stories', says: 'A guided walk over the map, stop by stop', there: () => storiesHere().length > 0, go: () => talesShow('story'), on: () => !!tale && isStory(tale.d)},
+    {icon: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', name: 'Edit by hand', says: 'Move the boxes of this drawing and change its words', key: 'E', there: () => !!mask && !isTime((mask.lv || root).inflow), go: () => hand ? handOff() : handOn(), on: () => !!hand},
     {icon: 'M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15 9v.2', name: 'Save as a picture', says: 'For a document or a pull request, without any code in it', there: () => !!mask, go: () => pictureOpen()},
     {icon: 'chg', name: 'Changes', says: 'What is new, different or gone in this version', key: 'C', there: () => phrase('chg'), go: press('chg'), on: () => reviewing()},
     {icon: 'mind', name: 'AI explanations', says: 'Parts of the code in plain words, by an AI that you choose. Off until you do', there: () => phrase('mind'), go: press('mind'), on: () => !!M.ai}, '-',
@@ -6997,7 +7212,7 @@ function showOns() {
 }
 
 /* -- marks and keys: one sheet, with only what is on this map */
-function helpShow(on) { const h = $('key'); if (on === !h.hidden) return; if (on) { toolsShow(null); coachEnd(); for (const e of h.querySelectorAll('.cm')) e.hidden = false; for (const e of h.querySelectorAll('.dm')) e.hidden = !tables.length; for (const e of h.querySelectorAll('.ts')) e.hidden = $('tests').hidden; for (const e of h.querySelectorAll('.st')) e.hidden = !storiesHere().length; h.querySelector('.ed').hidden = !M.live; } h.hidden = !on; $('legend').setAttribute('aria-expanded', on); if (on) h.focus({preventScroll: true}); else if (h.contains(document.activeElement)) cv.focus({preventScroll: true}); }
+function helpShow(on) { const h = $('key'); if (on === !h.hidden) return; if (on) { toolsShow(null); coachEnd(); for (const e of h.querySelectorAll('.cm')) e.hidden = false; for (const e of h.querySelectorAll('.dm')) e.hidden = !tables.length; for (const e of h.querySelectorAll('.ts')) e.hidden = $('tests').hidden; for (const e of h.querySelectorAll('.st')) e.hidden = !storiesHere().length; h.querySelector('.ed').hidden = !M.live; h.querySelector('.hd').hidden = !flowsHere().length && !sketchesHere().length; } h.hidden = !on; $('legend').setAttribute('aria-expanded', on); if (on) h.focus({preventScroll: true}); else if (h.contains(document.activeElement)) cv.focus({preventScroll: true}); }
 function sheetsOff() { const m = !$('tools').hidden, b = menuAt; if (!m && $('key').hidden) return false; toolsShow(null); helpShow(false); m ? b && b.focus() : cv.focus({preventScroll: true}); return true; }
 $('legend').onclick = () => helpShow($('key').hidden); $('keyx2').onclick = () => { helpShow(false); cv.focus({preventScroll: true}); };
 addEventListener('pointerdown', e => { const at = e.target; if (!$('key').hidden && !$('key').contains(at) && !$('legend').contains(at)) helpShow(false); if (!$('tools').hidden && !$('tools').contains(at) && !$('menus').contains(at)) toolsShow(null); }, true);
@@ -7035,7 +7250,7 @@ const TIPS = [
   ['list', () => !current().code && current().kids.length > 30, () => words(current().kids.length, 'part') + ' here. A list can be easier.', 'Open the list', showList],
   ['space', () => hot && !hot.link && air === 1 && hot.ins && hot.ins.length + hot.outs.length > 24, () => 'Many lines here. More space between the parts makes them easier to follow.', 'Give more space', () => setAir(1.7)],
 ];
-const coachMay = () => root && tipsOn && !act && !fly && !live() && !routing && !picking && !document.body.classList.contains('running') && $('tools').hidden && $('key').hidden && tip2.hidden && !$('dlg').open && !edBox.open && !sceneOn() && (!teaching && +getComputedStyle($('hint')).opacity < .05);
+const coachMay = () => root && tipsOn && !hand && !act && !fly && !live() && !routing && !picking && !document.body.classList.contains('running') && $('tools').hidden && $('key').hidden && tip2.hidden && !$('dlg').open && !edBox.open && !sceneOn() && (!teaching && +getComputedStyle($('hint')).opacity < .05);
 let coachWait = null, hintRead = false;
 function coachTick() {
   showOns(); if (coach) { if (!coachMay() || performance.now() - coach.t > (coach.button ? 20000 : 12000)) coachEnd(); return; }

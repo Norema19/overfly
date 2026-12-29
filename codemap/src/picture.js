@@ -22,8 +22,10 @@ function wordsOnly(d) {
   /* The same case has the same number on every step that leaves for it. */
   const when = s => { if (!s.when) return ''; if (own(s)) return s.when.replace(/["'`]/g, ''); if (!cases.has(s.from)) cases.set(s.from, []); const l = cases.get(s.from); if (!l.includes(s.when)) l.push(s.when); return 'case ' + (l.indexOf(s.when) + 1); }, all = new Map((d.type === 'sketch' ? M.sketches || [] : flowsHere()).map(o => [o.key, o]));
   const parts = d.parts.map(p => { const sub = p.flow && all.get(p.flow); return {id: p.id, name: p.name, say: p.say || '', area: p.area || '', kind: p.kind || '', last: !!p.last, idea: !!p.idea, ...(ofTime(p) ? {when: p.when, by: p.by || 'time'} : {}), ids: [], tables: [], gone: p.gone.length ? [''] : [], ...(p.logic ? {logic: {how: p.logic.how === 'fails' ? 'fails' : ''}} : {}), ...(sub && sub.parts.length ? {sub: {type: sub.type, parts: sub.parts.map(q => ({kind: q.kind})), steps: sub.steps.map(() => 0)}} : {})}; });
+  /* Where a person put the parts: two numbers for each. */
+  const layout = d.layout && Object.fromEntries(parts.filter(p => d.layout[p.id]).map(p => [p.id, d.layout[p.id].map(Number)]));
   const seq = isSeq(d) ? framesOnly(d.steps) : null; if (seq) d.parts.forEach((p, i) => { parts[i].busy = !!p.ids.length && !p.ids.every(id => /^table /.test(id)); });
-  return {type: d.type, ...(isTime(d) ? {form: 'timeline', zone: d.zone || ''} : {}), title: d.title, about: d.about || '', areas: [...d.areas || []], parts, ...(seq ? {bare: true} : {}), steps: d.steps.map((s, i) => ({...(seq ? seq[i] : {}), from: s.from, to: s.to, say: s.say || '', when: when(s), later: !!s.later, refused: !!s.refused, how: /^(answer|round|enter)$/.test(s.how) ? s.how : ''}))};
+  return {type: d.type, ...(isTime(d) ? {form: 'timeline', zone: d.zone || ''} : {}), title: d.title, about: d.about || '', areas: [...d.areas || []], parts, ...(layout ? {layout} : {}), ...(seq ? {bare: true} : {}), steps: d.steps.map((s, i) => ({...(seq ? seq[i] : {}), from: s.from, to: s.to, say: s.say || '', when: when(s), later: !!s.later, refused: !!s.refused, how: /^(answer|round|enter)$/.test(s.how) ? s.how : ''}))};
 }
 
 /* ---- Writing down what is painted, by everything that paints on the map ---- */
@@ -47,9 +49,11 @@ class Inked {
 /* ---- Laying it out ---- */
 /* A flow in a frame of `w` by `h`: a place on the map like any other, but with none of the code under it. */
 function flowFrame(d, w, h) {
+  /* Places that a person gave stay as they are, on a page of that shape. */
+  const own = handSpots(d), span = own && handSpan(d, own); if (own) { w = (span.x1 - span.x0) * 200; h = (span.y1 - span.y0) * 200 / ASPECT + (d.parts.some(p => p.area) ? w * .034 : 0); }
   const L = {id: '', x: 0, y: 0, w, h, head: 0, kind: 'project', inflow: d, upright: h > w * 1.1, sys: [], pairs: [], zones: [], lvl: {parts: new Map(), at: []}};
   L.kids = d.parts.map((p, seq) => ({id: p.id, seq, part: p, parent: L, kids: [], sys: [], kind: 'file', nativeKind: p.logic ? 'logic' : '', inflow: p.sub, name: p.name})); L.all = L.kids; for (const n of L.kids) L.lvl.parts.set(n.part.id, n);
-  [L.cols, L.rows] = flowPlace(L, w, h); for (const n of L.kids) { n.x = n.rx; n.y = n.ry; } return evenOut(L);
+  [L.cols, L.rows] = own ? handPlace(L, own, w, h, 1) : flowPlace(L, w, h); for (const n of L.kids) { n.x = n.rx; n.y = n.ry; } return own ? L : evenOut(L);
 }
 /* A sequence on a page: columns and rows of one size, so that it is as long as it has messages. */
 function seqFrame(d) {
