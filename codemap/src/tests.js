@@ -25,7 +25,7 @@ function testInside(n) {
 /* Called while the map is loaded, when every part knows what is in it. Takes the tests out, and folders that held nothing else. */
 function leaveTests() {
   hiddenParts = []; const files = nodes.filter(n => n.kind === 'file'), tests = testFiles(files); for (const n of nodes) if (n.kind !== 'file' && testInside(n)) tests.add(n);
-  testCount = files.filter(f => tests.has(f)).length; const some = tests.size > 0 && testCount < files.length; $('tests').hidden = !some; showTestsButton(); if (!some || !testsOff) return;
+  testCount = files.filter(f => tests.has(f)).length; const some = !M.mask && tests.size > 0 && testCount < files.length; $('tests').hidden = !some; showTestsButton(); if (!some || !testsOff) return;
   const gone = new Set(), drop = n => { if (gone.has(n)) return; gone.add(n); n.kids.forEach(drop); };
   for (const n of tests) { drop(n); for (let p = n.parent; p && p !== root && p.kind === 'folder' && p.kids.every(c => gone.has(c)); p = p.parent) gone.add(p); }
   hiddenParts = nodes.filter(n => gone.has(n)); nodes = nodes.filter(n => !gone.has(n)); for (const n of nodes) if (n.kids.length) n.kids = n.kids.filter(c => !gone.has(c)); for (const n of hiddenParts) { n.path = n.path || ''; N.delete(n.id); }

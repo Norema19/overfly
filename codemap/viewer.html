@@ -128,7 +128,7 @@ details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:1
 #panel.route .top{padding-bottom:10px}.ends{position:relative;display:grid;gap:6px;margin:8px -32px 0 0;padding-right:36px}.end{position:relative;display:grid;grid-template-columns:42px 1fr;align-items:center}.end label{font-size:13px;color:var(--dim)}.end input{width:100%;height:32px;padding:0 9px;background:var(--bg);border:1px solid var(--line);font-size:14px;outline:none;text-overflow:ellipsis}.end.now input{border-color:var(--hue)}.end input::placeholder{color:var(--dim)}.offer{position:absolute;top:34px;left:42px;right:0;max-height:46vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-top:2px solid var(--hue);z-index:5}.swap{position:absolute;right:0;top:19px;width:32px;height:32px;display:grid;place-items:center;color:var(--soft)}.swap:hover{color:var(--hue)}
 #panel.route .rnote{padding:10px 14px 4px;font-size:13.5px}.which{display:flex;align-items:center;gap:2px;padding:6px 14px 2px;font-size:13px;color:var(--dim)}.which span{margin-right:8px}.which button{min-width:28px;height:28px;text-align:center;font:400 13px var(--mono);color:var(--dim);border-bottom:2px solid transparent}.which button:hover{color:var(--ink)}.which [aria-pressed=true]{color:var(--hue);border-color:var(--hue)}#panel.route .body>.acts{padding:0 14px 8px}
 .way{list-style:none;margin:6px 0 4px;padding:0}.way .stop{display:grid;grid-template-columns:24px 1fr;column-gap:9px;width:100%;padding:5px 12px 5px 14px}.way .stop:hover{background:var(--lift)}.way .stop i{grid-row:span 2;height:21px;font:600 11.5px/21px var(--mono);text-align:center;background:var(--hue);color:#0a0806}.way .stop b{font-weight:500;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.way .stop span{font-size:12.5px;line-height:1.35;color:var(--dim);overflow-wrap:anywhere}.way .now .stop{background:var(--lift);box-shadow:inset 3px 0 var(--hue)}
-.by{margin:0 12px 0 25px;padding:4px 0 5px 22px;border-left:2px solid var(--hue);display:flex;flex-wrap:wrap;gap:1px 10px;align-items:baseline;font-size:12.5px}.by.far{border-left-style:dashed}.by em{font:400 12px var(--mono);color:var(--hue);overflow-wrap:anywhere}.by button{font:400 12px var(--mono);color:var(--soft);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding:2px 0}.by button:hover{color:var(--ink)}.by span{flex-basis:100%;color:var(--dim);overflow-wrap:anywhere}.apart{padding:9px 14px 5px;color:var(--soft);font-size:13px}
+.by{margin:0 12px 0 25px;padding:4px 0 5px 22px;border-left:2px solid var(--hue);display:flex;flex-wrap:wrap;gap:1px 10px;align-items:baseline;font-size:12.5px}.by.far{border-left-style:dashed}.by em{font:400 12px var(--mono);color:var(--hue);overflow-wrap:anywhere}.by button{font:400 12px var(--mono);color:var(--soft);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding:2px 0}.by button:hover{color:var(--ink)}.by span{flex-basis:100%;color:var(--dim);overflow-wrap:anywhere}.mask .way .stop b{font-size:14.5px}.mask .by{margin-bottom:3px}.mask .warn1{color:var(--red);padding:0 14px 4px;font-size:13.5px;overflow-wrap:anywhere}.acts.inset{padding:0 18px}#panel.mask .deck #play{min-width:92px}.row:disabled{opacity:.6;cursor:default}.apart{padding:9px 14px 5px;color:var(--soft);font-size:13px}
 #toast{position:fixed;z-index:6;left:50%;bottom:calc(var(--foot) + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:min(720px,calc(100vw - 24px));padding:8px 14px;background:var(--card);border:1px solid var(--line);border-top:2px solid #5fd38d;font-size:14px}#toast.bad{border-top-color:var(--red)}.undo{flex:none;color:var(--hue);white-space:nowrap;padding:3px 0}.undo:hover{text-decoration:underline}.chg-say .undo{margin-left:auto}
 #tools{position:fixed;z-index:5;top:calc(var(--head) - 1px);width:254px;max-height:calc(100dvh - var(--head) - 8px);overflow:auto;padding:5px;background:var(--card);border:1px solid var(--line);border-top:2px solid var(--hue);box-shadow:0 12px 32px #000a}
 .tool{display:flex!important;align-items:center;gap:10px;width:100%;height:30px;min-height:0;padding:0 8px;color:var(--soft);font-size:13.5px;white-space:nowrap}.tool:hover,.tool:focus-visible{background:var(--lift);color:var(--ink)}.tool>svg{width:15px;height:15px;color:var(--hue);flex:none;fill:none}.tool b{font-weight:400;font-size:13.5px;margin-right:auto;overflow:hidden;text-overflow:ellipsis}.tool kbd{font:400 11.5px var(--mono);color:var(--dim)}.tool[aria-pressed=true]{box-shadow:inset 2px 0 var(--hue);color:var(--ink)}
@@ -341,7 +341,7 @@ function zones(n, fw, fh) {
 }
 function place(n, x, y) {
   n.x = x; n.y = y; n.head = n === root ? 0 : n.def ? Math.min(n.h * HEAD, n.w * .13) : n.ents ? n.h * .13 : n.h * (n.kind === 'variable' ? .4 : HEAD); const fx = n.w * .018, fw = n.w - 2 * fx, fh = n.h - n.head - fx;
-  if (n.kids.length) { const edge = strips(n), iw = fw * (1 - edge.l - edge.r), plain = n === root || n.kind === 'folder' || n.ents || new Set(n.kids.map(c => c.kind === 'docs' || c.kind === 'block' || c.kind === 'variable' ? c.kind : group(c))).size < 2; n.zones = null; [n.cols, n.rows] = n.flow && n.kids.some(c => c.step) ? chart(n, iw, fh) : n.ent ? sheet(n, iw, fh) : plain ? order(n, n.kids, iw, fh) : zones(n, iw, fh); if (n.sys.length) edges(n, fw, fh, edge); n.least = Math.min(...n.kids.map(c => c.w)); for (const c of n.kids) place(c, x + fx + c.rx, y + n.head + c.ry); return; }
+  if (n.kids.length) { const edge = strips(n), iw = fw * (1 - edge.l - edge.r), plain = n === root || n.kind === 'folder' || n.ents || new Set(n.kids.map(c => c.kind === 'docs' || c.kind === 'block' || c.kind === 'variable' ? c.kind : group(c))).size < 2; n.zones = null; [n.cols, n.rows] = n === root && M.mask ? flowPlace(n, iw, fh) : n.flow && n.kids.some(c => c.step) ? chart(n, iw, fh) : n.ent ? sheet(n, iw, fh) : plain ? order(n, n.kids, iw, fh) : zones(n, iw, fh); if (n.sys.length) edges(n, fw, fh, edge); n.least = Math.min(...n.kids.map(c => c.w)); for (const c of n.kids) place(c, x + fx + c.rx, y + n.head + c.ry); return; }
   n.code = !!n.range && n.kind !== 'file'; if (!n.code) return;
   /* Code fills the card, in as many columns as let it be largest. */
   if (n.says && isXml(n)) n.sayw = fw * .5; const fc = fw - (n.sayw || 0);
@@ -404,13 +404,14 @@ function measure() {
 }
 
 function load(data) {
+  if (!data.mask) mask = null;
   M = data; sets.clear(); runs.clear(); LEXERS.clear(); links.clear(); tokens.clear(); sel = hot = lens = null; past.length = ahead.length = 0; route = null; routing = false; $('route').setAttribute('aria-pressed', false);
   /* The map works on copies, so the same data can be laid out again, with or without the tests. */
   nodes = data.nodes.map(n => ({...n})); N = new Map(); lostEdges = [];
   for (const n of nodes) { n.kids = []; n.outs = []; n.ins = []; N.set(n.id, n); }
   for (const n of nodes) { if (n.parent === null) { root = n; n.parent = null; } else { n.parent = N.get(n.parent); n.parent.kids.push(n); } }
   leaveTests(); servedBy(data);
-  (function join(n) { for (let i = 0; i < n.kids.length; i++) { let c = n.kids[i]; while (c.kind === 'folder' && c.kids.length === 1 && c.kids[0].kind === 'folder' && !(served.has(c.id) && served.has(c.kids[0].id))) { const d = c.kids[0]; if (served.has(c.id)) served.set(d.id, served.get(c.id)); d.name = c.name + '/' + d.name; d.parent = n; d.summary = d.summary || c.summary; N.set(c.id, d); c.gone = true; n.kids[i] = c = d; } join(c); } })(root);
+  (function join(n) { for (let i = 0; i < n.kids.length; i++) { let c = n.kids[i]; while (c.kind === 'folder' && !c.part && c.kids.length === 1 && c.kids[0].kind === 'folder' && !(served.has(c.id) && served.has(c.kids[0].id))) { const d = c.kids[0]; if (served.has(c.id)) served.set(d.id, served.get(c.id)); d.name = c.name + '/' + d.name; d.parent = n; d.summary = d.summary || c.summary; N.set(c.id, d); c.gone = true; n.kids[i] = c = d; } join(c); } })(root);
   nodes = nodes.filter(n => !n.gone); nameServices(data);
   nodes.forEach((n, i) => { n.path = n.path || ''; n.seq = i; }); readChanges();
   for (const e of data.edges) {
@@ -422,12 +423,12 @@ function load(data) {
     for (const s of e.sites || []) { if (!per.has(s.line)) per.set(s.line, []); per.get(s.line).push({a: s.startCol, b: s.endCol, to: b, kind: e.kind, sure: edge.sure && !s.guessed}); }
   }
   hiddenLinks(data.edges); ASPECT = innerWidth < 700 ? 1 : 1.5; CHIP = innerWidth < 700 ? 112 : 152;
-  $('mind').hidden = !runLive(); $('keyx').hidden = !data.ai && !runLive(); measure(); readSystems(data); readAccess(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes);
+  $('mind').hidden = !runLive(); $('keyx').hidden = !data.ai && !runLive(); measure(); if (data.mask) maskMeasure(); readSystems(data); readAccess(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes || !!data.mask);
   root.w = WORLD; root.h = WORLD * clamp((H - m.t - m.b) / (W - m.l - (beside ? sideW + 12 : m.r)), .45, 1.5); place(root, 0, 0); keepBase(); spread(); describe(root); for (const t of root.sys) if (t.ents) furnish(t);
   document.title = root.name + ' code map';
   $('panel').hidden = true; document.body.classList.remove('open'); teaching = false; $('hint').style.opacity = 1;
   resize(); if (beside) overview(); const v = fit(root); [cx, cy, k] = [v.x, v.y, v.k]; whole.k = fitAll(root).k; showAir(); trailKey = heard = overWire = null; wires = []; backs();
-  if (wide() && !kindsHere.length) { const s = starts()[0]; if (s) { let t = s; while (t.parent && t.parent !== root) t = t.parent; lens = hot = t; t.grow = 1; } }
+  if (wide() && !kindsHere.length && !data.mask) { const s = starts()[0]; if (s) { let t = s; while (t.parent && t.parent !== root) t = t.parent; lens = hot = t; t.grow = 1; } }
   dirty();
 }
 
@@ -1299,7 +1300,7 @@ const tint = n => n.kind === 'system' ? hueOf(n.type) : n.hub ? P.red : P.hue;
 const tall = (n, s) => CHIP > 130 && !n.twin && group(n) === 'function' && n.h * k > 46 * s;
 /* Where a part is drawn right now. Tiles keep one size until there is room for a card. */
 function rest(n) {
-  if (n.kind === 'system') return restSys(n); if (n.ent || shelf(n)) return restEnt(n); if (n.fld || n.def) return restFld(n);
+  if (n.kind === 'system') return restSys(n); if (n.part) return restPart(n); if (n.ent || shelf(n)) return restEnt(n); if (n.fld || n.def) return restFld(n);
   const rw = n.w * k, rh = n.h * k, s = Math.min(1, n.slot * k * .9 / CHIP), t = ease(CHIP, CHIP * 1.65, rw), chip = Math.max(CHIP * s, Math.min(n.slot * k * .84, (textW(withTakes(n), BOLD) * 13.5 + 68) * s)), w = lerp(chip, Math.max(rw, CHIP * s), t), h = lerp((hasLine(n) && rh > 46 * s ? 57 : tall(n, s) ? 54 : 36) * s, rh, t), x = sx(n.x + n.w / 2), y = sy(n.y + n.h / 2);
   return {x: x - w / 2, y: y - h / 2, w, h, s, t};
 }
@@ -1379,6 +1380,7 @@ function untangle(n, links, list) {
 /* The links drawn while nothing is pointed at. Where many parts use one, their wires join on the way to it;
    otherwise what one part uses leaves it as one wire that branches. */
 function resting(n) {
+  if (n === root && M.mask) return [];
   if (n.chart) return chartWays(n);
   return ways(n, 'rest', () => {
     /* The fuller a place is, the fewer faint links it shows: a crowded class keeps only its main ones. */
@@ -1453,7 +1455,7 @@ function open(n, a, closed) {
   const dim = act && !hot ? .4 : routeWay() && !hot ? .2 : lit() && !inside(n, lit()) ? .5 : 1; g.strokeStyle = P.soft; g.lineWidth = 1;
   /* At rest only the main links are bright; pointing at a part brings up all of its own. Wires that share a way are drawn as one. */
   const groups = new Map(), busy = (lit() && lit().parent === n ? .55 : 1) * (asideIn === n ? clamp(1 - shove / 16, 0, 1) : 1);
-  if (n.chart) drawChart(n, near * dim * busy, ground); else for (const r of resting(n)) { if (!r.pts) continue; const p = r.link.p, key = r.link.net + (p.main ? 'm' : 'f') + (p.back ? 'b' : '') + (p.gone ? 'g' : p.isNew ? 'n' : '') + (p.unsure ? 'u' : '') + (p.over || ''); let q = groups.get(key); if (!q) groups.set(key, q = {list: [], p, count: 0}); q.count = Math.max(q.count, p.count); const way = curves(r.pts, formNow(r.link.a), formNow(r.link.b)); if (p.feet) { way.feet = [p.feet[r.link.a.seq], p.feet[r.link.b.seq]]; way.wide = Math.min(r.link.a.w, r.link.b.w) * k; } q.list.push(way); if (r.link.flip) q.flip = true; }
+  if (n === root && onMask()) drawFlow(n, near); else if (n.chart) drawChart(n, near * dim * busy, ground); else for (const r of resting(n)) { if (!r.pts) continue; const p = r.link.p, key = r.link.net + (p.main ? 'm' : 'f') + (p.back ? 'b' : '') + (p.gone ? 'g' : p.isNew ? 'n' : '') + (p.unsure ? 'u' : '') + (p.over || ''); let q = groups.get(key); if (!q) groups.set(key, q = {list: [], p, count: 0}); q.count = Math.max(q.count, p.count); const way = curves(r.pts, formNow(r.link.a), formNow(r.link.b)); if (p.feet) { way.feet = [p.feet[r.link.a.seq], p.feet[r.link.b.seq]]; way.wide = Math.min(r.link.a.w, r.link.b.w) * k; } q.list.push(way); if (r.link.flip) q.flip = true; }
   for (const main of [false, true]) for (const q of groups.values()) {
     const T = q.p.type, pick = only && T === only, ch = !T && pairHue(q.p); if (!(q.p.main || ch) !== !main) continue; g.strokeStyle = g.fillStyle = T ? hueOf(T) : ch || (q.p.back ? P.turn : P.soft); g.setLineDash(q.p.gone ? [2, 4] : q.p.unsure ? [4, 5] : []); g.globalAlpha = near * dim * busy * (pick ? 1 : only ? .3 : 1) * (T ? pick ? .9 : main ? q.p.via ? .5 : .8 : .3 : main ? clamp(.42 + Math.log2(q.count) * .06, .42, .75) : q.p.flow ? .15 : .22); g.lineWidth = main ? clamp(.9 + Math.log2(q.count) * .16, .9, 1.9) : 1; if (ch) { g.globalAlpha = near * (routeWay() && !hot ? .25 : 1) * (lit() && lit().parent === n ? .6 : .95); g.lineWidth = 1.5; } g.beginPath(); q.list.forEach(trace); g.stroke(); g.setLineDash([]);
     if (main || pick) for (const c of q.list) if (c.feet) feet(c, ground); else tip(q.flip ? back(c) : c);
@@ -1465,11 +1467,11 @@ function open(n, a, closed) {
 const lit = () => hot && !hot.link ? hot : sel;
 
 function render() {
-  const d = cv.width / W; g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.fillStyle = P.bg; g.fillRect(0, 0, W, H); drawn = 0; spots = []; laid = []; now = performance.now(); stepAside();
+  const d = cv.width / W; g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.fillStyle = P.bg; g.fillRect(0, 0, W, H); drawn = 0; spots = []; laid = []; now = performance.now(); stepAside(); drawVeil();
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.textRendering = 'optimizeSpeed'; g.fontVariantLigatures = 'none';
   const closed = []; open(root, 1, closed);
   const steps = act && !hot && !dives.length, joined = steps ? drawSteps() : drawLinks(closed); if (act && route) routeOff(); if (routeLit()) drawRoute();
-  paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); dives.forEach(drawDive); if (steps) drawRider(); else drawKey();
+  paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); dives.forEach(drawDive); if (steps) drawRider(); else drawKey();
   g.globalAlpha = 1; chrome(); runFrame();
 }
 
@@ -1494,7 +1496,7 @@ function shut(n, a, joined) {
   g.globalAlpha = a * (quiet ? .6 : 1); g.lineWidth = 1; g.strokeStyle = on || tied ? tint(n) : n.hub ? P.red + '99' : P.line; if (isGone(n)) { g.setLineDash([5, 4]); if (!on && !tied) g.strokeStyle = CHANGE.removed + 'aa'; } g.strokeRect(q.x, q.y, q.w, q.h); g.setLineDash([]);
   if (n.hub || on || q.t > .5) { g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, q.t > .5 || on ? 2 : 1.5); }
   if (tied) { g.fillStyle = tint(n); g.fillRect(q.x - 1, q.y, 2.5, q.h); }
-  if (on && q.t > .5) corners(q.x, q.y, q.w, q.h, tint(n)); if (act && act.real && act.real.pair) pairTag(n, q); if (act && act.real) ownTag(n, q); if (picking) pickTag(n, q); if (routeLit()) routeTag(n, q);
+  if (on && q.t > .5) corners(q.x, q.y, q.w, q.h, tint(n)); if (act && act.real && act.real.pair) pairTag(n, q); if (act && act.real) ownTag(n, q); if (picking) pickTag(n, q); if (routeLit()) routeTag(n, q); if (mask) maskTag(n, q);
   g.globalAlpha = a * (quiet ? .72 : 1);
   const c = settle(n, 'full', q.t > .62 ? 1 : 0, 260);
   if (c < .5) tile(n, q, a * (quiet ? .72 : 1) * (1 - c * 2));
@@ -1514,6 +1516,7 @@ function nameOnly(n, q) {
   const s = clipMid(name, BOLD, px, room); g.fillStyle = /block|docs/.test(n.kind) ? P.soft : P.ink; put(s, q.x + (q.w - textW(s, BOLD) * px) / 2, q.y + q.h / 2 + .5, px, BOLD);
 }
 function tile(n, q, a) {
+  if (n.part) return partTile(n, q, a);
   if (n.ent || shelf(n)) return entTile(n, q, a); if (n.fld || n.def) return fldTile(n, q, a);
   const s = q.s, y = q.y + 18 * s, px = 13.5 * s; g.globalAlpha = a;
   if (px < 7.4 && q.w > 34 && q.h > 9) return nameOnly(n, q);
@@ -1552,7 +1555,7 @@ function steps(n, w) {
   for (let i = 0; i < Math.min(lines, docs ? 3 : 1); i++) add('about', i, 16.5, true);
   for (let i = 0; i < Math.min(12, told.length); i++) add('say', i, 17, i < (small ? 3 : 5));
   const ai = aiLines(n, fit * 12.5 / 11.5 - 2); for (let i = 0; i < Math.min(ai.length, 3); i++) add('ai', i, 15, i < 2);
-  if (seen) add('bars', 0, 49, true);
+  if (seen && !madeUp(n)) add('bars', 0, 49, true);
   const all = n.kids.length ? insides(n) : [], rows = Math.ceil(all.length / 2), links = docs ? [] : strongest(n), code = n.code && !docs && !small && !isXml(n) ? n.range.endLine - n.range.startLine + 1 : 0;
   let r = 0, l = 0, c = 0; const inside = to => { if (!r && rows && to) add('insidehead', 0, 24, true); for (; r < Math.min(to, rows); r++) add('inside', r, 28, !r); }, link = to => { if (!l && links.length && to) add('linkhead', 0, 24, small); for (; l < Math.min(to, links.length); l++) add('link', l, 17.5, small && l < 2); }, body = to => { if (!c && code && to) add('codehead', 0, 26); for (; c < Math.min(to, code); c++) add('code', c, 15); };
   inside(3); for (let i = docs ? 3 : 1; i < lines; i++) add('about', i, 16.5);
@@ -1621,7 +1624,7 @@ function inner(n, a) {
   const o = ease(.55, 1, opened(n)), x = sx(n.x), y = sy(n.y), w = n.w * k, hh = n.head * k; if (o <= 0) return;
   if (y + hh > 0 && y < H) {
     const u = hh / 126 / (n.kids.length ? Math.max(1, k / fitAll(n).k) : 1), pad = 20 * u, m = room(), r = Math.max(x + Math.min(w, 700 * u), Math.min(x + w, W - m.r + 14)) - pad; g.globalAlpha = a * Math.min(1, o * 1.5);
-    const wideHead = w / u > 760 && !stored(n) && !/variable|docs/.test(n.kind) && !isXml(n), width = r - x - pad, space = width - (wideHead ? 330 * u : 0); let ty = y + 23 * u; const s = Math.max(u, .72);
+    const wideHead = w / u > 760 && !madeUp(n) && !stored(n) && !/variable|docs/.test(n.kind) && !isXml(n), width = r - x - pad, space = width - (wideHead ? 330 * u : 0); let ty = y + 23 * u; const s = Math.max(u, .72);
     icon(n, x + pad + 5 * s, ty, 5 * s, tint(n)); g.fillStyle = tint(n); const kw = put(kindOf(n).toUpperCase(), x + pad + 19 * s, ty, 11 * s, CODEB, space, o); g.fillStyle = P.dim; const pw = put(plainPath(n.path) + (n.code ? ' : ' + n.range.startLine : ''), x + pad + 19 * s + kw + 10 * s, ty, 11 * s, CODE, space - kw - 30 * s, o); const ew = canEdit(n) && o > .5 ? editKey(n, x + pad + 19 * s + kw + pw + 24 * s, ty, s) : 0, xw = canExplain(n) && !act && o > .5 ? explainKey(n, x + pad + 19 * s + kw + pw + ew + 24 * s, ty, s) : 0; if (space - kw - pw - ew - xw - 60 * s > 150 * s) changeNote(n, x + pad + 19 * s + kw + pw + ew + xw + 28 * s, ty, 11 * s, o, space - kw - pw - ew - xw - 60 * s);
     ty += 28 * u; g.fillStyle = P.ink; const tw = put(n.fld ? n.name : title(n), x + pad, ty, 24 * u, BOLD, space, Math.max(o, .7)); if (sysLines(n).length && space - tw > 150 * u && 11 * u > 6) { const t = group(n) === 'function' ? sysLines(n)[0] : null; sysRow(t, n, x + pad + tw + 16 * u, ty, space - tw - 16 * u, Math.max(u, .8)); } ty += 26 * u; g.fillStyle = P.soft;
     const byAi = !n.summary && aiOf(n), lines = byAi ? aiLines(n, 41) : wrapped(n, 44), rows = 14 * u > 9 ? 2 : 0; for (let i = 0; i < Math.min(rows, lines.length); i++) { put(i === 1 && lines.length > 2 ? lines[i] + '…' : lines[i], x + pad + (byAi ? aiMark.width * u : 0), ty, (byAi ? 13 : 14) * u, TEXT, space, o); if (byAi && !i) { aiMark(x + pad, ty, u); g.fillStyle = P.soft; } ty += 19 * u; }
@@ -1642,7 +1645,7 @@ function code(n, a) {
       g.globalAlpha = a * (1 - near) * .6;
       rows.forEach(([no, kind, of], j) => { const t = lineSet(of.path)[no - 1] || '', s = t.trimStart(); if (s) { g.fillStyle = kind ? ROWHUE[kind] : P.dim; g.fillRect(bx + Math.max(0, t.length - s.length - n.ind) * cw, y0 + (i0 + j) * lh + lh * .25, Math.min(s.length, MAXCOL) * cw, Math.max(.5, lh * .4)); } });
     }
-    if (near <= 0) continue;
+    if (near <= 0) { if (mask) maskCode(n, rows, bx, y0, i0, lh, e, cw, a, near); continue; }
     if (n.change && n.change.rows) { const spans = rowSpans(n); rows.forEach(([, kind], j) => { const s = spans.get(c * n.per + i0 + j); if (s && s[1] > s[0]) { g.globalAlpha = a * near * .3; g.fillStyle = ROWHUE[kind]; g.fillRect(bx + Math.max(0, s[0] - n.ind) * cw, y0 + (i0 + j) * lh + lh * .08, Math.min(MAXCOL, s[1] - s[0]) * cw, lh * .84); } }); }
     const px = e * CW / textW('0', CODE), plain = CODE.replace('$', px.toFixed(2) + 'px'), bold = CODEB.replace('$', px.toFixed(2) + 'px'); g.globalAlpha = a * near; g.font = plain;
     if (e > 6.5) { g.textAlign = 'right'; rows.forEach(([no, kind], j) => { g.fillStyle = kind ? ROWHUE[kind] : P.faint; g.fillText(kind === 2 ? '−' : no, bx - 1.1 * e, y0 + (i0 + j + .5) * lh); }); g.textAlign = 'left'; }
@@ -1655,6 +1658,7 @@ function code(n, a) {
       }
       if (kind === 2) g.globalAlpha = a * near;
     });
+    if (mask) maskCode(n, rows, bx, y0, i0, lh, e, cw, a, near);
   }
 }
 
@@ -1672,7 +1676,7 @@ function strongest(n) { if (n.strong) return n.strong; const {out, into} = ends(
 function shown(n) { let best = n; for (let p = n; p; p = p.parent) if (p !== root && p.parent && opened(p.parent) <= .5) best = p.parent; return best; }
 let moving = false;
 function drawLinks(closed) {
-  moving = false; travelling = null; wires = []; budget = performance.now() + 5; const it = lit(); if (!it) return null;
+  moving = false; travelling = null; wires = []; budget = performance.now() + 5; const it = lit(); if (!it || it.part && onMask()) return null;
   const from = shown(it), isOpen = opened(from) > .5; if (from.code && from.em * k > 8) return null;
   const {out, into} = ends(it), many = new Map();
   for (const [set, dir] of [[into, 1], [out, 0]]) for (const v of set.values()) {
@@ -1963,10 +1967,10 @@ function whole(from) { remember(); hot = null; if (wide() && !$('panel').hidden)
 /* ---- Details ---- */
 const KIND = {folder: 'Folder', file: 'File', class: 'Class', interface: 'Interface', enum: 'Enum', module: 'Module', type: 'Type', function: 'Function', method: 'Method', block: 'Code', variable: 'Variable', docs: 'Docs', project: 'Project'};
 const kindName = n => n.kind === 'system' ? SYS[n.type].one : kindOf(n);
-const kindOf = n => n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
+const kindOf = n => n.part && n.part.ids.length === 1 && n.kind !== 'folder' ? (n.nativeKind === 'table' ? 'Table' : KIND[n.kind] || 'Item') + ' · ' + n.name : n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
 /* Of several methods with one name, which: area(int). */
 const withTakes = n => n.takes === undefined ? n.name : n.name + '(' + n.takes + ')', exactName = n => n.takes === undefined ? title(n) : title(n) + '(' + n.takes + ')';
-const title = n => n.twin ? title(n.twin) : n.lib ? n.name : n.step ? n.step.type === 'start' ? n.parent.name : n.name : (n.kind === 'method' || n.kind === 'variable') && n.parent && !/file|module/.test(n.parent.kind) ? n.parent.name.replace(/^(impl|extension) (.* for )?/, '') + '.' + n.name : n.name;
+const title = n => n.part ? n.part.name : n.twin ? title(n.twin) : n.lib ? n.name : n.step ? n.step.type === 'start' ? n.parent.name : n.name : (n.kind === 'method' || n.kind === 'variable') && n.parent && !/file|module/.test(n.parent.kind) ? n.parent.name.replace(/^(impl|extension) (.* for )?/, '') + '.' + n.name : n.name;
 const where = n => n.kind === 'folder' || n.kind === 'file' ? plainPath(n.path) : plainPath(n.path) + (n.range ? ', line ' + n.range.startLine : '');
 const closer = () => { const b = el('button', {className: 'x', ariaLabel: 'Close details', title: 'Close (D)', onclick: () => { shutSide(); cv.focus({preventScroll: true}); }}); b.append($('shut').firstElementChild.cloneNode(true)); return b; };
 const TESTS = /(^|[\/_.-])(tests?|specs?|__tests__|testing|examples?|benchmarks?|docs?|samples?)([\/_.-]|$)|Tests?(\/|\.\w+$)/;
@@ -1995,6 +1999,7 @@ function waysIn(body, most) { const ways = entries().slice(0, most); if (ways.le
 function showWays() { sel = hot = null; const {top, body} = head(root, 'Follow an action', 'Pick a start and the steps it sets off play on the map, one after another.', ''); top.querySelector('.kind').remove(); waysIn(body, 5); body.querySelector('h3').textContent = 'Good places to start'; body.append(el('section', {}, el('p', {className: 'note', textContent: 'Or find any other function, open it and choose "Follow it".'}))); body.querySelector('.row').focus({preventScroll: true}); dirty(); }
 /* For someone who has never seen this code: what it is, where to begin, what everything leans on. */
 function overview() {
+  if (mask && !listing) return maskPanel();
   for (const e of document.querySelectorAll('#key .sf')) e.hidden = !nodes.some(n => n.flow); for (const e of document.querySelectorAll('#key .sv')) e.hidden = !nodes.some(n => n.svc);
   if (listing) { sel = null; listMark(); return dirty(); } if (routing) { sel = null; return dirty(); }
   sel = null; const langs = Object.entries(languagesNow()), sum = langs.reduce((s, l) => s + l[1], 0) || 1, {body} = head(root, root.name, root.summary ? root.about : '', root.stats + (hiddenParts.length ? ', without tests' : ''));
@@ -2015,16 +2020,17 @@ const branch = (n, t, dir) => (dir ? n.ins : n.outs).filter(e => e.kind === 'nex
 function choose(n) {
   if (n === root) n = null; sel = n; act = null; dirty(); if (routing) { sel = null; return; } if (listing && !(n && n.kind === 'system')) return listMark(); if (!n) { $('panel').hidden = true; document.body.classList.remove('open'); return; }
   if (n.kind === 'system') return chooseSys(n); if (n.twin) { const keep = n; if (!N.has(n.twin.id)) return; n = n.twin; sel = keep; } else if (n.store) return chooseModel(n);
-  const {top, body} = head(n, title(n), n.about, n.kind === 'folder' ? n.path : where(n)), acts = el('div', {className: 'acts'}, el('button', {textContent: 'Go to it', onclick: () => go(n)})); if (!isGone(n) && follows(n)) acts.prepend(el('button', {textContent: 'Read its steps', title: 'Play the steps this sets off, one after another, read from the code: nothing runs', onclick: () => follow(n)})); if (!isGone(n) && runnable(n) && runLive()) acts.append(el('button', {textContent: 'Build a scenario', title: 'A scenario for this function alone: fill in its values in a form, run it for real, and replay what it did', onclick: () => ownFor(n)})); if (canEdit(n)) acts.append(el('button', {textContent: 'Edit', title: 'Change this code in its card (E). You see the change before it is saved', onclick: () => editOpen(n)})); if (!isGone(n)) acts.append(routeButton(n));
+  const {top, body} = head(n, title(n), n.about, n.kind === 'folder' ? n.path : where(n)), acts = el('div', {className: 'acts'}, el('button', {textContent: 'Go to it', onclick: () => go(n)})); if (!isGone(n) && follows(n)) acts.prepend(el('button', {textContent: 'Read its steps', title: 'Play the steps this sets off, one after another, read from the code: nothing runs', onclick: () => follow(n)})); if (!isGone(n) && runnable(n) && runLive()) acts.append(el('button', {textContent: 'Build a scenario', title: 'A scenario for this function alone: fill in its values in a form, run it for real, and replay what it did', onclick: () => ownFor(n)})); if (canEdit(n)) acts.append(el('button', {textContent: 'Edit', title: 'Change this code in its card (E). You see the change before it is saved', onclick: () => editOpen(n)})); if (!isGone(n)) acts.append(routeButton(n)); if (mask) acts.append(el('button', {textContent: 'On the whole map', title: 'Close the flow and go to this code among all the rest', onclick: () => maskClose(n)}), el('button', {textContent: 'Back to the flow', onclick: () => { maskPanel(); toFlow(); }}));
   if (n.flow && n.kids.some(c => c.step) && !isGone(n)) acts.prepend(el('button', {textContent: 'Read its steps', title: 'Play the steps of this flow, one after another: nothing runs', onclick: () => follow(chartOf(n).start)}));
   if (n.range) { const b = el('button', {textContent: 'Copy code'}); b.onclick = () => navigator.clipboard.writeText(lineSet(n.path).slice(n.range.startLine - 1, n.range.endLine).join('\n')).then(() => b.textContent = 'Copied', () => b.textContent = 'Copying was blocked'); acts.append(b); }
   top.append(acts);
   if (n.hub) top.append(el('p', {textContent: words(n.fanin, 'file depends', 'files depend') + ' on this. Changes here reach far.'}));
   explainPart(body, n); changePart(body, n); if (n.says && n.says.length) part(body, n.flow ? 'About this flow' : n.svc ? 'About this ' + kindOf(n).toLowerCase() : n.step ? 'What it does' : 'What it says', '', el('dl', {className: 'doc1'}, ...n.says.flatMap(([a, b]) => [el('dt', {textContent: a}), el('dd', {textContent: b})]))); savedBy(body, n); modelPart(body, n); sysParts(body, n);
   accessPart(body, n); usedPart(body, n);
-  if (!/block|docs|variable/.test(n.kind) && !isXml(n)) part(body, 'Compared with other ' + ({folder: 'folders', file: 'files', type: 'types', function: 'functions'}[group(n)] || 'parts'), '', radar(n));
+  if (!/block|docs|variable/.test(n.kind) && !isXml(n) && !madeUp(n)) part(body, 'Compared with other ' + ({folder: 'folders', file: 'files', type: 'types', function: 'functions'}[group(n)] || 'parts'), '', radar(n));
   if (n.signature && n.kind !== 'folder') part(body, n.kind === 'variable' ? 'Defined as' : 'Signature', '', el('pre', {textContent: n.signature}));
   const big = biggest(n).slice(0, 5); if (big.length && !n.flow) part(body, 'Biggest parts', 'share of lines', ...big.map((c, i) => meter(withTakes(c), c.loc / (n.loc || 1), Math.round(100 * c.loc / (n.loc || 1)) + '%', 'hot')));
+  if (madeUp(n)) return;
   const {out, into} = ends(n), whole = n.kind === 'file' || n.kind === 'folder';
   for (const [name, set, dir] of [['Uses', out, 0], ['Used by', into, 1]]) {
     const by = new Map();
@@ -2421,7 +2427,7 @@ let act = null;                                    /* {top, rows, list, i, on, t
 let pace = 1; try { pace = +localStorage.getItem('codemap-pace') || 1; } catch {}
 const CYCLE = 3600;
 const follows = n => !!n && !!n.range && /function|block/.test(group(n)) && callsIn(n).list.length > 0;
-function follow(n) { return runRead(n); }
+function follow(n) { return runRead(maskLeave(n)); }
 function followOld(n, given) { remember(); hot = null; marked = null; act = {top: plan(n), i: 0, on: true, t0: 0, depth: 0, stop: null, given: new Map(given ? [[n.id, given]] : []), said: new Map(), tuned: !!(act && act.tuned)}; lineUp(); showSteps(); toStep(0); }
 /* Which steps play: those that are open, without the ones your values rule out. */
 function lineUp() { act.rows = []; (function walk(s) { act.rows.push(s); settle2(s); if (s.open && !s.skip) stepsIn(s).forEach(walk); })(act.top); act.list = act.rows.filter(s => !s.skip); }
@@ -2844,6 +2850,7 @@ function runBuild() {
 const runLive = () => M.live && !M.live.demo && location.protocol.startsWith('http');
 /* The bar on its own: nothing has run yet, or you asked for another run. */
 function runOpen() {
+  if (mask) maskClose();
   runBuild(); const runs = (M.runs || []).filter(r => r.events && r.events.length);
   if (runs.length && !(act && act.real)) return runShow(runs[runs.length - 1]);
   $('dock').hidden = false; document.body.classList.add('running'); $('rbody').hidden = $('rnav').hidden = true; $('rout').hidden = $('rfail').hidden = $('rcmp').hidden = $('rpair').hidden = true; $('dock').classList.remove('two'); $('rcard').hidden = true; runFit(); runSay('<b>Pick what should happen, then watch it step by step on the map.</b> ' + (runLive() ? 'Type a command the way you would in a terminal, or the name of a function, or pick below. <b>Build a scenario</b> opens a builder: you pick a function or a method, fill in its values in a form, and can skip parts of the code with mocks. <b>A real run</b> runs it once on your computer and writes down every step with its real values. It does real things, such as writing to a database, so a test is the safest thing to run. It works for Python, JavaScript, TypeScript, Java and Rust. <b>Read from the code</b> runs nothing: it shows which calls the code makes, in order, without values.' : 'Type the name of a function, or pick a start below: its steps are <b>read from the code</b>, so nothing runs and there are no values. For a <b>real run</b>, with the real values, type <code>overfly</code> in the folder of the code (Python, JavaScript, TypeScript, Java and Rust), or record one into the page with <code>--run "your command"</code>.')); $('rcmd').readOnly = false; $('rgo').textContent = 'Run it'; $('rgo').disabled = !runLive(); $('rcmd').focus(); runSuggest(); dirty();
@@ -4431,7 +4438,7 @@ function linkHere() {
   if (act) return ''; const v = standing(), old = [cx, cy, k], out = [], add = (key, s) => out.push(key + '=' + encodeURIComponent(s).replace(/%2F/g, '/').replace(/%2C/g, ',').replace(/%20/g, '+')); [cx, cy, k] = [v.x, v.y, v.k];
   try {
     const n = holder(), all = fitAll(n).k, [mx, my] = screenMid(), x = cx + mx / k, y = cy + my / k, rel = k / all, r = (f, d) => +f.toFixed(d);
-    if (n !== root) add('in', linkId(n));
+    if (mask) add('flow', mask.d.key); if (n !== root) add('in', linkId(n));
     if (n.code && rel > 1.05) { const i = marked && marked.n === n ? 0 : rowNear(n, x, y); add('line', i ? i : marked.line); }
     else if (Math.abs(rel - 1) > .03 || Math.hypot(x - n.x - n.w / 2, y - n.y - n.h / 2) * k > 12) add('at', [r((x - n.x) / n.w, 4), r((y - n.y) / n.h, 4), r(rel, 3), r(nearer(n, all), 3)].join());
     if (v.at && !v.at.link) add('on', linkId(v.at)); if (sel && !listing) add('show', linkId(sel)); return out.length ? '#' + out.join('&') : '';
@@ -4442,6 +4449,7 @@ function rowNear(n, x, y) { const c = clamp(Math.floor((x - n.x - n.fx) / n.em /
 /* Goes where a link says. `now` is for a page that has just opened: there is nothing to fly from. */
 function openLink(hash, now) {
   const q = new Map(); for (const s of hash.replace(/^#/, '').split('&')) { const i = s.indexOf('='); if (i > 0) try { q.set(s.slice(0, i), decodeURIComponent(s.slice(i + 1).replace(/\+/g, ' '))); } catch {} }
+  const flow = q.get('flow'), drawn = flow && flowsHere().find(d => d.key === flow); if (drawn && drawn.parts.length) { if (!mask || mask.d.key !== flow) maskOpen(drawn, q.size > 1); if (q.size < 2) return true; } else if (mask) maskClose();
   if (!['in', 'at', 'on', 'show', 'line'].some(key => q.has(key))) return false; const id = q.get('in');
   /* A link into the tests brings them back, for this visit. */
   if (testsOff && [id, q.get('on'), q.get('show')].some(s => s && !N.has(s) && hiddenParts.some(n => n.id === s))) { testsOff = false; renewMap(M); }
@@ -4974,6 +4982,7 @@ const routeNear = n => { if (isSys(n) || n.ent) return routeWhere(n); let s = n;
 const routeWay = () => route && route.found && route.found.ways[route.at] || null;
 function routeOff() { const had = routing; route = null; routing = false; $('route').setAttribute('aria-pressed', false); if (had) shutSide(); dirty(); }
 function routeStart(n) {
+  n = maskLeave(n);
   if (act) stopFollow(); route = {from: null, to: null, pick: 'from', found: null, at: 0, step: -1, t0: 0}; hot = null; peeked = null; if (n && n !== root) { const end = n.ent || n.fld || isSys(n) && n.side === 'out' ? 'to' : 'from'; return routeSet(end, n); } routePanel(); dirty();
 }
 function routeSet(end, n) {
@@ -5044,7 +5053,7 @@ function routeShow() { const w = routeWay(); if (!w) return; route.t0 = 0; remem
 function routeStep(i) { const w = routeWay(); route.step = i; route.t0 = 0; routeMark(); remember(); hot = null; marked = null; const f = routeFrame([w.steps[i]]); moveTo(fit(f, 0, mid(w.steps[i].b.ent || isSys(w.steps[i].b) ? w.steps[i].a : w.steps[i].b))); }
 /* Which parts are on the route: these stay bright, and so does what they are in. */
 const routeLit = () => !!route && !act && (!!routeWay() || !!(route.from || route.to));
-const offRoute = n => !!routeWay() && !act && !(route.now && route.now.has(n));
+const offRoute = n => !!mask && maskDims(n) || !!routeWay() && !act && !(route.now && route.now.has(n));
 function drawRoute() {
   const w = routeWay(), now1 = route.now = new Map(), put1 = (n, no) => { if (!now1.has(n)) now1.set(n, []); if (!now1.get(n).includes(no)) now1.get(n).push(no); }; route.lines = []; if (!w) { for (const [n, t] of [[route.from, 'From'], [route.to, 'To']]) if (n) put1(shown(n), t); return; }
   route.here = current(); let no = 0; w.steps.forEach((l, i) => {
@@ -5065,7 +5074,10 @@ function drawRouteTop() {
 }
 /* The frame and the numbers on a part of the route. A part that is still shut can hold several steps: "2–4". */
 function routeTag(n, q) {
-  const nos = route.now && route.now.get(n); if (!nos || q.w < 10) return; const runs1 = []; for (const v of nos) { const r = runs1[runs1.length - 1]; if (r && typeof v === 'number' && r[1] === v - 1) r[1] = v; else runs1.push([v, v]); } const t = runs1.map(([a, b]) => a === b ? a : a + '–' + b).join(', ');
+  const nos = route.now && route.now.get(n); if (nos) numberTag(nos, q);
+}
+function numberTag(nos, q) {
+  if (q.w < 10) return; const runs1 = []; for (const v of nos) { const r = runs1[runs1.length - 1]; if (r && typeof v === 'number' && r[1] === v - 1) r[1] = v; else runs1.push([v, v]); } const t = runs1.map(([a, b]) => a === b ? a : a + '–' + b).join(', ');
   g.save(); g.setLineDash([]); g.globalAlpha = 1; g.strokeStyle = P.hue; g.lineWidth = 2; g.strokeRect(q.x - 1, q.y - 1, q.w + 2, q.h + 2); const s = q.w > 60 ? 11.5 : 9, w = textW(t, CODEB) * s + s, h = s * 1.45, x = q.x - 2, y = q.y - h + 2; g.fillStyle = P.hue; g.fillRect(x, y, w, h); g.fillStyle = '#0a0806'; put(t, x + s / 2, y + h / 2 + .5, s, CODEB); g.restore();
 }
 /* The route again after the map was made anew: the same parts by their ids. Tiles at the edge are new ones, so with those it ends. */
@@ -5106,7 +5118,7 @@ function testInside(n) {
 /* Called while the map is loaded, when every part knows what is in it. Takes the tests out, and folders that held nothing else. */
 function leaveTests() {
   hiddenParts = []; const files = nodes.filter(n => n.kind === 'file'), tests = testFiles(files); for (const n of nodes) if (n.kind !== 'file' && testInside(n)) tests.add(n);
-  testCount = files.filter(f => tests.has(f)).length; const some = tests.size > 0 && testCount < files.length; $('tests').hidden = !some; showTestsButton(); if (!some || !testsOff) return;
+  testCount = files.filter(f => tests.has(f)).length; const some = !M.mask && tests.size > 0 && testCount < files.length; $('tests').hidden = !some; showTestsButton(); if (!some || !testsOff) return;
   const gone = new Set(), drop = n => { if (gone.has(n)) return; gone.add(n); n.kids.forEach(drop); };
   for (const n of tests) { drop(n); for (let p = n.parent; p && p !== root && p.kind === 'folder' && p.kids.every(c => gone.has(c)); p = p.parent) gone.add(p); }
   hiddenParts = nodes.filter(n => gone.has(n)); nodes = nodes.filter(n => !gone.has(n)); for (const n of nodes) if (n.kids.length) n.kids = n.kids.filter(c => !gone.has(c)); for (const n of hiddenParts) { n.path = n.path || ''; N.delete(n.id); }
@@ -5573,6 +5585,7 @@ function twin(n, data) {
   const up = n.parent && n.parent.id, from = n.range ? n.range.startLine : 0, like = list.filter(m => m.kind === n.kind && m.name === n.name && m.path === n.path && !isGone(m) && (m.parent && m.parent.id || m.parent) === up); return like.sort((a, b) => Math.abs((a.range ? a.range.startLine : 0) - from) - Math.abs((b.range ? b.range.startLine : 0) - from))[0] || null;
 }
 function renewMap(data) {
+  const flow = mask && data !== M ? {key: mask.d.key, step: mask.step, view: heldView()} : null; if (flow) maskClose();
   const old = root, live2 = M.live, had = !!M.changes, runs2 = (M.runs || []).filter(r => !r.read && !r.pair && (r.files || []).every(p => M.sources[p] === data.sources[p] || r.texts && p in r.texts)), was = {only, sel, listing, shown: !$('panel').hidden}, way = route && route.from && route.to ? {from: route.from.id, to: route.to.id, shown: routing} : null; if (fly) { [cx, cy, k] = [fly.v.x, fly.v.y, fly.v.k]; fly = null; }
   act = null; dives = []; pend = 0; const now = {x: cx, y: cy, k}, been = past.length, held = [now, ...[...past, ...ahead].map(p => ({...p, act: null, at: null}))].map(anchor), at = twin2 => { for (let p = twin2; p; p = p.parent) { if (p === old) return root; const m = twin(p); if (m) return m; } return root; };
   marked = glance = overRow = overSide = overWire = null; load({...data, live: live2, runs: runs2}); for (const r of runs2) delete r.calls;
@@ -5580,7 +5593,7 @@ function renewMap(data) {
   if (was.only && kindsHere.includes(was.only)) only = was.only; bar(trailKey || root); if (!had && M.changes) dimRest = false; if (lister.of === old) lister.of = root; if (!M.changes && /changes|near/.test(lister.kind)) { lister.kind = null; was.listing = false; }
   teaching = false; $('hint').style.opacity = 0; hold();
   if (was.listing && was.shown) { sel = was.sel ? at(was.sel) : null; showList(); } else if (was.sel && at(was.sel) !== root) choose(at(was.sel)); else if (!was.shown) choose(null); else if (wide()) overview();
-  if (way) routeAgain(way); whole.k = fitAll(root).k; dirty();
+  if (way) routeAgain(way); whole.k = fitAll(root).k; dirty(); if (flow) maskAgain(flow);
 }
 addEventListener('keydown', e => {
   if (!M || edBox.open || $('dlg').open || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
@@ -5590,7 +5603,7 @@ addEventListener('keydown', e => {
 /* ---- A part explained in plain words by an AI. Only there when someone chose an AI (choose.js). Nothing is sent until you press
    "Explain"; the command does the asking (explain.js and ai.js there). A place that is explained also gives one line to the
    folders, files and types in it, and to the functions that matter most. ---- */
-const canExplain = n => !!M.ai && !isGone(n) && /^(project|folder|file|class|interface|enum|module|type|function|method)$/.test(n.kind);
+const canExplain = n => !!M.ai && !isGone(n) && !(n.part && n.id === 'part ' + n.part.id) && /^(project|folder|file|class|interface|enum|module|type|function|method)$/.test(n.kind);
 const aiOf = n => M.ai && M.ai.said[n.id] || null;
 const aiName = () => { const t = M.ai && M.ai.to; return t ? t.model || t.name : 'The AI'; };
 /* Who gets the code, in full. */
@@ -5796,6 +5809,203 @@ function bothGaveBox(box) {
   list.slice(0, 12).forEach(({c, d, say, times}) => { const b = el('button', {className: 'split', title: 'Go to where it gives this back', onclick: () => pairGo({c, m: c.m1})}, el('b', {textContent: rname(c)}), times > 1 ? ' ' + times + ' times' : ''); for (const [name, x, y] of d.slice(0, 3)) b.append(el('span', {className: 'why'}, name ? name + ': ' : '', ...(name ? twoSaid(x, y, 44) : twoSaid(c.a.ret, c.b.ret, 70)))); if (d.length > 3) b.append(el('span', {className: 'why', textContent: 'and ' + (d.length - 3) + ' more'})); box.append(b); });
   if (list.length > 12) box.append(el('p', {className: 'like say', textContent: 'and ' + (list.length - 12) + ' more'}));
 }
+/* ---- A drawn flow: one process as a mask over the code. Only the parts that take part in it are on the map, placed in the order in which
+   they come in, and each of them is still the real code: zoom in and it opens like anywhere else, with what belongs to the flow bright and
+   the rest dimmed. The drawing itself is a file in the project, looked up in the code before the page is made: see diagrams.js. ---- */
+let mask = null;                                   /* {d, whole, was, old, parts, step, on, clock, laps, born, shot, lit, core, nos, marks} */
+let veil = null;                                   /* the picture of before, on its way out: {shot, t0} */
+Object.assign(DRAWN, {person: 'M8 1.8A2.7 2.7 0 1 0 8 7.2 2.7 2.7 0 1 0 8 1.8M2.6 14.2C2.6 10.9 4.9 9.4 8 9.4S13.4 10.9 13.4 14.2'});
+const RISE = 950, GOES = 900, stands = s => clamp(700 + 42 * s.say.length, 1500, 3400), flowsHere = () => M && M.diagrams || [], onMask = () => !!mask && !!root && root === mask.root;
+const partHue = p => p.kind === 'person' ? P.ink : SYS[p.kind] ? hueOf(p.kind) : P.hue;
+
+/* The map of one flow, in the form of any other map, so that all the rest works on it as it is. */
+function maskData(all, d) {
+  const kids = new Map(), at = new Map(); for (const n of all.nodes) { at.set(n.id, n); if (n.parent !== null) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n); } }
+  const home = all.nodes.find(n => n.parent === null), nodes = [{...home, name: d.title, summary: d.about ? {text: d.about} : null, loc: 0, language: null}], keep = new Set();
+  const take = (n, parent, more) => { keep.add(n.id); nodes.push({...n, parent, ...more}); for (const c of kids.get(n.id) || []) take(c, n.id); };
+  const table = (t, parent, more) => { nodes.push({id: t.id, kind: 'block', nativeKind: 'table', name: t.name, parent, path: t.line ? t.path : '', language: /\.sql$/i.test(t.path) ? 'sql' : /\.prisma$/i.test(t.path) ? 'prisma' : (at.get(t.path) || {}).language, range: t.line ? {startLine: t.line, endLine: t.end} : undefined, loc: t.line ? t.end - t.line + 1 : t.fields, size: words(t.fields, 'field'), summary: null, ...more}); };
+  for (const p of d.parts) {
+    const own = p.ids.map(id => at.get(id) || p.tables.find(t => t.id === id)).filter(Boolean), put = (x, parent, more) => at.has(x.id) ? take(x, parent, more) : table(x, parent, more), says = partSays(d, p, own), summary = p.say ? {text: p.say} : null;
+    if (own.length === 1) put(own[0], home.id, {part: p, says, summary}); else { const id = 'part ' + p.id; nodes.push({id, kind: own.length ? 'folder' : 'block', nativeKind: own.length ? 'part' : p.kind || 'part', name: p.name, parent: home.id, path: '', language: null, loc: own.reduce((s, n) => s + (n.loc || n.end - n.line + 1 || 0), 0), size: own.length ? words(own.length, own.every(x => !at.has(x.id)) ? 'table' : 'piece') + (own.length > 1 ? '' : ' of code') : '', part: p, says, summary}); for (const x of own) put(x, id); }
+  }
+  return {...all, mask: true, nodes, edges: all.edges.filter(e => keep.has(e.from) && keep.has(e.to) && e.change !== 'removed'), systems: [], touches: [], reaches: [], outside: [], services: undefined, changes: undefined, model: all.model && {...all.model, stored: [], notes: []}};
+}
+/* A part put together for the flow, or a table: it has no links of its own to count and nothing to be compared with. */
+const madeUp = n => !!mask && (/^(part|table)$/.test(n.nativeKind) || !!n.part && !n.part.ids.length);
+const bare = id => id.split('#').pop().split('/').pop();
+function partSays(d, p, own) {
+  const out = d.steps.map((s, i) => [s, i]).filter(([s]) => s.from === p.id || s.to === p.id).map(([s, i]) => ['Step ' + (i + 1), s.say + (s.from === s.to ? '' : s.from === p.id ? ' → ' + partOf1(d, s.to).name : ' ← ' + partOf1(d, s.from).name)]);
+  if (own.length) out.push(['Code', own.slice(0, 4).map(n => n.name || bare(n.id)).join(', ') + (own.length > 4 ? ' and more' : '')]); else if (p.kind) out.push(['Note', 'Not code of this project']); for (const g of p.gone) out.push(['Gone', g + ' is no longer in the code']); return out;
+}
+const partOf1 = (d, id) => d.parts.find(p => p.id === id) || {name: id};
+const partHolding = n => { while (n && !n.part) n = n.parent; return n; };
+
+/* ---- Going in and out ---- */
+/* Where the parts stand on the map right now, so that they can leave from there. */
+function risesFrom(d) { const out = new Map(); for (const p of d.parts) for (const id of p.ids) { const n = N.get(id); if (!n) continue; const q = rest(shown(n)); out.set(p.id, {x: q.x, y: q.y, w: q.w, h: q.h}); break; } return out; }
+function keepShot() { if (calm.matches || !cv.width) return; const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); veil = {shot: c, t0: performance.now()}; }
+/* Under everything: what was there before fades away. */
+function drawVeil() { if (!veil) return; const a = 1 - ease(0, 1, (now - veil.t0) / 700); if (a <= 0) return void (veil = null); g.globalAlpha = a; g.drawImage(veil.shot, 0, 0, W, H); g.globalAlpha = 1; changing = true; }
+function maskOpen(d, still) {
+  if (!d || !d.parts.length) return; if (act) stopFollow(); if (route) routeOff(); toolsShow(null); const from = !mask && !still ? risesFrom(d) : null, inn = mask, whole = inn ? inn.whole : M;
+  const old = inn ? inn.old : new Map(nodes.map(n => [n.id, {raw: n.raw, level: n.level, peak: n.peak, hub: n.hub, fanin: n.fanin}])), was = inn ? inn.was : heldView(); if (!still) keepShot();
+  mask = {d, whole, was, old, from, parts: new Map(), step: -1, on: false, clock: 0, laps: 0, born: still || calm.matches ? 0 : performance.now()}; listing = false; load(maskData(whole, d)); mask.root = root; maskFind();
+  if (wide()) maskPanel(); const v = fitAll(root); [cx, cy, k] = [v.x, v.y, v.k]; whole2(); mask.on = !still && !calm.matches && d.steps.length > 0; if (mask.on) maskMark(); quiet(); dirty();
+}
+const whole2 = () => { whole.k = fitAll(root).k; }, heldView = () => { const a = anchor({x: cx, y: cy, k}); return {...a, n: null, id: a.n.id}; };
+/* Back to the whole map, where it was, or at `n`, a part of the flow. */
+function maskClose(n, line) {
+  if (!mask) return; const {whole: data, was} = mask, ids = n ? n.part && n.part.ids.length ? n.part.ids : [n.id] : []; keepShot(); mask = null; listing = false; for (const r of data.runs || []) delete r.calls; load(data);
+  const a = {...was, n: N.get(was.id) || root}; regain(a); [cx, cy, k] = [a.v.x, a.v.y, a.v.k]; hold(); quiet(); const to = ids.map(id => N.get(id)).find(Boolean); if (to) go(to, line); showOns(); dirty(); return to || null;
+}
+/* Tools that need all of the code leave the flow first. */
+const maskLeave = n => { if (!mask) return n; const to = n && n !== root ? n : null; return maskClose(to) || (n ? root : n); };
+/* The same flow after the map was made anew. */
+function maskAgain(was) { const d = flowsHere().find(d => d.key === was.key); if (!d || !d.parts.length) return; maskOpen(d, true); const a = {...was.view, n: N.get(was.view.id) || root}; regain(a); [cx, cy, k] = [a.v.x, a.v.y, a.v.k]; hold(); mask.step = Math.min(was.step, d.steps.length - 1); maskMark(); dirty(); }
+/* Which nodes stand for the parts, which code belongs to the steps, and at which lines. */
+function maskFind() {
+  const {d} = mask; mask.parts = new Map(root.kids.map(n => [n.part.id, n])); mask.core = new Set(); mask.lit = new Set(); mask.nos = new Map(); mask.marks = new Map();
+  const on = (id, no) => { const n = N.get(id); if (!n) return null; mask.core.add(n); for (let p = n; p; p = p.parent) { mask.lit.add(p); if (no && !p.part && p !== root) { if (!mask.nos.has(p)) mask.nos.set(p, []); if (!mask.nos.get(p).includes(no)) mask.nos.get(p).push(no); } } return n; };
+  const mark = (n, line, i, into) => { if (!n || !line) return; if (!mask.marks.has(n.path)) mask.marks.set(n.path, new Map()); const by = mask.marks.get(n.path); if (!by.has(line)) by.set(line, []); by.get(line).push({i, into}); };
+  d.steps.forEach((s, i) => { if (!s.at) return; const a = on(s.at, i + 1), b = on(s.goal, i + 1); for (const v of s.via) on(v, 0); mark(a, s.line, i, false); if (b && b.code && b.range) mark(b, b.range.startLine, i, true); });
+}
+/* How a part compares is said about the whole code, not about these few parts. */
+function maskMeasure() { for (const n of nodes) Object.assign(n, mask.old.get(n.id)); for (const n of nodes) if (n.part) n.hub = false; }
+const maskDims = n => onMask() && !n.part && !act && (() => { const p = partHolding(n); if (!p || !mask.lit.has(p)) return false; if (mask.lit.has(n)) return false; for (let q = n.parent; q && q !== p; q = q.parent) if (mask.core.has(q)) return false; return !mask.core.has(p) || p.kind === 'folder'; })();
+
+/* ---- Where the parts stand: a column for each area, from left to right, and in it those that come in first at the left and at the top. ---- */
+function flowPlace(n, fw, fh) {
+  const {d} = mask, of = new Map(n.kids.map(c => [c.part.id, c])), first = new Map(), deep = new Map(), P0 = d.parts, area = p => p.area || '', by = new Map(P0.map(p => [p.id, p]));
+  d.steps.forEach((s, i) => { for (const [id, from] of [[s.from, null], [s.to, s.from]]) if (!deep.has(id)) { first.set(id, i); deep.set(id, from && area(by.get(from)) === area(by.get(id)) ? deep.get(from) + 1 : 0); } }); for (const p of P0) if (!deep.has(p.id)) { deep.set(p.id, 0); first.set(p.id, 1e3); }
+  const names = [...new Set([...d.areas, ''])].filter(a => P0.some(p => area(p) === a)), upright = fh > fw * 1.1, most = upright ? 7 : 5, sets = names.map(a => { const cols = []; for (const p of P0) if (area(p) === a) (cols[deep.get(p.id)] ||= []).push(p); return {a, cols: cols.filter(Boolean)}; });
+  /* A long row of parts goes on in the next line, like text. */
+  for (;;) { const all = sets.reduce((s, x) => s + x.cols.length, 0), big = sets.reduce((a, b) => b.cols.length > a.cols.length ? b : a); if (all <= most || big.cols.length < 3) break; big.fold = (big.fold || big.cols.length) - 1; const cols = [], flat = big.cols.flat().sort((a, b) => deep.get(a.id) - deep.get(b.id) || first.get(a.id) - first.get(b.id)); flat.forEach((p, i) => (cols[i % big.fold] ||= []).push(p)); big.cols = cols; }
+  const cols = sets.flatMap(s => s.cols.map(list => ({s, list: s.fold ? list : list.sort((a, b) => first.get(a.id) - first.get(b.id))}))), C = cols.length, R = Math.max(...cols.map(c => c.list.length)), tall = names.length > 1 || names[0] ? n.w * (upright ? .07 : .034) : 0;
+  const cw = upright ? fw / R : fw / C, ch = upright ? (fh - tall * names.length) / C : (fh - tall) / R, w = Math.min(cw * (upright ? .78 : .56), ch * (upright ? .56 : .7) * ASPECT, fw * .3), h = w / ASPECT; let zone = 0, y0 = 0; n.zones = [];
+  const starts1 = new Map(); cols.forEach(({s, list}, c) => {
+    if (!starts1.has(s)) { starts1.set(s, c); if (upright) y0 += tall; if (tall && s.a) n.zones.push(upright ? {name: s.a, count: '', x: 0, y: y0 - tall + ch * c, w: fw, h: tall + s.cols.length * ch, note: ''} : {name: s.a, count: '', x: c * cw + (c ? cw * .04 : 0), y: 0, w: s.cols.length * cw - (c ? cw * .04 : 0), h: fh, note: ''}); zone++; }
+    list.forEach((p, i) => { const q = of.get(p.id), v = (i + .5) + (R - list.length) / 2; q.w = w; q.h = h; q.slot = Math.min(cw, ch * 3.9); q.rx = (upright ? cw * v : cw * (c + .5)) - w / 2; q.ry = (upright ? y0 + ch * (c + .5) : tall + ch * v) - h / 2; });
+  }); return upright ? [R, C] : [C, R];
+}
+
+/* ---- Drawing ---- */
+const risen = () => !mask.born || calm.matches ? 1 : clamp((performance.now() - mask.born) / RISE, 0, 1);
+function restPart(n) {
+  const w = n.w * k, h = n.h * k, q = {x: sx(n.x), y: sy(n.y), w, h, s: 1, t: ease(300, 430, w)}, e = onMask() ? ease(0, 1, risen()) : 1; if (e >= 1) return q; changing = true;
+  const a = mask.from && mask.from.get(n.part.id) || {x: q.x + w * .4, y: q.y + h * .4, w: w * .2, h: h * .2}; return {...q, x: lerp(a.x, q.x, e), y: lerp(a.y, q.y, e), w: lerp(a.w, w, e), h: lerp(a.h, h, e)};
+}
+/* A part of the flow: its name for people, what it does here, and which code that is. */
+function partTile(n, q, a) {
+  const p = n.part, hue = p.gone.length && !p.ids.length ? P.red : partHue(p), z = clamp(Math.min(q.w / 172, q.h / 112), .3, 1.5), pad = 11 * z, x = q.x + pad, w = q.w - 2 * pad; g.globalAlpha = a; g.fillStyle = hue; g.fillRect(q.x, q.y, Math.max(1.5, 3 * z), q.h);
+  if (q.w < 46) return; const px = 14.5 * z; let y = q.y + pad + px * .55; const small = px < 7.5, sign = p.kind ? 17 * z : 0; if (sign) mark3(p.kind, q.x + q.w - pad - sign * .5, y, sign, hue, Math.max(.9, 1.3 * z)); else if (n.kids.length || n.code) expand(q.x + q.w - pad - 4 * z, y, 4 * z, n === hot ? P.hue : P.dim);
+  const lines = (s, face, size, wide, max) => { const out = []; let l = ''; for (const t of s.split(' ')) { const v = l ? l + ' ' + t : t; if (l && textW(v, face) * size > wide) { out.push(l); l = t; } else l = v; } if (l) out.push(l); if (out.length > max) { out.length = max; out[max - 1] = clip(out[max - 1] + ' ' + '…'.repeat(1), face, size, wide); } return out; };
+  g.fillStyle = P.ink; const name = small ? [clip(p.name, BOLD, 7.5, q.w - 10)] : lines(p.name, BOLD, px, w - 20 * z, 2); for (const s of name) { put(s, x, y, small ? 7.5 : px, BOLD, w); y += px * 1.2; } if (small) return;
+  const code = p.gone.length ? 'no longer in the code' : p.tables.length === p.ids.length && p.ids.length ? words(p.ids.length, 'table') : p.ids.length > 1 ? words(p.ids.length, 'piece') + ' of code' : p.ids.length ? bare(p.ids[0]) + (n.kind === 'file' || n.kind === 'folder' ? '' : ' in ' + n.path.split('/').slice(-2).join('/')) : '', cp = 10 * z, sp = 11.8 * z, end = q.y + q.h - pad - (code ? cp * 1.5 : 0); y += 3 * z;
+  g.fillStyle = P.soft; for (const s of lines(p.say, TEXT, sp, w, Math.max(0, Math.floor((end - y + sp * .75) / (sp * 1.3))))) { put(s, x, y, sp, TEXT, w); y += sp * 1.3; }
+  if (code) { g.fillStyle = p.gone.length ? P.red : P.dim; put(clipMid(code, CODE, cp, w), x, q.y + q.h - pad - cp * .35, cp, CODE); }
+}
+/* The ways of the steps, in world measure. Between two columns that stand next to each other each step has its own place at both ends and its own
+   track, in an order in which none has to cross another. The few that go further find their way round the parts like all other wires. */
+function flowTracks(n) {
+  const L = mask.d.steps.map((s, i) => ({s, i, a: mask.parts.get(s.from), b: mask.parts.get(s.to)})).filter(l => l.a && l.b && l.a !== l.b), key = [n.x, n.w, n.kids[0].w, n.kids[0].x].join(); if (mask.tracks && mask.tracks.key === key) return mask.tracks;
+  const xs = [...new Set(n.kids.map(c => Math.round(c.x * 10) / 10))].sort((a, b) => a - b), col = c => xs.indexOf(Math.round(c.x * 10) / 10), my = c => c.y + c.h / 2, ends = new Map(), upright = n.h > n.w * 1.1, put = (c, side, l, far) => { const id = c.seq + side; if (!ends.has(id)) ends.set(id, {c, list: []}); ends.get(id).list.push({l, far, first: l.a === c}); };
+  const between = l => n.kids.some(c => c !== l.a && c !== l.b && col(c) === col(l.a) && my(c) > Math.min(my(l.a), my(l.b)) && my(c) < Math.max(my(l.a), my(l.b)));
+  for (const l of L) { const d = col(l.b) - col(l.a); l.by = upright ? null : Math.abs(d) === 1 ? 'side' : d === 0 ? between(l) ? 'loop' : 'down' : null; if (l.by === 'side') { put(l.a, d > 0 ? 'r' : 'l', l, my(l.b)); put(l.b, d > 0 ? 'l' : 'r', l, my(l.a)); } else if (l.by === 'loop') { put(l.a, 'r', l, my(l.b)); put(l.b, 'r', l, my(l.a)); } else if (l.by === 'down') { const low = my(l.b) > my(l.a); put(l.a, low ? 'b' : 't', l, l.i); put(l.b, low ? 't' : 'b', l, l.i); } }
+  for (const [id, {c, list}] of ends) { const flat = /[bt]$/.test(id); list.sort((a, b) => a.far - b.far || a.l.i - b.l.i); list.forEach((e, j) => { const f = (j + 1) / (list.length + 1); e.l[e.first ? 'p' : 'q'] = flat ? [c.x + c.w * f, /b$/.test(id) ? c.y + c.h : c.y] : [/r$/.test(id) ? c.x + c.w : c.x, c.y + c.h * f]; e.l[e.first ? 'pn' : 'qn'] = list.length; }); }
+  /* A step that can go straight does. */
+  for (const l of L) if (l.by === 'side') { const fits = (c, y) => y > c.y + c.h * .14 && y < c.y + c.h * .86; if (l.qn === 1 && fits(l.b, l.p[1])) l.q[1] = l.p[1]; else if (l.pn === 1 && fits(l.a, l.q[1])) l.p[1] = l.q[1]; }
+  const lanes = new Map(); for (const l of L) if (l.by === 'side' && Math.abs(l.p[1] - l.q[1]) > .01) { const right1 = l.p[0] < l.q[0], [A, B] = right1 ? [l.p, l.q] : [l.q, l.p], up1 = B[1] < A[1], id = Math.min(col(l.a), col(l.b)) + (up1 ? 'u' : 'd'); if (!lanes.has(id)) lanes.set(id, []); lanes.get(id).push({l, y: up1 ? A[1] : -A[1], x0: A[0], x1: B[0]}); }
+  for (const list of lanes.values()) { list.sort((a, b) => a.y - b.y); list.forEach((e, j) => e.l.x = lerp(e.x0, e.x1, list.length === 1 ? .5 : .34 + .32 * j / (list.length - 1))); }
+  const gap = xs.length > 1 ? xs[1] - xs[0] - n.kids[0].w : n.kids[0].w * .5; for (const l of L) l.pts = l.by === 'side' ? l.x === undefined ? [l.p, l.q] : [l.p, [l.x, l.p[1]], [l.x, l.q[1]], l.q] : l.by === 'loop' ? [l.p, [l.p[0] + gap * .3, l.p[1]], [l.p[0] + gap * .3, l.q[1]], l.q] : l.by === 'down' ? Math.abs(l.p[0] - l.q[0]) < .01 ? [l.p, l.q] : [l.p, [l.p[0], (l.p[1] + l.q[1]) / 2], [l.q[0], (l.p[1] + l.q[1]) / 2], l.q] : null;
+  L.key = key; L.gap = gap; return mask.tracks = L;
+}
+/* Which steps are bright: the one that plays, those of the part you point at, or all. */
+function stepOn(s, i) { const h = lit() && partHolding(lit()); return h ? s.from === h.part.id || s.to === h.part.id : mask.step < 0 || mask.step === i; }
+const unproven = s => s.how === 'unseen' || s.how === 'outside' || s.how === 'answer' && mask.d.steps[s.of].how === 'unseen';
+function drawFlow(n, a) {
+  mask.lines = []; const up2 = risen(); if (up2 < 1) return; a *= mask.born ? ease(RISE, RISE + 450, performance.now() - mask.born) : 1; if (a < 1) changing = true; const {d} = mask;
+  const all = flowTracks(n), far = all.filter(l => !l.pts), found = far.length ? ways(n, 'flow', () => far.map(l => ({...l, net: 'f' + l.i, first: true}))) : [];
+  for (const l of all) { const pts = l.pts || (found.find(r => r.link.i === l.i) || {}).pts; if (pts) mask.lines.push({s: l.s, i: l.i, on: stepOn(l.s, l.i), way: curves(pts, formNow(l.a), formNow(l.b))}); }
+  for (const l of [...mask.lines].sort((x, y) => x.on - y.on)) { const now1 = mask.step === l.i; g.globalAlpha = a * (l.on ? 1 : .22); g.strokeStyle = g.fillStyle = l.s.how === 'answer' ? P.back : P.hue; g.lineWidth = now1 ? 3 : 1.7; g.setLineDash(unproven(l.s) ? [6, 5] : []); g.beginPath(); trace(l.way); g.stroke(); g.setLineDash([]); tip(l.way, now1 ? 5.5 : 4.5); }
+}
+/* A number, as it stands on a wire, in the list and in the code. */
+function stepNo(i, x, y, r, hue) { g.fillStyle = hue; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#0a0806'; const s = String(i + 1), px = r * 1.15; put(s, x - textW(s, CODEB) * px / 2, y + .5, px, CODEB); }
+/* Where the words of each step stand: on its own wire, off all others, near the middle; only the number where the words do not fit. */
+function flowWords(lines, px, R, hit, used) {
+  const free = mask.tracks.gap * k, wide1 = clamp(free * .92 - R * 2 - 12, 64, 200), points = new Map(lines.map(l => [l, Array.from({length: 41}, (_, j) => along(l.way, j / 40))])), out = [];
+  /* Parts too small to be named have no room for words either: then the numbers are enough. */
+  const tiny = root.kids[0].w * k < 58;
+  for (const l of [...lines].sort((x, y) => x.i - y.i)) {
+    const rows = []; let s = ''; for (const t of l.s.say.split(' ')) { const v = s ? s + ' ' + t : t; if (s && textW(v, TEXT) * px > wide1) { rows.push(s); s = t; } else s = v; } if (s) rows.push(s); const w = Math.max(...rows.map(t => textW(t, TEXT) * px)) + R * 2 + 13, h = Math.max(R * 2 + 4, rows.length * px * 1.25 + 7);
+    let at = null; if (!tiny) for (const t of [.5, .42, .58, .34, .66, .26, .74, .16, .84]) { const [x, y] = along(l.way, t); for (const [dx, dy] of [[0, 0], [-w * .16, 0], [w * .16, 0], [-w * .32, 0], [w * .32, 0], [0, -h * .5 - 3], [0, h * .5 + 3]]) { const q = {x: x - w / 2 + dx, y: y - h / 2 + dy, w, h}; if (hit(q)) continue; let c = Math.abs(t - .5) * 6 + (dy ? 3 : Math.abs(dx) / w * 3); for (const [o, ps] of points) if (o !== l) c += Math.min(4, ps.filter(p => hits2(q, ...p)).length) * 2; if (!at || c < at.c) at = {q, c}; } }
+    if (at) { used.push(at.q); out.push({l, q: at.q, rows}); } else for (const t of [.5, .35, .65, .2, .8]) { const [x, y] = along(l.way, t), q = {x: x - R, y: y - R, w: 2 * R, h: 2 * R}; if (hit(q)) continue; used.push(q); out.push({l, x, y}); break; }
+  }
+  return out;
+}
+/* Above the parts: the number and the words of each step, and the dot. */
+function drawFlowTop() {
+  if (!onMask() || dives.length || !mask.lines || risen() < 1) return; const {d, lines} = mask, seen = opened(root.kids.find(c => opened(c) > .5) || root) && !root.kids.some(c => opened(c) > .5), a = mask.born ? ease(RISE, RISE + 450, performance.now() - mask.born) : 1; if (!lines.length) return;
+  const m = room(), used = root.kids.map(n => opened(n) > .5 ? {x: sx(n.x), y: sy(n.y), w: n.w * k, h: n.h * k} : spot(n)), hit = q => q.x < m.l - 10 || q.x + q.w > W - m.r + 12 || q.y < m.t - 8 || q.y + q.h > H - m.b + 10 || used.some(u => u.x < q.x + q.w && u.x + u.w > q.x && u.y < q.y + q.h && u.y + u.h > q.y);
+  const px = clamp(root.kids[0].w * k / 13.5, 9.5, 14), R = px * .82, key = [k, cx, cy, W, H, m.r, lines.length, ...used.flatMap(u => [u.x, u.y, u.w].map(Math.round))].join(); if (!mask.said || mask.said.key !== key) mask.said = {key, list: flowWords(lines, px, R, hit, used)};
+  /* The dot: along the step that plays, then it stands at the part it reached while the words are read. It goes under the words, so it never covers what is being read. */
+  const dot = (l, t, glow) => { const [x, y] = along(l.way, t); g.globalAlpha = .22 * glow; g.fillStyle = P.ink; g.beginPath(); g.arc(x, y, 6 + 5 * glow, 0, 7); g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(x, y, 4.8, 0, 7); g.fill(); };
+  const at = performance.now(), past = Math.min(at - (mask.at || at), 250); mask.at = at; if (calm.matches || fly || !seen) {} else if (mask.clock += past, mask.step >= 0) {
+    moving = true; const s = d.steps[mask.step], l = lines.find(l => l.i === mask.step), all = GOES + stands(s); if (l) { const t = clamp(mask.clock / GOES, 0, 1); dot(l, ease(0, 1, t), t < 1 ? 1 : .5 + .5 * Math.cos((mask.clock - GOES) / 260)); }
+    if (mask.clock > all) { mask.clock = 0; if (mask.on) { mask.step++; if (mask.step >= d.steps.length) { mask.step = -1; mask.on = false; } maskMark(); } }
+  } else if (mask.on) { mask.clock = 0; mask.step = 0; moving = true; maskMark(); }
+  else if (mask.laps < 3 && !lit()) { moving = true; const t = mask.clock / GOES, i = Math.floor(t); if (i > lines.length) { mask.clock = 0; mask.laps++; } else { const l = lines.find(l => l.i === i); if (l) dot(l, ease(0, 1, t - i), 0); } }
+  for (const {l, q, rows, x, y} of mask.said.list) {
+    const hue = l.s.how === 'answer' ? P.back : P.hue, on = lines.find(o => o.i === l.i).on, A = a * (on ? 1 : .3), now1 = mask.step === l.i; if (!rows) { g.globalAlpha = A; stepNo(l.i, x, y, R, hue); continue; }
+    g.globalAlpha = a * .95; g.fillStyle = P.bg; g.fillRect(q.x, q.y, q.w, q.h); g.globalAlpha = A * (now1 ? 1 : .45); g.strokeStyle = hue; g.lineWidth = now1 ? 1.6 : 1; g.strokeRect(q.x, q.y, q.w, q.h); g.globalAlpha = A; g.fillStyle = now1 ? P.ink : P.soft; rows.forEach((t, j) => put(t, q.x + R * 2 + 8, q.y + q.h / 2 + (j - (rows.length - 1) / 2) * px * 1.25, px, TEXT)); stepNo(l.i, q.x + R + 3, q.y + q.h / 2, R, hue);
+  }
+}
+/* On a piece of code inside an open part: the steps it does. */
+function maskTag(n, q) { const nos = onMask() && !n.part && mask.nos.get(n); if (nos) numberTag(nos, q); }
+/* In the code: the line that does a step is marked, and says where the step goes. A click goes there. */
+function maskCode(n, rows, bx, y0, i0, lh, e, cw, a, near) {
+  const by = onMask() && mask.marks.get(n.path); if (!by) return; const wide1 = (n.colw - GUT) * e; rows.forEach(([no, kind, of], j) => {
+    const list = of === n && by.get(no); if (!list) return; const y = y0 + (i0 + j) * lh, now1 = list.some(v => v.i === mask.step); g.globalAlpha = a * (now1 ? .26 : .15); g.fillStyle = P.hue; g.fillRect(bx - GUT * e * .9, y, wide1 + GUT * e * .8, Math.max(1.5, lh)); g.globalAlpha = a; g.fillRect(bx - GUT * e * .9, y, Math.max(1.5, e * .22), Math.max(1.5, lh)); if (near < 1 || lh < 9) return;
+    const px = Math.min(e * .95, 13), text = list.map(({i, into}) => { const s = mask.d.steps[i]; return [i, into ? 'from ' + partOf1(mask.d, s.from).name + ': ' + s.say : s.say + ' → ' + partOf1(mask.d, s.to).name, mask.parts.get(into ? s.from : s.to), s]; }), src = (lineSet(n.path)[no - 1] || '').length - n.ind; let x = bx + (src + 2.5) * cw;
+    for (const [i, t, to] of text) { const r = px * .72, w = textW(t, TEXT) * px + r * 2 + 16, X = Math.max(bx, Math.min(x, bx + wide1 - w, W - room().r - w)); g.globalAlpha = a; g.fillStyle = P.bg; g.fillRect(X, y - 1, w, lh + 2); g.strokeStyle = P.hue; g.lineWidth = overRow === to ? 2 : 1; g.strokeRect(X, y - 1, w, lh + 2); stepNo(i, X + r + 4, y + lh / 2, r, P.hue); g.fillStyle = overRow === to ? P.ink : P.l; put(t, X + r * 2 + 9, y + lh / 2 + .5, px, TEXT); if (!live()) spots.push({x: X, y: y - 1, w, h: lh + 2, n: to, of: n, link: true}); x = X + w + 6; }
+  });
+}
+
+/* ---- The sidebar ---- */
+const PLAIN = {calls: 'calls', asks: 'asks', sends: 'sends to', fires: 'sets off', next: 'goes on to', references: 'uses', uses: 'uses'};
+function stepProof(s) {
+  const d = mask.d; if (s.how === 'unseen') return ['not seen in the code', 'The links that were read from the code do not show this step. It can still be right, for example when an address is only put together while the program runs.'];
+  if (s.how === 'outside') return ['not checked', [s.from, s.to].some(id => { const p = partOf1(mask.d, id); return p.gone.length && !p.ids.length; }) ? 'The code of one of the two is gone.' : 'One of the two is not code of this project.']; if (s.how === 'own') return ['does this itself', '']; if (s.how === 'answer') return ['the answer to step ' + (s.of + 1), ''];
+  const goal = /^table /.test(s.goal) ? 'table ' + ((d.parts.flatMap(p => p.tables).find(t => t.id === s.goal) || {}).name || '') : /^kind /.test(s.goal) ? 'the ' + s.goal.slice(5) : bare(s.goal), does = PLAIN[s.does] || s.does;
+  return [does + ' ' + goal + (s.via.length ? ', through ' + s.via.map(bare).join(' and ') : ''), [s.sure ? '' : 'A best guess, from the name alone.', s.loose ? 'Which table is not clear from the code.' : ''].filter(Boolean).join(' ')];
+}
+function maskPanel() {
+  const {d} = mask, {top, body} = head(root, d.title, d.about, words(d.steps.length, 'step') + ', ' + words(d.parts.length, 'part')); routing = true; sideState(); sel = null; $('panel').classList.add('route', 'mask'); $('panel').setAttribute('aria-label', 'Flow'); top.querySelector('b').textContent = 'Flow';
+  const b = (id, d1, title, go2) => { const e = el('button', {id, title, ariaLabel: title, onclick: go2}); e.append(glyph(d1)); return e; }, play1 = el('button', {id: 'play', onclick: maskPlay});
+  $('panel').insertBefore(el('div', {className: 'deck'}, b('', GLYPH.prev, 'The step before', () => maskStep(mask.step < 0 ? d.steps.length - 1 : mask.step - 1)), play1, b('', GLYPH.next, 'The next step', () => maskStep(mask.step + 1)), el('span', {id: 'stepno'})), body);
+  if (d.problems.length) part(body, 'To repair', d.file, ...d.problems.map(t => el('p', {className: 'note warn1', textContent: upper(t) + (/\?$/.test(t) ? '' : '.')})));
+  const ol = el('ol', {className: 'way'}); d.steps.forEach((s, i) => {
+    const [how, more] = stepProof(s), to = s.at && N.get(s.at), li = el('li', {}, el('button', {className: 'stop', title: 'Show this step', onclick: () => maskStep(i)}, el('i', {textContent: i + 1}), el('b', {textContent: s.say}), el('span', {textContent: partOf1(d, s.from).name + (s.from === s.to ? '' : ' → ' + partOf1(d, s.to).name)}))), by = el('div', {className: 'by' + (unproven(s) ? ' far' : ''), title: more}, el('em', {textContent: how})); li.dataset.step = i;
+    if (to && s.line) by.append(el('button', {textContent: 'line ' + s.line, title: 'Go into the code of ' + title(to) + ', to the line that does this', onclick: () => { mask.on = false; mask.step = i; maskMark(); go(to, s.line); }})); if (more && s.how !== 'unseen') by.append(el('span', {textContent: more})); li.append(by); ol.append(li);
+  }); part(body, 'Steps', '', ol); const slot = el('div', {className: 'rows'}); for (const p of d.parts) { const n = mask.parts.get(p.id); if (n) slot.append(row(n, p.name, p.ids.length ? p.ids.map(id => /^table /.test(id) ? 'table ' + p.tables.find(t => t.id === id).name : id.replace('#', ', ')).slice(0, 3).join('; ') : p.gone.length ? 'No longer in the code' : 'Not code of this project')); } part(body, 'Parts', 'click to go in', slot);
+  const bad = d.steps.filter(s => s.how === 'unseen').length, others = flowsHere().filter(o => o.key !== d.key); if (others.length) flowRows(body, 'Other flows', others);
+  body.append(el('section', {className: 'fine'}, el('p', {className: 'note', textContent: (bad ? words(bad, 'step was', 'steps were') + ' not seen in the code, and ' + (bad === 1 ? 'has' : 'have') + ' a dashed line. ' : 'Every step was checked against the code. ') + 'This flow is written in ' + d.file + '.'}), el('div', {className: 'acts inset'}, el('button', {textContent: 'Back to the whole map', title: 'Close the flow (Escape)', onclick: () => { maskClose(); cv.focus({preventScroll: true}); }})))); maskMark(); dirty();
+}
+function maskMark() {
+  const p = $('panel'); if (!p.classList.contains('mask')) return; for (const li of p.querySelectorAll('.way li')) { const on = +li.dataset.step === mask.step; if (on && !li.classList.contains('now')) { const box = p.querySelector('.body'), t = li.offsetTop - box.offsetTop; if (t < box.scrollTop || t + li.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTo({top: Math.max(0, t - 60), behavior: calm.matches ? 'auto' : 'smooth'}); } li.classList.toggle('now', on); }
+  const b = $('play'); if (b) b.replaceChildren(glyph(mask.on ? GLYPH.pause : GLYPH.play), mask.on ? 'Pause' : 'Play'); $('stepno').textContent = mask.step < 0 ? words(mask.d.steps.length, 'step') : mask.step + 1 + ' of ' + mask.d.steps.length;
+}
+const toFlow = () => { hot = null; if (current() !== root || live()) { remember(); moveTo(fitAll(root)); } };
+function maskPlay() { mask.on = !mask.on; if (mask.on) { if (mask.step < 0) { mask.step = 0; mask.clock = 0; } toFlow(); } maskMark(); dirty(); }
+function maskStep(i) { const m = mask.d.steps.length; if (!m) return; mask.on = false; mask.step = (i + m) % m; mask.clock = 0; toFlow(); maskMark(); dirty(); }
+/* All drawn flows of the project. */
+function flowRows(body, name, list) { const slot = el('div', {className: 'rows'}); for (const d of list) { const bad = d.problems.length; slot.append(el('button', {className: 'row', disabled: !d.parts.length, onclick: () => { maskOpen(d); cv.focus({preventScroll: true}); }}, el('b', {textContent: d.title}), el('span', {textContent: !d.parts.length ? upper(d.problems[0]) : (d.about || words(d.steps.length, 'step') + '.') + (bad ? ' ' + upper(words(bad, 'thing')) + ' to repair.' : '')}))); } part(body, name, String(list.length), slot); }
+function flowsShow() {
+  if (mask) return $('panel').classList.contains('mask') && !$('panel').hidden ? shutSide() : maskPanel(); const all = flowsHere(); if (all.length === 1 && all[0].parts.length) return maskOpen(all[0]);
+  const {top, body} = head(root, 'Flows', 'One process at a time, as a few parts and the steps between them. Each part opens into its real code.', ''); top.querySelector('.kind').remove(); routing = true; sideState(); flowRows(body, 'Drawn for this project', all); dirty();
+}
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !onMask() || act || route || picking || sceneOn() || $('dlg').open || edBox.open || e.target === $('q') || live() || current() !== root || lens && lens.grow > 0) return; e.preventDefault(); e.stopImmediatePropagation(); if (listing) { listing = false; maskPanel(); } else maskClose(); cv.focus({preventScroll: true});
+}, true);
 /* ---- A calm start: the map, search and zoom are on the screen, everything else is in the menus. They do not make anything
    anew: they press the same buttons as before, which only leave the bars. Who knows the tools well can keep them on the screen.
    What is switched on always shows at the top, so nothing changes the map without a sign of it. ---- */
@@ -5811,6 +6021,7 @@ const MENUS = [
     {icon: 'side', name: 'Details', says: 'All about the part you are at, in a sidebar', key: 'D', go: press('side'), on: () => !$('panel').hidden && !listing && !routing}, '-',
     {icon: 'route', name: 'Route', says: 'Pick two parts and see how one reaches the other', key: 'R', go: press('route'), on: () => !!route},
     {icon: 'runbtn', name: 'Play a scenario', says: 'Watch what happens in the code, step by step', there: () => phrase('runbtn'), go: press('runbtn')},
+    {icon: 'M3 5h6v5H3zM15 5h6v5h-6zM9 14h6v5H9zM9 7.500h6M18 10v6.500h-3', name: 'Flows', says: 'One process as a few parts, each open to its real code', there: () => flowsHere().length > 0, go: () => flowsShow(), on: () => !!mask},
     {icon: 'chg', name: 'Changes', says: 'What is new, different or gone in this version', key: 'C', there: () => phrase('chg'), go: press('chg'), on: () => reviewing()},
     {icon: 'mind', name: 'AI explanations', says: 'Parts of the code in plain words, by an AI that you choose. Off until you do', there: () => phrase('mind'), go: press('mind'), on: () => !!M.ai}, '-',
     {icon: 'link', name: 'Copy a link', says: 'A link that brings you back to this exact place', key: 'K', go: press('link')}]],
@@ -5866,6 +6077,7 @@ function showOns() {
   if (simple && !document.body.classList.contains('running')) {
     if (hiddenParts.length) list.push(['Tests hidden', 'Show the tests again (T)', toggleTests]);
     if (only) list.push([upper(((SYS[only] || {}).many || (ROLE[only] || [])[1] || 'one kind')) + ' lit up', 'Show everything again', () => setOnly(only)]);
+    if (mask) list.push(['Flow: ' + (mask.d.title.length > 34 ? mask.d.title.slice(0, 33) + '…' : mask.d.title), 'Back to the whole map (Escape)', () => maskClose()]);
     if (route) list.push(['Route', 'Take the route off the map (Escape)', routeOff]);
   }
   const key = list.map(v => v[0]).join(); if (key === onsKey) return; onsKey = key;
@@ -5901,6 +6113,7 @@ const TIPS = [
   ['lock', () => hot && !hot.link && hot.access && NARROW[hot.access.to] === 'closed', () => 'The lock means that not everyone may use it: ' + accessWho(hot) + '.', '', null, true],
   ['ring', () => hot && !hot.link && hot.access && NARROW[hot.access.to] === 'ring', () => 'The small ring means that not everyone may use it: ' + accessWho(hot) + '.', '', null, true],
   ['route', () => finds.length > 1 && !route, () => 'How does ' + title(finds[0]) + ' reach ' + title(finds[1]) + '?', 'Show the route', () => { const [a, b] = finds; routeStart(); route.from = a; routeSet('to', b); }, true],
+  ['flows', () => current() === root && !mask && flowsHere().some(d => d.parts.length), () => { const l = flowsHere().filter(d => d.parts.length); return l.length === 1 ? 'There is a flow here: ' + l[0].title + '.' : words(l.length, 'flow') + ' of this project can be shown on its code.'; }, 'Show me', () => flowsShow(), true],
   ['code', () => current().code, () => 'Names in color lead somewhere: click one to go there.'],
   ['out', () => current() !== root && !live(), () => 'Zoom out to leave, or press Escape. The arrow on the left goes back to where you were.'],
   ['play', () => current().code && codeOf(current()) && follows(current()), () => 'See what ' + title(current()) + ' sets off, step by step.', 'Play its steps', () => follow(current())],
@@ -5979,6 +6192,8 @@ $('open').hidden = !first.project.credit;
 if (first.project.credit) { $('credit').hidden = false; $('credit').firstElementChild.textContent = 'About this sample'; $('credit').lastElementChild.textContent = first.project.credit; }
 load(first); setPeek(peek); const linked = !framed && location.hash.length > 1; $('ways').hidden = true; if (M.changes && wide() && !(first.runs && first.runs.some(r => r.events && r.events.length))) toggleChanges();
 { runBuild(); if (!(linked && openLink(location.hash, true)) && first.runs && first.runs.some(r => r.events && r.events.length) && !(first.compare && pairOpen())) runOpen(); }
+/* A page made for one flow shows the whole map for a moment, and then what belongs to the flow comes forward. */
+if (first.diagram && !linked && flowsHere().some(d => d.key === first.diagram)) { const at = {k, cx, cy}; setTimeout(() => { if (!mask && !act && at.k === k && at.cx === cx) maskOpen(flowsHere().find(d => d.key === first.diagram)); }, calm.matches ? 0 : 1300); }
 if (document.fonts) Promise.all(['500 20px "Space Grotesk"', '400 20px "Space Grotesk"', '400 20px "JetBrains Mono"', '600 20px "JetBrains Mono"'].map(f => document.fonts.load(f))).then(() => { widths.clear(); nodes.forEach(n => { for (const x in n) if (x.startsWith('wrap')) delete n[x]; }); dirty(); }, () => {});
 }
 </script>

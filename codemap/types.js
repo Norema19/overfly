@@ -209,7 +209,7 @@ class Types {
       if (hit && this.counts(hit, name, base, x, callee, path)) return void this.touch(hit, name, base, n, callee, k, at);
     }
     /* A project's own helper that is handed SQL, or a client that could not be traced. */
-    if (/^(execute|executemany|executescript|query|exec|raw|prepare|run|all|get|fetch\w*|select|scalars?|one|first|each|do|sql|queryForObject|QueryAsync)$/i.test(method)) { const a = n.text.slice(0, 4000); if (STRONG_SQL.test(a)) { const s = sql(a); const lib = file.brings.map(b => this.match(lang, dots(b))).find(h => h && h.l.type === 'database' && h.l.sql); this.find({...at, type: 'database', system: lib ? lib.name : SQL, op: s && s.op, detail: s && s.table}); } }
+    if (/^(execute|executemany|executescript|query|exec|raw|prepare|run|all|get|fetch\w*|select|scalars?|one|first|each|do|sql|queryForObject|QueryAsync|\w+(Query|Sql))$/i.test(method)) { const a = n.text.slice(0, 4000); if (STRONG_SQL.test(a)) { const s = sql(a); const lib = file.brings.map(b => this.match(lang, dots(b))).find(h => h && h.l.type === 'database' && h.l.sql); this.find({...at, type: 'database', system: lib ? lib.name : SQL, op: s && s.op, detail: s && s.table}); } }
   }
   counts(hit, name, base, x, callee, path) {
     const l = hit.l, last = hit.rest.split('.').pop(); if (NOT_A_USE.test(name) || (l.no && l.no.test(name))) return false;

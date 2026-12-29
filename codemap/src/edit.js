@@ -140,6 +140,7 @@ function twin(n, data) {
   const up = n.parent && n.parent.id, from = n.range ? n.range.startLine : 0, like = list.filter(m => m.kind === n.kind && m.name === n.name && m.path === n.path && !isGone(m) && (m.parent && m.parent.id || m.parent) === up); return like.sort((a, b) => Math.abs((a.range ? a.range.startLine : 0) - from) - Math.abs((b.range ? b.range.startLine : 0) - from))[0] || null;
 }
 function renewMap(data) {
+  const flow = mask && data !== M ? {key: mask.d.key, step: mask.step, view: heldView()} : null; if (flow) maskClose();
   const old = root, live2 = M.live, had = !!M.changes, runs2 = (M.runs || []).filter(r => !r.read && !r.pair && (r.files || []).every(p => M.sources[p] === data.sources[p] || r.texts && p in r.texts)), was = {only, sel, listing, shown: !$('panel').hidden}, way = route && route.from && route.to ? {from: route.from.id, to: route.to.id, shown: routing} : null; if (fly) { [cx, cy, k] = [fly.v.x, fly.v.y, fly.v.k]; fly = null; }
   act = null; dives = []; pend = 0; const now = {x: cx, y: cy, k}, been = past.length, held = [now, ...[...past, ...ahead].map(p => ({...p, act: null, at: null}))].map(anchor), at = twin2 => { for (let p = twin2; p; p = p.parent) { if (p === old) return root; const m = twin(p); if (m) return m; } return root; };
   marked = glance = overRow = overSide = overWire = null; load({...data, live: live2, runs: runs2}); for (const r of runs2) delete r.calls;
@@ -147,7 +148,7 @@ function renewMap(data) {
   if (was.only && kindsHere.includes(was.only)) only = was.only; bar(trailKey || root); if (!had && M.changes) dimRest = false; if (lister.of === old) lister.of = root; if (!M.changes && /changes|near/.test(lister.kind)) { lister.kind = null; was.listing = false; }
   teaching = false; $('hint').style.opacity = 0; hold();
   if (was.listing && was.shown) { sel = was.sel ? at(was.sel) : null; showList(); } else if (was.sel && at(was.sel) !== root) choose(at(was.sel)); else if (!was.shown) choose(null); else if (wide()) overview();
-  if (way) routeAgain(way); whole.k = fitAll(root).k; dirty();
+  if (way) routeAgain(way); whole.k = fitAll(root).k; dirty(); if (flow) maskAgain(flow);
 }
 addEventListener('keydown', e => {
   if (!M || edBox.open || $('dlg').open || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;

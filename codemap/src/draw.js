@@ -43,7 +43,7 @@ const tint = n => n.kind === 'system' ? hueOf(n.type) : n.hub ? P.red : P.hue;
 const tall = (n, s) => CHIP > 130 && !n.twin && group(n) === 'function' && n.h * k > 46 * s;
 /* Where a part is drawn right now. Tiles keep one size until there is room for a card. */
 function rest(n) {
-  if (n.kind === 'system') return restSys(n); if (n.ent || shelf(n)) return restEnt(n); if (n.fld || n.def) return restFld(n);
+  if (n.kind === 'system') return restSys(n); if (n.part) return restPart(n); if (n.ent || shelf(n)) return restEnt(n); if (n.fld || n.def) return restFld(n);
   const rw = n.w * k, rh = n.h * k, s = Math.min(1, n.slot * k * .9 / CHIP), t = ease(CHIP, CHIP * 1.65, rw), chip = Math.max(CHIP * s, Math.min(n.slot * k * .84, (textW(withTakes(n), BOLD) * 13.5 + 68) * s)), w = lerp(chip, Math.max(rw, CHIP * s), t), h = lerp((hasLine(n) && rh > 46 * s ? 57 : tall(n, s) ? 54 : 36) * s, rh, t), x = sx(n.x + n.w / 2), y = sy(n.y + n.h / 2);
   return {x: x - w / 2, y: y - h / 2, w, h, s, t};
 }
@@ -123,6 +123,7 @@ function untangle(n, links, list) {
 /* The links drawn while nothing is pointed at. Where many parts use one, their wires join on the way to it;
    otherwise what one part uses leaves it as one wire that branches. */
 function resting(n) {
+  if (n === root && M.mask) return [];
   if (n.chart) return chartWays(n);
   return ways(n, 'rest', () => {
     /* The fuller a place is, the fewer faint links it shows: a crowded class keeps only its main ones. */
@@ -197,7 +198,7 @@ function open(n, a, closed) {
   const dim = act && !hot ? .4 : routeWay() && !hot ? .2 : lit() && !inside(n, lit()) ? .5 : 1; g.strokeStyle = P.soft; g.lineWidth = 1;
   /* At rest only the main links are bright; pointing at a part brings up all of its own. Wires that share a way are drawn as one. */
   const groups = new Map(), busy = (lit() && lit().parent === n ? .55 : 1) * (asideIn === n ? clamp(1 - shove / 16, 0, 1) : 1);
-  if (n.chart) drawChart(n, near * dim * busy, ground); else for (const r of resting(n)) { if (!r.pts) continue; const p = r.link.p, key = r.link.net + (p.main ? 'm' : 'f') + (p.back ? 'b' : '') + (p.gone ? 'g' : p.isNew ? 'n' : '') + (p.unsure ? 'u' : '') + (p.over || ''); let q = groups.get(key); if (!q) groups.set(key, q = {list: [], p, count: 0}); q.count = Math.max(q.count, p.count); const way = curves(r.pts, formNow(r.link.a), formNow(r.link.b)); if (p.feet) { way.feet = [p.feet[r.link.a.seq], p.feet[r.link.b.seq]]; way.wide = Math.min(r.link.a.w, r.link.b.w) * k; } q.list.push(way); if (r.link.flip) q.flip = true; }
+  if (n === root && onMask()) drawFlow(n, near); else if (n.chart) drawChart(n, near * dim * busy, ground); else for (const r of resting(n)) { if (!r.pts) continue; const p = r.link.p, key = r.link.net + (p.main ? 'm' : 'f') + (p.back ? 'b' : '') + (p.gone ? 'g' : p.isNew ? 'n' : '') + (p.unsure ? 'u' : '') + (p.over || ''); let q = groups.get(key); if (!q) groups.set(key, q = {list: [], p, count: 0}); q.count = Math.max(q.count, p.count); const way = curves(r.pts, formNow(r.link.a), formNow(r.link.b)); if (p.feet) { way.feet = [p.feet[r.link.a.seq], p.feet[r.link.b.seq]]; way.wide = Math.min(r.link.a.w, r.link.b.w) * k; } q.list.push(way); if (r.link.flip) q.flip = true; }
   for (const main of [false, true]) for (const q of groups.values()) {
     const T = q.p.type, pick = only && T === only, ch = !T && pairHue(q.p); if (!(q.p.main || ch) !== !main) continue; g.strokeStyle = g.fillStyle = T ? hueOf(T) : ch || (q.p.back ? P.turn : P.soft); g.setLineDash(q.p.gone ? [2, 4] : q.p.unsure ? [4, 5] : []); g.globalAlpha = near * dim * busy * (pick ? 1 : only ? .3 : 1) * (T ? pick ? .9 : main ? q.p.via ? .5 : .8 : .3 : main ? clamp(.42 + Math.log2(q.count) * .06, .42, .75) : q.p.flow ? .15 : .22); g.lineWidth = main ? clamp(.9 + Math.log2(q.count) * .16, .9, 1.9) : 1; if (ch) { g.globalAlpha = near * (routeWay() && !hot ? .25 : 1) * (lit() && lit().parent === n ? .6 : .95); g.lineWidth = 1.5; } g.beginPath(); q.list.forEach(trace); g.stroke(); g.setLineDash([]);
     if (main || pick) for (const c of q.list) if (c.feet) feet(c, ground); else tip(q.flip ? back(c) : c);
@@ -209,11 +210,11 @@ function open(n, a, closed) {
 const lit = () => hot && !hot.link ? hot : sel;
 
 function render() {
-  const d = cv.width / W; g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.fillStyle = P.bg; g.fillRect(0, 0, W, H); drawn = 0; spots = []; laid = []; now = performance.now(); stepAside();
+  const d = cv.width / W; g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.fillStyle = P.bg; g.fillRect(0, 0, W, H); drawn = 0; spots = []; laid = []; now = performance.now(); stepAside(); drawVeil();
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.textRendering = 'optimizeSpeed'; g.fontVariantLigatures = 'none';
   const closed = []; open(root, 1, closed);
   const steps = act && !hot && !dives.length, joined = steps ? drawSteps() : drawLinks(closed); if (act && route) routeOff(); if (routeLit()) drawRoute();
-  paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); dives.forEach(drawDive); if (steps) drawRider(); else drawKey();
+  paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); dives.forEach(drawDive); if (steps) drawRider(); else drawKey();
   g.globalAlpha = 1; chrome(); runFrame();
 }
 
@@ -238,7 +239,7 @@ function shut(n, a, joined) {
   g.globalAlpha = a * (quiet ? .6 : 1); g.lineWidth = 1; g.strokeStyle = on || tied ? tint(n) : n.hub ? P.red + '99' : P.line; if (isGone(n)) { g.setLineDash([5, 4]); if (!on && !tied) g.strokeStyle = CHANGE.removed + 'aa'; } g.strokeRect(q.x, q.y, q.w, q.h); g.setLineDash([]);
   if (n.hub || on || q.t > .5) { g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, q.t > .5 || on ? 2 : 1.5); }
   if (tied) { g.fillStyle = tint(n); g.fillRect(q.x - 1, q.y, 2.5, q.h); }
-  if (on && q.t > .5) corners(q.x, q.y, q.w, q.h, tint(n)); if (act && act.real && act.real.pair) pairTag(n, q); if (act && act.real) ownTag(n, q); if (picking) pickTag(n, q); if (routeLit()) routeTag(n, q);
+  if (on && q.t > .5) corners(q.x, q.y, q.w, q.h, tint(n)); if (act && act.real && act.real.pair) pairTag(n, q); if (act && act.real) ownTag(n, q); if (picking) pickTag(n, q); if (routeLit()) routeTag(n, q); if (mask) maskTag(n, q);
   g.globalAlpha = a * (quiet ? .72 : 1);
   const c = settle(n, 'full', q.t > .62 ? 1 : 0, 260);
   if (c < .5) tile(n, q, a * (quiet ? .72 : 1) * (1 - c * 2));
@@ -258,6 +259,7 @@ function nameOnly(n, q) {
   const s = clipMid(name, BOLD, px, room); g.fillStyle = /block|docs/.test(n.kind) ? P.soft : P.ink; put(s, q.x + (q.w - textW(s, BOLD) * px) / 2, q.y + q.h / 2 + .5, px, BOLD);
 }
 function tile(n, q, a) {
+  if (n.part) return partTile(n, q, a);
   if (n.ent || shelf(n)) return entTile(n, q, a); if (n.fld || n.def) return fldTile(n, q, a);
   const s = q.s, y = q.y + 18 * s, px = 13.5 * s; g.globalAlpha = a;
   if (px < 7.4 && q.w > 34 && q.h > 9) return nameOnly(n, q);
@@ -296,7 +298,7 @@ function steps(n, w) {
   for (let i = 0; i < Math.min(lines, docs ? 3 : 1); i++) add('about', i, 16.5, true);
   for (let i = 0; i < Math.min(12, told.length); i++) add('say', i, 17, i < (small ? 3 : 5));
   const ai = aiLines(n, fit * 12.5 / 11.5 - 2); for (let i = 0; i < Math.min(ai.length, 3); i++) add('ai', i, 15, i < 2);
-  if (seen) add('bars', 0, 49, true);
+  if (seen && !madeUp(n)) add('bars', 0, 49, true);
   const all = n.kids.length ? insides(n) : [], rows = Math.ceil(all.length / 2), links = docs ? [] : strongest(n), code = n.code && !docs && !small && !isXml(n) ? n.range.endLine - n.range.startLine + 1 : 0;
   let r = 0, l = 0, c = 0; const inside = to => { if (!r && rows && to) add('insidehead', 0, 24, true); for (; r < Math.min(to, rows); r++) add('inside', r, 28, !r); }, link = to => { if (!l && links.length && to) add('linkhead', 0, 24, small); for (; l < Math.min(to, links.length); l++) add('link', l, 17.5, small && l < 2); }, body = to => { if (!c && code && to) add('codehead', 0, 26); for (; c < Math.min(to, code); c++) add('code', c, 15); };
   inside(3); for (let i = docs ? 3 : 1; i < lines; i++) add('about', i, 16.5);
@@ -365,7 +367,7 @@ function inner(n, a) {
   const o = ease(.55, 1, opened(n)), x = sx(n.x), y = sy(n.y), w = n.w * k, hh = n.head * k; if (o <= 0) return;
   if (y + hh > 0 && y < H) {
     const u = hh / 126 / (n.kids.length ? Math.max(1, k / fitAll(n).k) : 1), pad = 20 * u, m = room(), r = Math.max(x + Math.min(w, 700 * u), Math.min(x + w, W - m.r + 14)) - pad; g.globalAlpha = a * Math.min(1, o * 1.5);
-    const wideHead = w / u > 760 && !stored(n) && !/variable|docs/.test(n.kind) && !isXml(n), width = r - x - pad, space = width - (wideHead ? 330 * u : 0); let ty = y + 23 * u; const s = Math.max(u, .72);
+    const wideHead = w / u > 760 && !madeUp(n) && !stored(n) && !/variable|docs/.test(n.kind) && !isXml(n), width = r - x - pad, space = width - (wideHead ? 330 * u : 0); let ty = y + 23 * u; const s = Math.max(u, .72);
     icon(n, x + pad + 5 * s, ty, 5 * s, tint(n)); g.fillStyle = tint(n); const kw = put(kindOf(n).toUpperCase(), x + pad + 19 * s, ty, 11 * s, CODEB, space, o); g.fillStyle = P.dim; const pw = put(plainPath(n.path) + (n.code ? ' : ' + n.range.startLine : ''), x + pad + 19 * s + kw + 10 * s, ty, 11 * s, CODE, space - kw - 30 * s, o); const ew = canEdit(n) && o > .5 ? editKey(n, x + pad + 19 * s + kw + pw + 24 * s, ty, s) : 0, xw = canExplain(n) && !act && o > .5 ? explainKey(n, x + pad + 19 * s + kw + pw + ew + 24 * s, ty, s) : 0; if (space - kw - pw - ew - xw - 60 * s > 150 * s) changeNote(n, x + pad + 19 * s + kw + pw + ew + xw + 28 * s, ty, 11 * s, o, space - kw - pw - ew - xw - 60 * s);
     ty += 28 * u; g.fillStyle = P.ink; const tw = put(n.fld ? n.name : title(n), x + pad, ty, 24 * u, BOLD, space, Math.max(o, .7)); if (sysLines(n).length && space - tw > 150 * u && 11 * u > 6) { const t = group(n) === 'function' ? sysLines(n)[0] : null; sysRow(t, n, x + pad + tw + 16 * u, ty, space - tw - 16 * u, Math.max(u, .8)); } ty += 26 * u; g.fillStyle = P.soft;
     const byAi = !n.summary && aiOf(n), lines = byAi ? aiLines(n, 41) : wrapped(n, 44), rows = 14 * u > 9 ? 2 : 0; for (let i = 0; i < Math.min(rows, lines.length); i++) { put(i === 1 && lines.length > 2 ? lines[i] + '…' : lines[i], x + pad + (byAi ? aiMark.width * u : 0), ty, (byAi ? 13 : 14) * u, TEXT, space, o); if (byAi && !i) { aiMark(x + pad, ty, u); g.fillStyle = P.soft; } ty += 19 * u; }
@@ -386,7 +388,7 @@ function code(n, a) {
       g.globalAlpha = a * (1 - near) * .6;
       rows.forEach(([no, kind, of], j) => { const t = lineSet(of.path)[no - 1] || '', s = t.trimStart(); if (s) { g.fillStyle = kind ? ROWHUE[kind] : P.dim; g.fillRect(bx + Math.max(0, t.length - s.length - n.ind) * cw, y0 + (i0 + j) * lh + lh * .25, Math.min(s.length, MAXCOL) * cw, Math.max(.5, lh * .4)); } });
     }
-    if (near <= 0) continue;
+    if (near <= 0) { if (mask) maskCode(n, rows, bx, y0, i0, lh, e, cw, a, near); continue; }
     if (n.change && n.change.rows) { const spans = rowSpans(n); rows.forEach(([, kind], j) => { const s = spans.get(c * n.per + i0 + j); if (s && s[1] > s[0]) { g.globalAlpha = a * near * .3; g.fillStyle = ROWHUE[kind]; g.fillRect(bx + Math.max(0, s[0] - n.ind) * cw, y0 + (i0 + j) * lh + lh * .08, Math.min(MAXCOL, s[1] - s[0]) * cw, lh * .84); } }); }
     const px = e * CW / textW('0', CODE), plain = CODE.replace('$', px.toFixed(2) + 'px'), bold = CODEB.replace('$', px.toFixed(2) + 'px'); g.globalAlpha = a * near; g.font = plain;
     if (e > 6.5) { g.textAlign = 'right'; rows.forEach(([no, kind], j) => { g.fillStyle = kind ? ROWHUE[kind] : P.faint; g.fillText(kind === 2 ? '−' : no, bx - 1.1 * e, y0 + (i0 + j + .5) * lh); }); g.textAlign = 'left'; }
@@ -399,6 +401,7 @@ function code(n, a) {
       }
       if (kind === 2) g.globalAlpha = a * near;
     });
+    if (mask) maskCode(n, rows, bx, y0, i0, lh, e, cw, a, near);
   }
 }
 
@@ -416,7 +419,7 @@ function strongest(n) { if (n.strong) return n.strong; const {out, into} = ends(
 function shown(n) { let best = n; for (let p = n; p; p = p.parent) if (p !== root && p.parent && opened(p.parent) <= .5) best = p.parent; return best; }
 let moving = false;
 function drawLinks(closed) {
-  moving = false; travelling = null; wires = []; budget = performance.now() + 5; const it = lit(); if (!it) return null;
+  moving = false; travelling = null; wires = []; budget = performance.now() + 5; const it = lit(); if (!it || it.part && onMask()) return null;
   const from = shown(it), isOpen = opened(from) > .5; if (from.code && from.em * k > 8) return null;
   const {out, into} = ends(it), many = new Map();
   for (const [set, dir] of [[into, 1], [out, 0]]) for (const v of set.values()) {
@@ -707,10 +710,10 @@ function whole(from) { remember(); hot = null; if (wide() && !$('panel').hidden)
 /* ---- Details ---- */
 const KIND = {folder: 'Folder', file: 'File', class: 'Class', interface: 'Interface', enum: 'Enum', module: 'Module', type: 'Type', function: 'Function', method: 'Method', block: 'Code', variable: 'Variable', docs: 'Docs', project: 'Project'};
 const kindName = n => n.kind === 'system' ? SYS[n.type].one : kindOf(n);
-const kindOf = n => n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
+const kindOf = n => n.part && n.part.ids.length === 1 && n.kind !== 'folder' ? (n.nativeKind === 'table' ? 'Table' : KIND[n.kind] || 'Item') + ' · ' + n.name : n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
 /* Of several methods with one name, which: area(int). */
 const withTakes = n => n.takes === undefined ? n.name : n.name + '(' + n.takes + ')', exactName = n => n.takes === undefined ? title(n) : title(n) + '(' + n.takes + ')';
-const title = n => n.twin ? title(n.twin) : n.lib ? n.name : n.step ? n.step.type === 'start' ? n.parent.name : n.name : (n.kind === 'method' || n.kind === 'variable') && n.parent && !/file|module/.test(n.parent.kind) ? n.parent.name.replace(/^(impl|extension) (.* for )?/, '') + '.' + n.name : n.name;
+const title = n => n.part ? n.part.name : n.twin ? title(n.twin) : n.lib ? n.name : n.step ? n.step.type === 'start' ? n.parent.name : n.name : (n.kind === 'method' || n.kind === 'variable') && n.parent && !/file|module/.test(n.parent.kind) ? n.parent.name.replace(/^(impl|extension) (.* for )?/, '') + '.' + n.name : n.name;
 const where = n => n.kind === 'folder' || n.kind === 'file' ? plainPath(n.path) : plainPath(n.path) + (n.range ? ', line ' + n.range.startLine : '');
 const closer = () => { const b = el('button', {className: 'x', ariaLabel: 'Close details', title: 'Close (D)', onclick: () => { shutSide(); cv.focus({preventScroll: true}); }}); b.append($('shut').firstElementChild.cloneNode(true)); return b; };
 const TESTS = /(^|[\/_.-])(tests?|specs?|__tests__|testing|examples?|benchmarks?|docs?|samples?)([\/_.-]|$)|Tests?(\/|\.\w+$)/;
@@ -739,6 +742,7 @@ function waysIn(body, most) { const ways = entries().slice(0, most); if (ways.le
 function showWays() { sel = hot = null; const {top, body} = head(root, 'Follow an action', 'Pick a start and the steps it sets off play on the map, one after another.', ''); top.querySelector('.kind').remove(); waysIn(body, 5); body.querySelector('h3').textContent = 'Good places to start'; body.append(el('section', {}, el('p', {className: 'note', textContent: 'Or find any other function, open it and choose "Follow it".'}))); body.querySelector('.row').focus({preventScroll: true}); dirty(); }
 /* For someone who has never seen this code: what it is, where to begin, what everything leans on. */
 function overview() {
+  if (mask && !listing) return maskPanel();
   for (const e of document.querySelectorAll('#key .sf')) e.hidden = !nodes.some(n => n.flow); for (const e of document.querySelectorAll('#key .sv')) e.hidden = !nodes.some(n => n.svc);
   if (listing) { sel = null; listMark(); return dirty(); } if (routing) { sel = null; return dirty(); }
   sel = null; const langs = Object.entries(languagesNow()), sum = langs.reduce((s, l) => s + l[1], 0) || 1, {body} = head(root, root.name, root.summary ? root.about : '', root.stats + (hiddenParts.length ? ', without tests' : ''));
@@ -759,16 +763,17 @@ const branch = (n, t, dir) => (dir ? n.ins : n.outs).filter(e => e.kind === 'nex
 function choose(n) {
   if (n === root) n = null; sel = n; act = null; dirty(); if (routing) { sel = null; return; } if (listing && !(n && n.kind === 'system')) return listMark(); if (!n) { $('panel').hidden = true; document.body.classList.remove('open'); return; }
   if (n.kind === 'system') return chooseSys(n); if (n.twin) { const keep = n; if (!N.has(n.twin.id)) return; n = n.twin; sel = keep; } else if (n.store) return chooseModel(n);
-  const {top, body} = head(n, title(n), n.about, n.kind === 'folder' ? n.path : where(n)), acts = el('div', {className: 'acts'}, el('button', {textContent: 'Go to it', onclick: () => go(n)})); if (!isGone(n) && follows(n)) acts.prepend(el('button', {textContent: 'Read its steps', title: 'Play the steps this sets off, one after another, read from the code: nothing runs', onclick: () => follow(n)})); if (!isGone(n) && runnable(n) && runLive()) acts.append(el('button', {textContent: 'Build a scenario', title: 'A scenario for this function alone: fill in its values in a form, run it for real, and replay what it did', onclick: () => ownFor(n)})); if (canEdit(n)) acts.append(el('button', {textContent: 'Edit', title: 'Change this code in its card (E). You see the change before it is saved', onclick: () => editOpen(n)})); if (!isGone(n)) acts.append(routeButton(n));
+  const {top, body} = head(n, title(n), n.about, n.kind === 'folder' ? n.path : where(n)), acts = el('div', {className: 'acts'}, el('button', {textContent: 'Go to it', onclick: () => go(n)})); if (!isGone(n) && follows(n)) acts.prepend(el('button', {textContent: 'Read its steps', title: 'Play the steps this sets off, one after another, read from the code: nothing runs', onclick: () => follow(n)})); if (!isGone(n) && runnable(n) && runLive()) acts.append(el('button', {textContent: 'Build a scenario', title: 'A scenario for this function alone: fill in its values in a form, run it for real, and replay what it did', onclick: () => ownFor(n)})); if (canEdit(n)) acts.append(el('button', {textContent: 'Edit', title: 'Change this code in its card (E). You see the change before it is saved', onclick: () => editOpen(n)})); if (!isGone(n)) acts.append(routeButton(n)); if (mask) acts.append(el('button', {textContent: 'On the whole map', title: 'Close the flow and go to this code among all the rest', onclick: () => maskClose(n)}), el('button', {textContent: 'Back to the flow', onclick: () => { maskPanel(); toFlow(); }}));
   if (n.flow && n.kids.some(c => c.step) && !isGone(n)) acts.prepend(el('button', {textContent: 'Read its steps', title: 'Play the steps of this flow, one after another: nothing runs', onclick: () => follow(chartOf(n).start)}));
   if (n.range) { const b = el('button', {textContent: 'Copy code'}); b.onclick = () => navigator.clipboard.writeText(lineSet(n.path).slice(n.range.startLine - 1, n.range.endLine).join('\n')).then(() => b.textContent = 'Copied', () => b.textContent = 'Copying was blocked'); acts.append(b); }
   top.append(acts);
   if (n.hub) top.append(el('p', {textContent: words(n.fanin, 'file depends', 'files depend') + ' on this. Changes here reach far.'}));
   explainPart(body, n); changePart(body, n); if (n.says && n.says.length) part(body, n.flow ? 'About this flow' : n.svc ? 'About this ' + kindOf(n).toLowerCase() : n.step ? 'What it does' : 'What it says', '', el('dl', {className: 'doc1'}, ...n.says.flatMap(([a, b]) => [el('dt', {textContent: a}), el('dd', {textContent: b})]))); savedBy(body, n); modelPart(body, n); sysParts(body, n);
   accessPart(body, n); usedPart(body, n);
-  if (!/block|docs|variable/.test(n.kind) && !isXml(n)) part(body, 'Compared with other ' + ({folder: 'folders', file: 'files', type: 'types', function: 'functions'}[group(n)] || 'parts'), '', radar(n));
+  if (!/block|docs|variable/.test(n.kind) && !isXml(n) && !madeUp(n)) part(body, 'Compared with other ' + ({folder: 'folders', file: 'files', type: 'types', function: 'functions'}[group(n)] || 'parts'), '', radar(n));
   if (n.signature && n.kind !== 'folder') part(body, n.kind === 'variable' ? 'Defined as' : 'Signature', '', el('pre', {textContent: n.signature}));
   const big = biggest(n).slice(0, 5); if (big.length && !n.flow) part(body, 'Biggest parts', 'share of lines', ...big.map((c, i) => meter(withTakes(c), c.loc / (n.loc || 1), Math.round(100 * c.loc / (n.loc || 1)) + '%', 'hot')));
+  if (madeUp(n)) return;
   const {out, into} = ends(n), whole = n.kind === 'file' || n.kind === 'folder';
   for (const [name, set, dir] of [['Uses', out, 0], ['Used by', into, 1]]) {
     const by = new Map();

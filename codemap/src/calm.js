@@ -13,6 +13,7 @@ const MENUS = [
     {icon: 'side', name: 'Details', says: 'All about the part you are at, in a sidebar', key: 'D', go: press('side'), on: () => !$('panel').hidden && !listing && !routing}, '-',
     {icon: 'route', name: 'Route', says: 'Pick two parts and see how one reaches the other', key: 'R', go: press('route'), on: () => !!route},
     {icon: 'runbtn', name: 'Play a scenario', says: 'Watch what happens in the code, step by step', there: () => phrase('runbtn'), go: press('runbtn')},
+    {icon: 'M3 5h6v5H3zM15 5h6v5h-6zM9 14h6v5H9zM9 7.500h6M18 10v6.500h-3', name: 'Flows', says: 'One process as a few parts, each open to its real code', there: () => flowsHere().length > 0, go: () => flowsShow(), on: () => !!mask},
     {icon: 'chg', name: 'Changes', says: 'What is new, different or gone in this version', key: 'C', there: () => phrase('chg'), go: press('chg'), on: () => reviewing()},
     {icon: 'mind', name: 'AI explanations', says: 'Parts of the code in plain words, by an AI that you choose. Off until you do', there: () => phrase('mind'), go: press('mind'), on: () => !!M.ai}, '-',
     {icon: 'link', name: 'Copy a link', says: 'A link that brings you back to this exact place', key: 'K', go: press('link')}]],
@@ -68,6 +69,7 @@ function showOns() {
   if (simple && !document.body.classList.contains('running')) {
     if (hiddenParts.length) list.push(['Tests hidden', 'Show the tests again (T)', toggleTests]);
     if (only) list.push([upper(((SYS[only] || {}).many || (ROLE[only] || [])[1] || 'one kind')) + ' lit up', 'Show everything again', () => setOnly(only)]);
+    if (mask) list.push(['Flow: ' + (mask.d.title.length > 34 ? mask.d.title.slice(0, 33) + '…' : mask.d.title), 'Back to the whole map (Escape)', () => maskClose()]);
     if (route) list.push(['Route', 'Take the route off the map (Escape)', routeOff]);
   }
   const key = list.map(v => v[0]).join(); if (key === onsKey) return; onsKey = key;
@@ -103,6 +105,7 @@ const TIPS = [
   ['lock', () => hot && !hot.link && hot.access && NARROW[hot.access.to] === 'closed', () => 'The lock means that not everyone may use it: ' + accessWho(hot) + '.', '', null, true],
   ['ring', () => hot && !hot.link && hot.access && NARROW[hot.access.to] === 'ring', () => 'The small ring means that not everyone may use it: ' + accessWho(hot) + '.', '', null, true],
   ['route', () => finds.length > 1 && !route, () => 'How does ' + title(finds[0]) + ' reach ' + title(finds[1]) + '?', 'Show the route', () => { const [a, b] = finds; routeStart(); route.from = a; routeSet('to', b); }, true],
+  ['flows', () => current() === root && !mask && flowsHere().some(d => d.parts.length), () => { const l = flowsHere().filter(d => d.parts.length); return l.length === 1 ? 'There is a flow here: ' + l[0].title + '.' : words(l.length, 'flow') + ' of this project can be shown on its code.'; }, 'Show me', () => flowsShow(), true],
   ['code', () => current().code, () => 'Names in color lead somewhere: click one to go there.'],
   ['out', () => current() !== root && !live(), () => 'Zoom out to leave, or press Escape. The arrow on the left goes back to where you were.'],
   ['play', () => current().code && codeOf(current()) && follows(current()), () => 'See what ' + title(current()) + ' sets off, step by step.', 'Play its steps', () => follow(current())],

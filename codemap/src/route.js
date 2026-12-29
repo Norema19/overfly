@@ -94,6 +94,7 @@ const routeNear = n => { if (isSys(n) || n.ent) return routeWhere(n); let s = n;
 const routeWay = () => route && route.found && route.found.ways[route.at] || null;
 function routeOff() { const had = routing; route = null; routing = false; $('route').setAttribute('aria-pressed', false); if (had) shutSide(); dirty(); }
 function routeStart(n) {
+  n = maskLeave(n);
   if (act) stopFollow(); route = {from: null, to: null, pick: 'from', found: null, at: 0, step: -1, t0: 0}; hot = null; peeked = null; if (n && n !== root) { const end = n.ent || n.fld || isSys(n) && n.side === 'out' ? 'to' : 'from'; return routeSet(end, n); } routePanel(); dirty();
 }
 function routeSet(end, n) {
@@ -164,7 +165,7 @@ function routeShow() { const w = routeWay(); if (!w) return; route.t0 = 0; remem
 function routeStep(i) { const w = routeWay(); route.step = i; route.t0 = 0; routeMark(); remember(); hot = null; marked = null; const f = routeFrame([w.steps[i]]); moveTo(fit(f, 0, mid(w.steps[i].b.ent || isSys(w.steps[i].b) ? w.steps[i].a : w.steps[i].b))); }
 /* Which parts are on the route: these stay bright, and so does what they are in. */
 const routeLit = () => !!route && !act && (!!routeWay() || !!(route.from || route.to));
-const offRoute = n => !!routeWay() && !act && !(route.now && route.now.has(n));
+const offRoute = n => !!mask && maskDims(n) || !!routeWay() && !act && !(route.now && route.now.has(n));
 function drawRoute() {
   const w = routeWay(), now1 = route.now = new Map(), put1 = (n, no) => { if (!now1.has(n)) now1.set(n, []); if (!now1.get(n).includes(no)) now1.get(n).push(no); }; route.lines = []; if (!w) { for (const [n, t] of [[route.from, 'From'], [route.to, 'To']]) if (n) put1(shown(n), t); return; }
   route.here = current(); let no = 0; w.steps.forEach((l, i) => {
@@ -185,7 +186,10 @@ function drawRouteTop() {
 }
 /* The frame and the numbers on a part of the route. A part that is still shut can hold several steps: "2–4". */
 function routeTag(n, q) {
-  const nos = route.now && route.now.get(n); if (!nos || q.w < 10) return; const runs1 = []; for (const v of nos) { const r = runs1[runs1.length - 1]; if (r && typeof v === 'number' && r[1] === v - 1) r[1] = v; else runs1.push([v, v]); } const t = runs1.map(([a, b]) => a === b ? a : a + '–' + b).join(', ');
+  const nos = route.now && route.now.get(n); if (nos) numberTag(nos, q);
+}
+function numberTag(nos, q) {
+  if (q.w < 10) return; const runs1 = []; for (const v of nos) { const r = runs1[runs1.length - 1]; if (r && typeof v === 'number' && r[1] === v - 1) r[1] = v; else runs1.push([v, v]); } const t = runs1.map(([a, b]) => a === b ? a : a + '–' + b).join(', ');
   g.save(); g.setLineDash([]); g.globalAlpha = 1; g.strokeStyle = P.hue; g.lineWidth = 2; g.strokeRect(q.x - 1, q.y - 1, q.w + 2, q.h + 2); const s = q.w > 60 ? 11.5 : 9, w = textW(t, CODEB) * s + s, h = s * 1.45, x = q.x - 2, y = q.y - h + 2; g.fillStyle = P.hue; g.fillRect(x, y, w, h); g.fillStyle = '#0a0806'; put(t, x + s / 2, y + h / 2 + .5, s, CODEB); g.restore();
 }
 /* The route again after the map was made anew: the same parts by their ids. Tiles at the edge are new ones, so with those it ends. */
