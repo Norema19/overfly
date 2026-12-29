@@ -244,7 +244,7 @@ function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
     function saw(moved) {
       /* The same step as the flows inside have it: there it leads out of the one part, and here into the other. */
       const has = (q, test) => within.has(q.id) ? within.get(q.id).steps.flatMap((x, j) => x.how !== 'answer' && test(x) ? [j] : []) : [], out1 = a === b ? [] : has(a, x => T.has(x.goal)), in1 = a === b ? [] : has(b, x => x.goal === t.goal);
-      if (out1.length || in1.length) t.inside = {...(out1.length ? {from: out1} : {}), ...(in1.length ? {to: in1} : {})}; if (a !== b && within.has(a.id) && !out1.length) notes.push(`${no} leads out of "${a.id}", but the flow in it, "${a.flow}", does not show that`);
+      if (out1.length || in1.length) t.inside = {...(out1.length ? {from: out1} : {}), ...(in1.length ? {to: in1} : {})}; if (a !== b && within.has(a.id) && within.get(a.id).type !== 'states' && !out1.length) notes.push(`${no} leads out of "${a.id}", but the flow in it, "${a.flow}", does not show that`);
       t.text = F.text(t.at, t.line); if (t.line) last.set(t.at, t.line); if (out.steps.length && !reached.has(t.from) && t.how !== 'enter') notes.push(`no step before ${no} leads to "${t.from}"`); reached.add(t.from).add(t.to); out.steps.push(t);
       if (proof && (moved || proof.at !== t.at || proof.to && proof.to !== t.goal)) t.changed = `${proof.at} does not do this any more, ${t.at} does`; else if (proof && typeof proof.text === 'string' && proof.text !== t.text) t.changed = `line ${t.line} was: ${text(proof.text, 160)}`; if (t.changed) notes.push(`the code of ${no} has changed since the flow was saved. ${t.changed}`);
     }

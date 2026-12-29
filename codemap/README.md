@@ -180,6 +180,20 @@ Everything else looks as it does on the map: code as a card with a thin border, 
 
 In the file such a part has `"code"`, the function it is in, and `"line"`. A step from it is drawn only when it runs after that answer, so a "yes" cannot lead to what the code does for "no". When the name of a decision asks the opposite of the condition, such as "Website known?" for `if (!website)`, add `"opposite": true`. What a `try` tries comes before its decision.
 
+### What something goes through: its states
+
+An order is open, then paid, then sent. Such states, with the changes between them, can be drawn over the code as well. Each state is a card with round corners, and each arrow is a change. A dot is where a new one begins, and a state with a double line is one that nothing leads away from. "Any state" stands for a change that the code makes without looking at what it was before.
+
+Zoom into a state and you see the functions that lead into it and those that lead on from it. In their code, the line that makes the change is marked, and so is the line that looks at what the state was. A part of a flow can hold states too, so you can go from an overview into the life of an order and from there into the code.
+
+A change is only drawn when the code proves both ends of it. The new state is in the line that sets it. The old one has to be certain at that line:
+
+- through a check before it: an `if`, a `switch`, a guard that throws or returns, or the `WHERE` of an update
+- through a list of what may follow what, such as `const NEXT = { open: ['paid'], paid: ['sent'] }`. The sidebar then names the lines that set the state as well
+- through a library that says it: XState, AASM and Spring Statemachine
+
+This works for enums, types made of texts, constants with one beginning such as `STATUS_OPEN`, and fields that hold texts, in all languages of the map. The sidebar lists under "Also in the code" which changes the code makes and the drawing leaves out. What it cannot see: a state that is only known while the program runs, a check that another function has made before, and changes made by other programs. Whether a list of what may follow is really asked before each change is for you to read.
+
 ### Let your AI build a flow
 
 Overfly has a server for AI tools (MCP). With it, an AI can look up what the map knows and build a flow out of that, and out of nothing else. Add it once, in the folder of the project. For Claude Code:
@@ -199,6 +213,8 @@ The AI can search the code, read it, ask what a function calls and what calls it
 When several places could prove a step, the AI has to say which function and line it means. Overfly checks that this line leads there. Whether the words of the step fit the line is up to the AI, and you can read the line in the sidebar.
 
 A refused step comes with the reason, such as "it is only a best guess" or "the other way round there is one", so the AI can look again. Links that only exist while the program runs, such as an address that is put together from settings, cannot be proven this way, so flows can have gaps. The proof is about the links: the names and descriptions are the words of the AI, so read them next to the code.
+
+For states, ask for example: "Use Overfly to draw what an order goes through." The AI then gets every change of the state that the code makes, with its line, and a first draft to put into better words. The same rule holds: one change without proof, and nothing is saved.
 
 The server runs nothing of the project and writes only flows. What the AI asks for, which includes code, goes to the AI you use, as with any tool that you let read your project.
 
@@ -501,6 +517,8 @@ What to know about it:
 | `apex.js` | What the engine must know about Apex |
 | `diagrams.js` | Reads drawn flows, and draws only what the code proves |
 | `logic.js` | Finds the decisions, loops, waits and ends in a function, for drawn flows |
+| `machines.js` | Finds the states of things in the code, what sets them, and what they were before |
+| `states.js` | Holds drawn states against that, and gives an AI the list and a first draft |
 | `mcp.js` | The server for AI tools: looks things up in the map and saves flows |
 | `flows.js` | Reads Salesforce flows, rules and markup, which are XML |
 | `salesforce.js` | Says what each step of a flow does, links flows, triggers, rules and components, and finds the order of a save. `record/sample-salesforce/` is a project to try it on |
@@ -511,7 +529,7 @@ What to know about it:
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
 | `src/` | The parts of the page. `src/list.js` is the sortable list. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/mask.js` lays a drawn flow over the map. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
-| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
+| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `states`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `vendor/` | tree-sitter and its grammars, unmodified |
 

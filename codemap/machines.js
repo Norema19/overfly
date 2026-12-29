@@ -102,7 +102,7 @@ class Machines {
   handOn() { for (let more = true, n = 0; more && n < 5; n++) { more = false; for (const x of this.hands) { const s = x.name !== x.to && !this.sinkOf(x.name, x.i) && this.sinkOf(x.to, x.j); if (!s) continue; if (!this.sinks.has(x.name)) this.sinks.set(x.name, []); this.sinks.get(x.name).push({i: x.i, h: {...s.h, type: this.params(x.fn, true)[x.i]}, fn: x.fn, path: x.path}); more = true; } } }
   nameOf(fn) { const n = f(fn, 'name') || kids(fn).find(c => c.type === 'simple_identifier'); if (n) return n.text.replace(/^#/, ''); const d = f(fn, 'declarator'); if (d) return (d.text.match(/([\w~]+)\s*\(/) || [])[1] || ''; const p = fn.parent; return p && /^(variable_declarator|pair|public_field_definition|field_definition)$/.test(p.type) ? (f(p, 'name') || f(p, 'key')).text : ''; }
   /* The names of what a function takes, or each as it is written, with its type. */
-  params(fn, whole = false) { const p = f(fn, 'parameters') || kids(fn).find(c => /parameter/.test(c.type)) || f(fn, 'declarator') && f(f(fn, 'declarator'), 'parameters'); return p ? kids(p).filter(c => !/^self_parameter$/.test(c.type) && c.text !== 'self' && c.text !== 'cls').map(c => { if (whole) return c.text; const n = f(c, 'name') || f(c, 'pattern') || f(c, 'declarator') || (kids(c).find(x => /^(identifier|simple_identifier|variable_name)$/.test(x.type)) || c); return n.text.replace(/^[*&$]+/, ''); }) : []; }
+  params(fn, whole = false) { const p = f(fn, 'parameters') || kids(fn).find(c => /parameter/.test(c.type)) || f(fn, 'declarator') && f(f(fn, 'declarator'), 'parameters'); return p ? kids(p).filter(c => !/^self_parameter$/.test(c.type) && c.text !== 'self' && c.text !== 'cls').map(c => { const n = f(c, 'name') || f(c, 'pattern') || f(c, 'declarator') || (kids(c).find(x => /^(identifier|simple_identifier|variable_name)$/.test(x.type)) || c); return whole ? c.text.replace(n.text, '') : n.text.replace(/^[*&$]+/, ''); }) : []; }
   sides(a) { const k = kids(a), l = f(a, 'left') || f(a, 'target') || k[0], r = f(a, 'right') || f(a, 'result') || k[k.length - 1]; if (!l || !r || l === r) return []; const op = a.table.text.slice(l.endIndex, r.startIndex); return /[+\-*/|&^%?<>!]=|==/.test(op) ? [] : [l, r]; }
 
   /* ---- Which value a node stands for ---- */
@@ -218,7 +218,7 @@ class Machines {
   /* Everything in a piece of code that gives this field a value: the name of the value, or null for one that is not told. */
   writes(n, q) { const out = []; for (const a of n.descendantsOfType(['assignment_expression', 'assignment', 'assignment_statement'])) { const [l, r] = this.sides(a); if (r && q.h && this.same(q.h, l)) out.push({at: a, to: this.member(bareOf(r), q.s, q.path)}); } if (q.h) for (const c of n.descendantsOfType(['call_expression', 'method_invocation', 'invocation_expression', 'call', 'member_call_expression'])) { const g = nameOfCall(c).match(/^set_?([A-Z]?\w+)$/), a = g && low(g[1]) === q.h.name && argsOf(c); if (a && a.length === 1) out.push({at: c, to: this.member(bareOf(a[0]), q.s, q.path)}); } return out; }
   before(v, q) {
-    const ops = [], when = [], lines = new Set(); let event = '', x = v, stop = false; const fact = (r, n, not) => { if (r) { ops.push([0, r]); lines.add(row(n)); } else if (when.length < 3 && n) { const t = squash(bareOf(n).text).slice(0, 80); if (t) when.push(not ? 'not (' + t + ')' : t); } };
+    const ops = [], when = [], lines = new Set(); let event = '', x = v, stop = false; const fact = (r, n, not) => { if (r) { ops.push([0, r, row(n)]); lines.add(row(n)); } else if (when.length < 3 && n) { const t = squash(bareOf(n).text).slice(0, 80); if (t) when.push(not ? 'not (' + t + ')' : t); } };
     for (let p = x.parent; p && !stop; x = p, p = p.parent) {
       const t = p.type; if (FUNCTION.test(p.type)) break; if (ENDS.test(t)) break;
       if (/^(binary_expression|boolean_operator|binary|conjunction_expression)$/.test(t)) { const k = kids(p); if (k.length === 2 && k[1].id === x.id && /&&|\band\b/.test(p.table.text.slice(k[0].endIndex, k[1].startIndex))) fact(this.facts(k[0], true, q), k[0]); continue; }
@@ -244,7 +244,10 @@ class Machines {
       }
     }
     /* Read from the first to the last: a check narrows it down, a change in a branch adds to it, a change on the way settles it. */
-    let set = null, sure = !(stop && !(ops.length && ops[ops.length - 1][0] === 2)); for (const [kind, r] of ops.reverse()) { if (kind === 2) set = new Set([r]); else if (kind === 1) { if (set) set = new Set([...set, r]); } else set = set ? new Set([...set].filter(y => r.has(y))) : new Set(r); } return {from: set && set.size && set.size < q.s.members.size ? [...set] : null, dead: !!set && !set.size && sure, when: when.reverse(), event, lines: [...lines].sort((a, b) => a - b)};
+    let set = null, sure = !(stop && !(ops.length && ops[ops.length - 1][0] === 2)); for (const [kind, r] of ops.reverse()) { if (kind === 2) set = new Set([r]); else if (kind === 1) { if (set) set = new Set([...set, r]); } else set = set ? new Set([...set].filter(y => r.has(y))) : new Set(r); }
+    /* When the last check says it all, the earlier ones need not be read. */
+    const end = ops[ops.length - 1]; if (end && end[0] === 0 && set && end[1].size === set.size) { lines.clear(); lines.add(end[2]); }
+    return {from: set && set.size && set.size < q.s.members.size ? [...set] : null, dead: !!set && !set.size && sure, when: when.reverse(), event, lines: [...lines].sort((a, b) => a - b)};
   }
   /* The filter of an update on many rows: only those that are in a given state are changed. */
   filtered(g, q) {

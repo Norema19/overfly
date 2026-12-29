@@ -1,5 +1,6 @@
 'use strict';
 /* State machines, read from the code: node test.js states. The same small order in each language, and the ways in which a check can be written. */
+const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), {map} = require('./codemap.js'), D = require('./diagrams.js'), M = require('./mcp.js');
 const {buildMap} = require('./engine.js'), {parseAll} = require('./trees.js');
 /* The order goes from Open to Paid after a check, from Paid to Sent in a switch, and to Closed from anywhere. */
 const SAME = {
@@ -58,8 +59,59 @@ const WAYS = [
   ['an enum of the same name elsewhere', {'a/a.ts': 'export enum Status { On, Off }\nexport class A { status = Status.On; go() { if (this.status === Status.On) this.status = Status.Off; } }\n', 'b/b.ts': 'export enum Status { On, Off, Broken }\nexport class B { status = Status.On; go() { if (this.status === Status.On) this.status = Status.Broken; } }\n'}, 'On>Broken|On>Off']];
 const read = async files => (await buildMap(files, 'x', {readmes: {}, says: {}, packages: {}, crates: {}, configs: {}, roots: [], schemas: {}, apexApi: {}, given: [], commit: null}, parseAll)).data.machines || [];
 const short = m => m.moves.filter(x => !x.from || x.from[0] !== 'start').map(x => (x.from ? x.from.join(x.from.some(s => s.length > 1) ? ',' : '') : '*') + '>' + x.to).join(' ');
+/* A drawing against the code: the changes that fit, those that do not with the reason, what is kept in the file, and the tools for an AI. */
+const ORDER = {'src/order.ts': `export enum Status { Open, Paid, Packed, Sent, Cancelled }
+export class Order {
+  status = Status.Open;
+  pay() {
+    if (this.status !== Status.Open) throw new Error('no');
+    this.status = Status.Paid;
+  }
+  pack() { if (this.status === Status.Paid) this.status = Status.Packed; }
+  unpack() { if (this.status === Status.Packed) this.status = Status.Paid; }
+  send() { if (this.status !== Status.Packed) return;
+    this.status = Status.Sent; }
+  cancel() { this.status = Status.Cancelled; }
+}
+`, 'src/run.ts': `import { Order } from './order';
+export function till(order: Order) { order.pay(); }
+`, 'src/job.ts': `type Job = 'new' | 'busy' | 'done' | 'broken';
+const NEXT: Record<Job, Job[]> = { new: ['busy'], busy: ['done', 'broken'], done: [], broken: [] };
+export class Worker { job: Job = 'new';
+  setJob(job: Job) { if (!NEXT[this.job].includes(job)) throw new Error('no'); this.job = job; }
+  begin() { this.setJob('busy'); }
+}
+`};
+const LIFE = {type: 'states', title: 'The life of an order', of: 'Status', states: [{id: 'open', name: 'Open'}, {id: 'paid', name: 'Paid'}, {id: 'packed', name: 'Packed'}, {id: 'sent', name: 'On its way', code: 'Status.Sent'}, {id: 'off', name: 'Off', code: 'Cancelled'}],
+  changes: [{from: 'start', to: 'open', say: 'Placed'}, {from: 'open', to: 'paid', when: 'In time', say: 'Money comes in'}, {from: 'paid', to: 'packed', say: 'Packed'}, {from: 'packed', to: 'sent', say: 'Handed over'}, {from: 'any', to: 'off', say: 'Called off'}]};
+async function drawings(say) {
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'codemap-states-')), put = (f, t) => { fs.mkdirSync(path.dirname(path.join(top, f)), {recursive: true}); fs.writeFileSync(path.join(top, f), t); }, copy = v => JSON.parse(JSON.stringify(v)); let wrong = [];
+  const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${what}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`); }, has = (what, got, want) => { if (!want.test(String(got))) wrong.push(`${what}: ${String(got).slice(0, 400)}, expected ${want}`); };
+  try {
+    for (const f in ORDER) put(f, ORDER[f]); let {data} = await map(top, 'shop'); const draw = d => D.check({...d, key: 'x', file: 'x'}, data), d = draw(LIFE), row = d => d.steps.map(s => [s.from, s.to, s.line, s.lines || '-'].join(' '));
+    same('problems', d.problems, []); same('the lines', row(d), ['start open 3 -', 'open paid 6 5', 'paid packed 8 -', 'packed sent 11 10', 'any off 12 -']); same('what is inside', d.parts.map(p => p.id + ' ' + p.ids.map(id => id.split('.').pop()).join()), ['open ts#L3,pay', 'paid pay,pack,unpack', 'packed pack,unpack,send', 'sent send', 'off cancel', 'start ', 'any ']);
+    same('where it ends', d.parts.filter(p => p.last).map(p => p.id), ['sent', 'off']); has('what is left out', d.notes, /1 more change: Packed > Paid at src\/order\.ts:9/); has('the report', D.report(d, data), /^ok[^]*order\.ts:6 {2}sets it to Paid, checked at line 5/); say('drawn states against the code', wrong);
+    wrong = []; const refuses = (what, change, want, left = 5) => { const c = copy(LIFE); change(c); const r = draw(c); has(what, r.problems.join(' | ') || 'nothing', want); if (r.steps.length !== left) wrong.push(`${what}: ${r.steps.length} drawn, expected ${left}`); };
+    refuses('a change nobody makes', c => c.changes.push({from: 'open', to: 'sent', say: 'Skips'}), /change 6, "Skips", is not proven by the code: Sent only comes from Packed, at src\/order\.ts:11/); refuses('a state before a line that does not look', c => c.changes.push({from: 'open', to: 'off', say: 'Off'}), /nothing there makes sure that it was Open before\. Use "from": "any"/);
+    refuses('any before a line that looks', c => c.changes.push({from: 'any', to: 'sent', say: 'Sends'}), /each line that sets Sent first looks at what it was: Packed at/); refuses('a wrong beginning', c => c.changes.push({from: 'start', to: 'paid', say: 'Begins'}), /nothing begins as Paid/); refuses('a value that is not there', c => c.states[4].code = 'Gone', /"Gone" is not one of the values of Status: Open, Paid/, 4);
+    refuses('the wrong place', c => c.changes[2].at = 'src/order.ts#Order.pay', /not at that place, but at src\/order\.ts:8, in Order\.pack/, 4); refuses('another type of states', c => c.of = 'Statuz', /no state called "Statuz"/, 0); refuses('a state that is not in the list', c => c.changes[0].to = 'x', /names "x", which is no state/, 4); refuses('two of the same', c => c.states[4].code = 'Sent', /are the same value/, 4);
+    for (const odd of [{states: null}, {states: [null, 3], changes: [null, 'x', {}]}, {of: {}}, {of: 'Status', changes: {}, states: {}}]) try { draw({type: 'states', ...odd}); } catch (e) { wrong.push('odd content stops it: ' + JSON.stringify(odd) + ' ' + e.message); } has('a type that does not exist', draw({type: 'boxes'}).problems, /has the type "boxes"/);
+    const JOB = {type: 'states', title: 'A job', of: 'Job', states: ['new', 'busy', 'done'].map(id => ({id, name: id})), changes: [{from: 'new', to: 'busy', say: 'Begins'}, {from: 'busy', to: 'done', say: 'Ends'}]}, j = draw(JOB); same('a list of what is allowed', [j.problems, j.steps.map(s => [s.does, s.line, (s.done || []).map(x => x.line)])], [[], [['allows busy next', 2, [5]], ['allows done next', 2, []]]]); has('a list, and any', draw({...JOB, changes: [{from: 'any', to: 'busy', say: 'x'}]}).problems, /there is a list of what may become busy: new, at src\/job\.ts:2/); say('drawn states that do not fit the code', wrong);
+    /* What is kept: code that moved is no news, a line that reads differently is, and a check that is gone refuses the change. */
+    wrong = []; D.writeDiagram(top, 'order', d); const kept = JSON.parse(fs.readFileSync(path.join(top, D.DIR, 'order.json'), 'utf8')); same('the file', [kept.type, kept.of, kept.states[3], kept.changes[1]], ['states', 'src/order.ts#Status', {id: 'sent', name: 'On its way', code: 'Sent'}, {from: 'open', to: 'paid', when: 'In time', say: 'Money comes in', proof: {at: 'src/order.ts#Order.pay', line: 6, text: 'this.status = Status.Paid;'}}]);
+    const after = async change => { put('src/order.ts', change(ORDER['src/order.ts'])); return D.readDiagrams(top, (await map(top, 'shop')).data)[0]; }; let r = await after(t => '// new\n' + t); same('moved', [r.problems, r.steps.some(s => s.changed), r.steps[1].line], [[], false, 7]); r = await after(t => t.replace('this.status = Status.Paid;', 'this.status = Status.Paid; // now')); has('a changed line', r.steps[1].changed, /line 6 was: this\.status/);
+    r = await after(t => t.replace(/ {4}if \(this\.status !== Status\.Open\).*\n/, '')); has('a check that is gone', r.problems, /change 2, "Money comes in", is not proven/); put('src/order.ts', ORDER['src/order.ts']);
+    put(path.join(D.DIR, 'shop.json'), JSON.stringify({title: 'Shop', parts: [{id: 'till', name: 'Till', code: 'src/run.ts'}, {id: 'order', name: 'Order', flow: 'order'}], steps: [{from: 'till', to: 'order', say: 'Pays'}]})); ({data} = await map(top, 'shop')); const shop = D.readDiagrams(top, data).find(x => x.key === 'shop'); same('states inside a flow', [shop.problems, shop.notes, shop.steps[0].inside], [[], [], {to: [1]}]); say('the proof that drawn states keep, and states inside a flow', wrong);
+    wrong = []; const t = M.tools(top, async () => ({data, F: D.finder(data)})), tool = (name, args) => t[name](args).catch(e => 'NO ' + e.message); has('the list', await tool('find_states', {}), /src\/order\.ts#Status {2}5 states/); const one = await tool('find_states', {of: 'Status'}); has('one of them', one, /Open > Paid {2}src\/order\.ts:6[^]*any > Cancelled/); has('a draft that fits', await tool('save_states', {name: 'draft', ...JSON.parse(one.slice(one.indexOf('\n{') + 1)), dry_run: true}), /^The code proves every change/);
+    const {type, ...life} = LIFE; has('an invented change', await tool('save_states', {name: 'two', ...life, changes: [...life.changes, {from: 'open', to: 'sent', say: 'Skips', proof: {at: 'x', line: 1}}]}), /^NO Nothing was saved[^]*REFUSED change 6/); if (fs.existsSync(path.join(top, D.DIR, 'two.json'))) wrong.push('refused states were saved'); has('states that fit', await tool('save_states', {name: 'two', ...life}), /^Saved in/); has('read again', await tool('get_flow', {name: 'two'}), /ok {3}The life of an order[^]*"changes"/); say('building states with an AI (MCP)', wrong);
+    /* The page: each state has a place of its own, what comes first stands at the left, and one level more shows the code. */
+    wrong = []; const src = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8'), box = {DRAWN: {}, ASPECT: 1.6, console}; vm.createContext(box); vm.runInContext(src('states.js'), box); const size = (C, R) => Math.min(1000 / C * .66, 700 / R * .86 * 1.6, 300), g = box.stateGrid(d, size), spots = d.parts.map(p => [g.findIndex(c => c.list.includes(p)), g.rows.get(p.id)].join()); same('places', new Set(spots).size, d.parts.length); if (g.findIndex(c => c.list.some(p => p.id === 'start')) !== 0) wrong.push('the start should stand at the left');
+    const many = {parts: Array.from({length: 24}, (_, i) => ({id: 's' + i, kind: 'state'})), steps: Array.from({length: 60}, (_, i) => ({from: 's' + i % 24, to: 's' + (i * 7 + 3) % 24}))}, t0 = Date.now(), big = box.stateGrid(many, size); if (Date.now() - t0 > 3000) wrong.push('24 states took ' + (Date.now() - t0) + ' ms'); same('24 states', new Set(many.parts.map(p => [big.findIndex(c => c.list.includes(p)), big.rows.get(p.id)].join())).size, 24); say(`where the states stand (${Date.now() - t0} ms for 24)`, wrong);
+  } finally { fs.rmSync(top, {recursive: true, force: true}); }
+}
 module.exports = async say => {
   for (const p in SAME) { const all = await read({[p]: SAME[p]}), m = all[0], got = m ? short(m).toLowerCase() : 'nothing', start = m && m.moves.filter(x => x.from && x.from[0] === 'start').map(x => x.to.toLowerCase()).join(), wrong = []; if (got !== (/\.c$/.test(p) ? '*>open ' : '') + 'open>paid paid>sent *>closed') wrong.push('changes: ' + got); if (start !== 'open' && !/\.c$/.test(p)) wrong.push('start: ' + start); if (all.length > 1) wrong.push(all.length + ' machines'); say('states and their changes in ' + p, wrong); }
   const wrong = []; for (const [name, files, want] of WAYS) { const all = await read(files), got = all.map(short).sort().filter(Boolean).join('|'); if (got !== want) wrong.push(`${name}: ${got || 'nothing'}, expected ${want || 'nothing'}`); } say(`what the state was before a change, in ${WAYS.length} ways to write it`, wrong);
+  await drawings(say);
 };
 if (require.main === module) module.exports((what, wrong) => { console.log((wrong.length ? 'FAIL ' : 'ok   ') + what); wrong.forEach(w => console.log('     ' + w)); });
