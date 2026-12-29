@@ -127,6 +127,7 @@ What is read for this, next to the code:
 
 - Spring settings (`application.yml`, `bootstrap.yml`, `.properties`, profiles, and the files that a config server hands out), Docker Compose, nginx routes, the proxy settings of Angular, OpenAPI files, and build files such as `pom.xml`, `build.gradle`, `package.json`, `go.mod` and `.csproj`.
 - In the code: Feign clients and other declared HTTP clients, `RestTemplate`, `WebClient`, `RestClient`, and the common request libraries of the other languages, with the address put together from constants, fields and settings. Kafka, RabbitMQ and Spring Cloud Stream, by the name of the topic or queue.
+- Channels in Rust: from `sender.send(id)` to the `recv` that waits for it, and from `notify_one` to `notified`. Overfly follows the channel from where it is made, through variables, inputs and fields. When more than one channel comes together in a place, the link is a best guess.
 - Names over a bridge: `invoke('ask')` in the window of a Tauri program goes to its `#[tauri::command] fn ask`. A request that Rust code knows by a name, such as `AgentAsk = "agent.ask"`, goes from where that name is sent, as in `stream("agent.ask", ...)`, to the one `impl ... for AgentAsk` that answers it. The function that gets the name has to come to a socket or the like, or be called something like `call`, `send` or `request`.
 - Passwords, keys and tokens in those files are skipped. Of the rest, only names, ports, addresses, topics and kinds of database go into the page, not the files. `.env` files are never opened.
 
@@ -161,7 +162,7 @@ A part can hold a flow of its own; it looks like the first of a few sheets. So a
 
 - The sidebar follows you: it has the steps of the flow you are in, "Play" plays those, and the line above its title leads back out.
 - A step of the overview rests on the steps inside. The sidebar names them, such as "inside Counting visits: steps 3, 6 and 8", and a click goes there.
-- In the file, such a part has `"flow": "<name of the other file, without .json>"`. The code of the part is then the code of that flow. Add `"code"` when the part is more than that, such as the folder of a service. Code that two such parts share counts for neither of them.
+- In the file, such a part has `"flow": "<name of the other file, without .json>"`. The code of the part is then the code of that flow. Add `"code"` when the part is more than that, such as the folder of a service. Code that two such flows have belongs to the one in which it does something, and not to one that only leads to it. When both do something with it, it counts for neither.
 - Each flow is a file of its own and also works alone. When something inside has to be repaired, the overview says so too.
 
 ### Decisions, loops and ends
@@ -170,7 +171,7 @@ A flow can also show how a process turns. These elements each stand for one line
 
 | `"kind"` | Looks like | Is in the code | `"when"` of the steps that leave it |
 |---|---|---|---|
-| `decision` | a card with points at its sides | an `if`, a `switch`, a `try`, `a ? b : c` | `yes`, `no`, a case or `else`, `works`, `fails` |
+| `decision` | a card with points at its sides | an `if`, a `switch`, a `try`, `a ? b : c`, a `tokio::select!` | `yes`, `no`, a case or `else`, `works`, `fails` |
 | `loop` | a card with a turning arrow | a `for`, a `while`, a `forEach` | `each`, `done` |
 | `parallel` | a card with three lines | a `Promise.all`, a `go`, tasks that start together | nothing for what runs at once, `done` for what comes after |
 | `wait` | a card with an hourglass | a sleep, a timer, waiting for a message | nothing |
@@ -187,7 +188,7 @@ A step from the last part in a loop back to the loop shows that it goes round ag
 
 - **A person who acts** is a part with `"kind": "person"`. A step from it is proven by the line that takes in what they do: a button, a form, a key, a command or a question in a terminal. A step to it is the answer, or a line that asks for something, such as the button itself. A web address alone does not prove a person, because a program can call it too.
 - **Work that is put aside** is a step to a table, a queue, a cache or a file, and a step from there to the code that reads it again.
-- **A wait that ends** has a step from the code that sends the message to the line that waits for it.
+- **A wait that ends** has a step from the code that sends the message to the line that waits for it. When that line is one of several in a `tokio::select!`, the step goes to the decision "whichever comes first".
 - **At another time** is `"later": true` on a step, such as the merge that a person asks for days after the start. The step gets a dashed line with the word "later". Overfly refuses it when the code of an earlier step leads there by itself.
 
 Overfly also points out what looks unfinished: a decision or a loop that leads nowhere, a loop that never goes round, a decision that asks about the result of a part it is not connected to, and a step that nothing before it leads to.
@@ -217,6 +218,18 @@ A saved step stays with the function and the call that proved it. When that call
 A refused step comes with the reason, such as "it is only a best guess" or "the other way round there is one", so the AI can look again. Links that only exist while the program runs, such as an address that is put together from settings, cannot be proven this way, so flows can have gaps. The proof is about the links: the names and descriptions are the words of the AI, so read them next to the code.
 
 The server runs nothing of the project and writes only flows. What the AI asks for, which includes code, goes to the AI you use, as with any tool that you let read your project.
+
+### What a flow leaves out
+
+A flow tells one story, and the code often does more. Once all steps are proven, Overfly looks at what else the functions of the flow do that lasts or that others notice: a row that is written or deleted, a file, a request, a mail, a message in a queue. It also looks for the other side of a decision that the flow shows only one side of. The AI can save the flow only when it has added each of these as a step, or has said why it is not shown.
+
+The sidebar lists them under "Not shown", with the line and the reason. The reasons are the words of the AI, so read them: this is where you see that a payment was left out. In the file they are in `"left_out"`:
+
+      "left_out": [{"what": "src/orders.ts#place > saveDiscount", "why": "Only for orders with a coupon"}]
+
+When someone later adds such a line to the code, `--check-diagrams` tells it, as something to look at. The same goes for a flow that you write by hand: nothing is refused for it.
+
+Overfly finds only what it can follow in the code for certain, up to five calls deep, and it does not list what is only read, except where the flow reads back a table that it wrote itself. With more than 15, it asks about the nearest 15 and says how many more there are.
 
 ### When the code changes
 
@@ -484,7 +497,7 @@ What to know about it:
 ## Links
 
 - A solid underline was followed through imports, types and inheritance.
-- A dashed underline is a best guess for a call: the type is unknown, but only one function in the project has that name. A name that lists, texts, files and the like have themselves, such as `trim`, is never guessed. In Rust the input of a closure has the type that the called function gives it, so `shared.write(|index| index.add(x))` is followed for certain. For what is left to guess there, the number of inputs, and the type or module written before the name, must fit too. Other names that could only be guessed get no link. Inside a Rust macro such as `assert!(cart.total() > 0)` names are followed the same way, and what can not be followed there is not guessed.
+- A dashed underline is a best guess for a call: the type is unknown, but only one function in the project has that name. A name that lists, texts, files and the like have themselves, such as `trim`, is never guessed. In Rust a value keeps its type through `Option`, `Arc`, `Mutex`, `?`, `match`, `if let` and the like, so `if let Some(control) = s.control() { control.talk() }` is followed for certain. The input of a closure has the type that the called function gives it, so `shared.write(|index| index.add(x))` is followed for certain. For what is left to guess there, the number of inputs, and the type or module written before the name, must fit too. Other names that could only be guessed get no link. Inside a Rust macro such as `assert!(cart.total() > 0)` names are followed the same way, and what can not be followed there is not guessed.
 - Calls into libraries, and calls that could not be followed, have no link in the code. Calls into the libraries that the map knows are shown as system types.
 
 ## Files

@@ -4,7 +4,7 @@
    table or another system that is used, or a request that comes in. All else is refused, with the reason. Nothing of the project is run.
    A part can hold a flow of its own, which is another of these files: from an overview into the flows it is made of, and from those into the code. */
 const fs = require('fs'), path = require('path'), logic = require('./logic.js');
-const DIR = path.join('.overfly', 'diagrams'), LARGE = 300000, MOSTPARTS = 24, MOSTSTEPS = 60, LEVELS = 6, MOSTALL = 200;
+const DIR = path.join('.overfly', 'diagrams'), LARGE = 300000, MOSTLEFT = 15, MOSTPARTS = 24, MOSTSTEPS = 60, LEVELS = 6, MOSTALL = 200;
 /* What a part can be when it is not code of the project: something outside that the code uses, or something that sets the code off. */
 const OUT = ['database', 'cache', 'queue', 'files', 'request', 'email'], ENTER = ['person', 'endpoint', 'command', 'schedule', 'event', 'screen', 'record'], KINDS = [...OUT, ...ENTER, ...logic.TYPES];
 /* Links that say one piece of code sets off another. Only naming something, such as a type, does not. */
@@ -26,8 +26,9 @@ parts   Three to nine read best. "id" is a short word for the steps, "name" is f
         A person is proven where the code takes in what they do: a button, a form, a key, a question or command in a terminal. That is often a
         piece of the window, so give that a part of its own. A web address alone does not say that it is a person.
         "flow" is the name of another flow, which you see when you zoom into this part. Its code is then the code of that flow, so "code" can be
-        left out. Give "code" as well when the part is more than that flow, such as the folder of a service. Code that two such parts share counts
-        for neither of them.
+        left out. Give "code" as well when the part is more than that flow, such as the folder of a service. Code that two such
+        flows have belongs to the one in which it does something, and not to one that only leads to it. When both do something with it, it
+        counts for neither.
         What the code decides can be a part too. Its "code" is one function, its "line" the line in it, and that function may also belong to
         another part. Use them where the process really splits, not for every "if":
         decision  an if, a switch or a try. Name it as a short question that fits the condition in the code, so that "yes" is when that is true.
@@ -61,7 +62,12 @@ steps   In the order in which they happen. "say" is what happens, in a few words
 
 An overview of a whole system is a flow whose parts hold flows. Make the flows inside first, each good on its own, and then the overview, with
 three to seven parts. Its steps are proven by the same lines of code as the steps inside. When a step leads out of a part with a flow, show that
-in the flow inside as well.`;
+in the flow inside as well.
+left_out  What the code does as well, but the flow does not show: a row that is written, a message, a request, or another way to one of the
+        steps. Overfly looks for these from the code of the steps and names them. For each, add a step, or say why it is not shown:
+        {"what": "src/orders.ts#place > saveDiscount", "why": "Only for orders with a coupon, and this is about one without"}.
+        "what" is the name that Overfly gave, or a list of such names with one reason. The reason is shown to people next to the flow, so give
+        the real one. When the user's description names it, it belongs in the flow.`;
 const GUIDE = `How to draw a flow for Overfly
 
 The best way is to let your AI build it with the tools of Overfly, which only take what is in the code:
@@ -106,7 +112,7 @@ function finder(data) {
   const byId = new Map(data.nodes.map(n => [n.id, n])), kids = new Map(), byName = new Map(), out = new Map(), named = new Map(), tables = new Map(), enters = new Map(), lines = l => [...new Set(l.filter(Boolean))].sort((a, b) => a - b);
   for (const n of data.nodes) { if (n.parent) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n.id); } if (/block|docs|project/.test(n.kind)) continue; for (const s of new Set([n.name, n.id.split('#')[1]])) if (s) { if (!byName.has(s)) byName.set(s, []); byName.get(s).push(n); } }
   const put = (from, l) => { if (!out.has(from)) out.set(from, []); out.get(from).push(l); };
-  for (const e of data.edges) if (LEADS.has(e.kind) && e.change !== 'removed') put(e.from, {to: e.to, kind: e.kind, lines: lines((e.sites || []).map(s => s.line)), sure: e.confidence === 'resolved', ...((e.sites || []).some(s => s.toLine) ? {into: e.sites.map(s => [s.line, s.toLine || 0])} : {})}); else if (e.kind === 'references' && e.change !== 'removed') { if (!named.has(e.from)) named.set(e.from, []); named.get(e.from).push({to: e.to, lines: lines((e.sites || []).map(s => s.line))}); }
+  for (const e of data.edges) if (LEADS.has(e.kind) && e.change !== 'removed') put(e.from, {to: e.to, kind: e.kind, lines: lines((e.sites || []).map(s => s.line)), sure: e.confidence === 'resolved', ...((e.sites || []).some(s => s.toLine) ? {toLine: e.sites.find(s => s.toLine).toLine, into: e.sites.map(s => [s.line, s.toLine || 0])} : {})}); else if (e.kind === 'references' && e.change !== 'removed') { if (!named.has(e.from)) named.set(e.from, []); named.get(e.from).push({to: e.to, lines: lines((e.sites || []).map(s => s.line))}); }
   const stored = data.model ? data.model.stored : [];
   for (const e of stored) for (const s of new Set([e.name, e.table, e.asName])) if (s && !(tables.get(s.toLowerCase()) || []).includes(e)) tables.set(s.toLowerCase(), [...tables.get(s.toLowerCase()) || [], e]);
   /* Two parts of a project can each have a table of the same name. Then the file says which is meant. */
@@ -142,14 +148,14 @@ function finder(data) {
   /* The logic of one function: its decisions, loops and so on. Null when that cannot be read. */
   const known = new Map(), logicOf = id => { if (!known.has(id)) { const n = byId.get(id), t = n && n.range && data.sources && data.sources[n.path]; known.set(id, t ? logic.look(n.language, t, n.range) : null); } return known.get(id); };
   /* Where a person sets code off, by the function that takes it in: a button, a form, a question in a terminal. Read when it is asked for. */
-  const deeds = new Map(), byFile = new Map(), actsOf = id => {
+  const deeds = new Map(), byFile = new Map(), deedsOf = id => {
     const n = byId.get(id); if (!n || !n.range || !data.sources || !data.sources[n.path]) return []; if (!byFile.size) for (const m of data.nodes) if (m.range) { if (!byFile.has(m.path)) byFile.set(m.path, []); byFile.get(m.path).push(m); }
     if (!deeds.has(n.path)) { const by = new Map(), here = byFile.get(n.path).filter(m => !/#L\d+/.test(m.id)).sort((a, b) => (a.range.endLine - a.range.startLine) - (b.range.endLine - b.range.startLine)); for (const a of logic.acts((here.find(m => m.language) || n).language, data.sources[n.path])) { const m = here.find(m => m.range.startLine <= a.line && m.range.endLine >= a.line); if (m) { if (!by.has(m.id)) by.set(m.id, []); by.get(m.id).push({type: 'person', system: '', detail: a.does + (a.what ? ' ' + a.what : ''), line: a.line, sure: true}); } } deeds.set(n.path, by); }
     return [...deeds.get(n.path).get(id) || [], ...(enters.get(id) || []).filter(e => /^(command|screen)$/.test(e.type)).map(e => ({...e, type: 'person', detail: `${e.type} ${e.detail}`.trim()}))];
-  }, sets1 = (kind, ids) => [...ids].flatMap(id => (kind === 'person' ? actsOf(id) : enters.get(id) || []).filter(e => e.type === kind && e.sure).map(e => [id, e]));
+  }, sets1 = (kind, ids) => [...ids].flatMap(id => (kind === 'person' ? deedsOf(id) : enters.get(id) || []).filter(e => e.type === kind && e.sure).map(e => [id, e]));
   /* All code that a piece of code sets off, near or far. */
   const flows1 = new Map(), leadsTo = id => { if (!flows1.has(id)) { const seen = new Set(byId.has(id) ? all(id) : [id]); for (const x of seen) for (const l of out.get(x) || []) if (l.sure && !l.idle) for (const y of [l.to, ...l.by || []]) if (!seen.has(y) && byId.has(y)) for (const z of /function|method|component/.test(byId.get(y).kind) ? all(y) : [y]) seen.add(z); flows1.set(id, seen); } return flows1.get(id); };
-  return {actsOf, comesIn: sets1, leadsTo, byId, out, tableRef, named, enters, systems, all, find, near, stored, touches, logicOf, sources: data.sources || {}, text: (id, line) => { const n = byId.get(id), t = n && data.sources && data.sources[n.path]; if (!t || !line) return ''; if (!read.has(n.path)) read.set(n.path, t.split('\n')); return (read.get(n.path)[line - 1] || '').trim().slice(0, 300); }};
+  return {deedsOf, comesIn: sets1, leadsTo, byId, out, tableRef, named, enters, systems, all, find, near, stored, touches, logicOf, sources: data.sources || {}, text: (id, line) => { const n = byId.get(id), t = n && data.sources && data.sources[n.path]; if (!t || !line) return ''; if (!read.has(n.path)) read.set(n.path, t.split('\n')); return (read.get(n.path)[line - 1] || '').trim().slice(0, 300); }};
 }
 
 /* How one part reaches another in the code: the shortest ways over links that are certain, from anything in the first to anything in the
@@ -189,8 +195,10 @@ const places = ways => [...new Map([...ways].reverse().map(w => [w[0].id + '\0' 
 const stepsNo = l => (l.length > 1 ? 'steps ' : 'step ') + l.map(i => i + 1).join(', ').replace(/, (\d+)$/, ' and $1');
 /* One drawing, looked up in the code. `more` gives the other drawings by their names, for the parts that hold one. `steps` are the steps that are proven, `refused` the others. `problems` have to be repaired, `notes`
    are to look at again. With `choose`, a step that several places could prove is refused until it says which one. */
+/* The functions that do something in a flow, or in one of the flows inside it: not those that a step only leads to. */
+const actsOf = (f, more, deep = 0) => new Set([...many(f.steps).flatMap(s => s.at ? [s.at, ...s.via || []] : []), ...many(f.parts).flatMap(q => q.logic ? [q.logic.at] : q.flow && more && deep < LEVELS ? [...actsOf(more(q.flow), more, deep + 1)] : [])]);
 function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
-  const problems = [], notes = [], bad = s => problems.push(s), out = {title: text(d.title, 120), about: text(d.about), areas: many(d.areas).map(a => text(a, 40)).filter(Boolean), parts: [], steps: [], refused: [], problems, notes};
+  const problems = [], notes = [], bad = s => problems.push(s), out = {title: text(d.title, 120), about: text(d.about), areas: many(d.areas).map(a => text(a, 40)).filter(Boolean), parts: [], steps: [], refused: [], problems, notes, acts: new Set()};
   if (!out.title) { bad('it has no "title"'); out.title = 'Flow without a name'; } if (!Array.isArray(d.parts) || !d.parts.length) { bad('it has no "parts"'); return out; } if (!Array.isArray(d.steps) || !d.steps.length) bad('it has no "steps"');
   if (d.parts.length > MOSTPARTS) bad(`it has ${d.parts.length} parts; more than ${MOSTPARTS} cannot be read`); if (many(d.steps).length > MOSTSTEPS) bad(`it has ${d.steps.length} steps; more than ${MOSTSTEPS} cannot be read`); const parts = new Map(), taken = new Map(), sets = new Map(), within = new Map(); let deep = 0, all = d.parts.length;
   for (const [i, p] of d.parts.slice(0, MOSTPARTS).entries()) {
@@ -210,9 +218,11 @@ function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
     const own = `part "${q.id}"`, f = more ? more(q.flow) : {no: 'other flows cannot be looked up here'}; if (f.no) { bad(`${own}: ${f.no}`); continue; } within.set(q.id, f); deep = Math.max(deep, f.deep || 1); all += f.all || f.parts.length; q.holds = {title: f.title, parts: f.parts.length, steps: f.steps.length, deep: f.deep || 1};
     if (f.problems.length) bad(`${own}: the flow in it, "${q.flow}", has ${f.problems.length} thing${f.problems.length > 1 ? 's' : ''} to repair first`);
     const ids = [...new Set(f.parts.flatMap(x => x.ids))].filter(id => F.byId.has(id)), codes = new Set(ids.flatMap(F.all)); if (q.given) { const S = sets.get(q.id); if (S.size && ![...codes].some(id => S.has(id))) bad(`${own}: nothing of the flow "${q.flow}" is in the code of this part`); }
-    else { q.ids = ids; sets.set(q.id, codes); for (const id of codes) share.set(id, (share.get(id) || 0) + 1); }
+    else { q.ids = ids; sets.set(q.id, codes); for (const id of codes) share.set(id, [...share.get(id) || [], q.id]); }
   }
-  for (const q of out.parts) if (q.flow && !q.given && within.has(q.id)) { const S = new Set([...sets.get(q.id)].filter(id => share.get(id) === 1 && !taken.has(id))); sets.set(q.id, S); q.ids = q.ids.filter(id => F.all(id).some(x => S.has(x))); if (!S.size) bad(`part "${q.id}": all code of the flow "${q.flow}" is in other parts as well, so it is no part of its own`); }
+  /* What two of them have belongs to the one in which it does something. The other only leads to it. */
+  const doing = new Map(), acts = x => { if (!doing.has(x)) doing.set(x, actsOf(within.get(x), more)); return doing.get(x); }, ofOne = id => { const l = share.get(id); if (l.length < 2) return l[0]; const does = l.filter(x => acts(x).has(id)); return does.length === 1 ? does[0] : null; };
+  for (const q of out.parts) if (q.flow && !q.given && within.has(q.id)) { const S = new Set([...sets.get(q.id)].filter(id => ofOne(id) === q.id && !taken.has(id))); sets.set(q.id, S); q.ids = q.ids.filter(id => F.all(id).some(x => S.has(x))); if (!S.size) bad(`part "${q.id}": all code of the flow "${q.flow}" is in other parts as well, so it is no part of its own`); }
   for (const q of out.parts) if (q.flow && !q.given) for (const id of sets.get(q.id)) taken.set(id, q.id);
   out.deep = deep + 1; out.all = all; if (out.deep > LEVELS) bad(`it has ${out.deep} flows inside each other; more than ${LEVELS} cannot be followed`); if (all > MOSTALL) bad(`it has ${all} parts with those of the flows inside; more than ${MOSTALL} are too many for one map`);
   if (out.areas.length) for (const q of out.parts) if (!q.area) q.area = out.areas[0];
@@ -278,7 +288,7 @@ function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
     function saw() {
       /* The same step as the flows inside have it: there it leads out of the one part, and here into the other. */
       const has = (q, test) => within.has(q.id) ? within.get(q.id).steps.flatMap((x, j) => x.how !== 'answer' && test(x) ? [j] : []) : [], out1 = a === b ? [] : has(a, x => T.has(x.goal)), in1 = a === b ? [] : has(b, x => x.goal === t.goal);
-      if (out1.length || in1.length) t.inside = {...(out1.length ? {from: out1} : {}), ...(in1.length ? {to: in1} : {})}; if (a !== b && within.has(a.id) && !out1.length) notes.push(`${no} leads out of "${a.id}", but the flow in it, "${a.flow}", does not show that`);
+      if (out1.length || in1.length) t.inside = {...(out1.length ? {from: out1} : {}), ...(in1.length ? {to: in1} : {})}; if (a !== b && within.has(a.id) && !out1.length) notes.push(`${no} leads out of "${a.id}", but the flow in it, "${a.flow}", does not show that. Add ${bare(t.goal)} there as a part, with a step to it. Its code still belongs to ${b.flow ? `"${b.id}", where it does something` : `"${b.id}"`} in this flow`);
       /* Two moments: nothing that ran before comes to this by itself. */
       if (t.how !== 'round') { const own = t.at, before = own && !/^(person|endpoint|command|schedule|event|screen|record)$/.test(t.does) ? out.steps.findIndex(x => x.at && (F.leadsTo(x.at).has(own) || F.byId.has(x.goal) && F.leadsTo(x.goal).has(own))) : -1; if (t.later) { if (!out.steps.length) { delete t.later; notes.push(`${no} is the first, so it cannot be "later"`); } else if (before >= 0) { refuse(`it says "later", but the code of step ${before + 1} comes to ${bare(own)} by itself, so it is no other moment. Leave "later" out`); return; } }
         else if (own && out.steps.length && reached.has(t.from) && before < 0 && !/^(enter|asks|picks)$/.test(t.how) && !out.steps.some(x => x.at && F.leadsTo(own).has(x.at))) notes.push(`nothing before ${no} leads to ${bare(own)}, so it starts by itself. When that is at another time, say "later": true`); }
@@ -290,7 +300,15 @@ function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
     if (q.kind === 'loop' && away.some(s => s.when === 'each') && !into.some(s => s.how === 'round')) notes.push(`nothing shows that "${q.id}" goes round again. A step from what comes last in it back to "${q.id}" does`);
     if (q.kind === 'decision' && into.length) { const by = judged(F, q, out, sets); const before = new Set([q.id]); for (const x of before) for (const s of out.steps) if (s.to === x && s.how !== 'round') before.add(s.from); if (by && !before.has(by.id)) notes.push(`"${q.id}" asks about what "${by.id}" gives (line ${by.line}), but no step leads from "${by.id}" to it`); } if (/^(decision|loop)$/.test(q.kind) && away.length) { const open = q.logic.answers.filter(w => !away.some(s => s.when === w) && !(w === 'done' && q.place && q.place.endless)); if (open.length && q.logic.how !== 'cases') notes.push(`no step says what happens after "${q.id}" when the answer is "${open.join('" or "')}"`); } if (q.kind === 'parallel' && away.filter(s => !s.when).length === 1) notes.push(`"${q.id}" does only one thing at once`); }
   for (const q of out.parts) delete q.place;
-  const idle = out.parts.filter(q => !out.steps.some(s => s.from === q.id || s.to === q.id)); if (idle.length && out.steps.length) notes.push(`no step uses ${idle.map(q => '"' + q.id + '"').join(', ')}`); return out;
+  const idle = out.parts.filter(q => !out.steps.some(s => s.from === q.id || s.to === q.id)); if (idle.length && out.steps.length) notes.push(`no step uses ${idle.map(q => '"' + q.id + '"').join(', ')}`);
+  /* What the code does as well, next to what the steps show. Each is a step more, or says why it is none. */
+  if (out.steps.length && !out.refused.length) {
+    const inner = [], add = f => { if (f && f.steps && !inner.includes(f)) { inner.push(f); for (const p of f.parts) if (p.flow && more) add(more(p.flow)); } }; for (const f of within.values()) add(f); const said = many(d.left_out).filter(x => x && typeof x === 'object').map(x => ({what: many(x.what).map(w => text(w, 300)), why: text(x.why, 300)})), there = inner.flatMap(f => (f.left || []).map(x => x.what)), all = leftOut(F, out, inner).filter(x => !there.includes(x.what));
+    out.left = all.map(x => { const s = said.find(s => s.what.includes(x.what)); return s && s.why.length > 7 ? {...x, why: s.why} : x; }); const open = out.left.filter(x => !x.why), told = x => `"${x.what}": ${spotOf(F, x.at, x.line)} ${x.says}`, ask = open.slice(0, MOSTLEFT);
+    if (choose && !problems.length) { for (const x of ask) bad(`the flow leaves out ${told(x)}. Show it as a step, or name it in "left_out" and say why it is not shown`); } else if (open.length) notes.push(`the code also does ${open.length === 1 ? 'something' : open.length + ' things'} that the flow does not show, and nothing says why: ${open.slice(0, 5).map(told).join('; ')}${open.length > 5 ? '; and more' : ''}`);
+    if (open.length > ask.length && choose) notes.push(`${open.length - ask.length} more things that the code does were not asked about, because they are further away`); const old = said.flatMap(s => s.what).filter(w => w && !all.some(x => x.what === w)); if (old.length) notes.push(`"left_out" explains what is not left out${choose ? '' : ' any more'}: ${old.slice(0, 5).map(w => `"${w}"`).join(', ')}`);
+  }
+  return out;
 }
 
 /* The part whose result a decision asks about: called in the condition itself, or kept before in a name that the condition has. */
@@ -326,9 +344,11 @@ function logicStep(F, s, a, b, {sets, steps, parts, last, at}) {
   /* To a place of logic. */
   if (B) {
     if (A) { if (A.at === B.at) { if (b.kind === 'loop' && a.place.from > b.place.from && a.place.from < b.place.to) return (ans.round || []).includes(b.place.from) ? round() : {no: `after that answer the loop on line ${B.line} does not start again`}; /* Whether all of it worked is asked after what is tried. */ if (b.place.tried && logic.inside(b.place.tried, a.place.from)) return spot('reach', B.line, B.at); const why = logic.belongs(a.place, ans, b.place.from); return why ? {no: why.replace(/^it /, `line ${B.line} `)} : spot('reach', B.line, B.at); } const w = wayTo(F, new Set(F.all(A.at)), new Set([B.at]), {at, only: (id, l) => l.lines.some(x => !lineIn(F, a, ans, x, lastName(l.to)))}); return w ? take([w]) : {no: `the code of that answer does not lead to ${B.at}`}; }
-    const S = sets.get(a.id), wakes = w => { const l = w[w.length - 1].l; return (l.into || []).filter(([, to]) => to >= B.line && to <= Math.max(B.line, B.last)); }, only1 = w => { const l = w[w.length - 1].l; return !l.into || l.into.some(([, to]) => !to || to <= B.line); };
+    /* The lines on which a "whichever comes first" waits: those of its answers. */
+    const first = b.kind === 'decision' && B.text === 'whichever comes first', heads = first && new Set((F.logicOf(B.at) || []).filter(x => x.type === 'wait' && x.line >= B.line && x.line <= B.last && b.place.answers.some(y => [y.when, ...String(y.when).split(/, if | = /)].includes(x.text))).map(x => x.line));
+    const S = sets.get(a.id), wakes = w => { const l = w[w.length - 1].l; return (l.into || []).filter(([, to]) => heads ? heads.has(to) : to >= B.line && to <= Math.max(B.line, B.last)); }, only1 = w => { const l = w[w.length - 1].l; return !l.into || l.into.some(([, to]) => !to || to <= B.line); };
     /* What ends a wait: a message to the very line that waits. */
-    if (b.kind === 'wait') { const ways = waysTo(F, S, new Set([B.at]), {at, all: true}).filter(w => wakes(w).length && (w.length > 1 || !s.line || wakes(w).some(([x]) => x === s.line))); if (ways.length && (!S.has(B.at) || at || s.line || s.proof)) { const r = take(ways.map(w => w.length > 1 ? w : [{...w[0], l: {...w[0].l, lines: wakes(w).map(([x]) => x)}}])); r.t.how = 'wakes'; return r; } }
+    if (b.kind === 'wait' || first) { const ways = waysTo(F, S, new Set([B.at]), {at, all: true}).filter(w => wakes(w).length && (w.length > 1 || !s.line || wakes(w).some(([x]) => x === s.line))); if (ways.length && (!S.has(B.at) || at || s.line || s.proof)) { const r = take(ways.map(w => w.length > 1 ? w : [{...w[0], l: {...w[0].l, lines: wakes(w).map(([x]) => x)}}])); r.t.how = 'wakes'; return r; } }
     /* Round again: the loop runs this part, and nothing after that stops it. */
     if (b.kind === 'loop' && steps.some(p => p.to === b.id)) { const p = calledIn(); if (p) { const {at: where} = placesOf(F, B.path, p.line, lastName(p.via[0] || p.goal)); if (where.some(i => logic.goesRound(F.byId.get(B.at).language, F.sources[B.path], i, b.place.from))) return round(); return {no: `after line ${p.line}, which goes to "${p.to}", the loop does not start again`}; } }
     const from = steps.findLastIndex(p => p.to === a.id && (parts.get(p.from).logic || {}).at === B.at || p.to === a.id && F.all(B.at).includes(p.at));
@@ -356,6 +376,37 @@ const keeps = (F, s, id, lines) => s.proof && typeof s.proof === 'object' ? [...
 /* The first line that runs for an answer. Nothing when all it does is stop. */
 function firstOf(F, L, a) { const at = [...a.own, ...a.then][0]; if (!at) return 0; const src = F.sources[L.logic.path], from = at[0] + src.slice(at[0], at[1]).search(/[^\s{:]/), stop = (F.logicOf(L.logic.at) || []).find(s => s.type === 'end' && s.how !== 'last' && Math.abs(s.from - from) < 2); return stop ? 0 : src.slice(0, from).split('\n').length; }
 
+/* ---- What the flow passes by. ---- */
+/* Doing something that lasts or that others notice: a row that is written, a message, a request. Reading is not told. */
+const lasting = l => l.sure && (/^table /.test(l.to) ? /write|delete/.test(l.op || '') : /^kind (request|email|queue) /.test(l.to) || /^kind (database|files) /.test(l.to) && /write|delete/.test(l.op || ''));
+/* From the functions that the steps run through, every call that no step shows, when it does something lasting that is not in the flow, or
+   gets to a step that does so by another way. Nearest first. Each has a name, `what`, that stays the same when lines move. */
+function leftOut(F, d, within) {
+  const steps = [d, ...within].flatMap(f => f.steps.filter(s => s.at)), code = id => !!id && F.byId.has(id) && !/^(file|folder|project)$/.test(F.byId.get(id).kind), walked = new Set(steps.flatMap(s => [s.at, ...s.via || [], s.goal]).filter(code));
+  const key = l => l.to, twice = (f, l) => /^kind database /.test(l.to) && (F.out.get(f) || []).some(m => /^table /.test(m.to) && m.lines.some(x => l.lines.includes(x))), does = l => `${l.op} ${/^table /.test(l.to) ? F.tableRef(F.stored.find(e => 'table ' + e.id === l.to)) : l.to.split(' ').slice(2).join(' ')}${/^kind /.test(l.to) && l.detail ? ' ' + l.detail : ''}`;
+  const shown = new Set(steps.filter(s => lasting({to: s.goal || '', op: s.does, sure: true})).map(s => s.goal)), doing = new Set(steps.filter(s => shown.has(s.goal)).map(s => [s.at, ...s.via || []].pop())), covered = (f, l) => steps.some(s => (s.at === f || (s.via || []).includes(f)) && (s.goal === l.to || (s.via || []).includes(l.to)));
+  const out = [], told = new Set(shown), sites = [];
+  for (const f of walked) for (const l of F.out.get(f) || []) if (l.sure && !l.idle && !covered(f, l) && l.to !== f && !twice(f, l)) sites.push({f, l});
+  /* Reading back what another step of the flow wrote ties the two together: such as a queue that is a table. */
+  const wrote = new Map(steps.filter(s => /^table /.test(s.goal || '') && /write/.test(s.does || '')).map(s => [s.goal, [s.at, ...s.via || []].pop()])), back = (f, l) => wrote.has(l.to) && wrote.get(l.to) !== f && l.op === 'reads' && !steps.some(s => s.goal === l.to && /read/.test(s.does || ''));
+  /* What one call comes to, not over what the flow goes through itself. */
+  const comes = ({f, l}) => { if (lasting(l) || back(f, l)) return [{deep: 0, l, in: f}]; const got = [], seen = new Set([f, l.to]); let row = walked.has(l.to) || !F.byId.has(l.to) ? [] : [l.to]; for (let deep = 1; deep < DEEP && row.length; deep++) { const next = []; for (const id of row) for (const m of F.out.get(id) || []) { if (!m.sure || m.idle) continue; if (lasting(m)) { if (!twice(id, m)) got.push({deep, l: m, in: id}); } else if (walked.has(m.to)) { if (m.to !== f) got.push({deep, on: m.to, in: id}); } else if (!seen.has(m.to) && F.byId.has(m.to)) { seen.add(m.to); next.push(m.to); } } row = next; } if (walked.has(l.to)) got.push({deep: 0, on: l.to, in: f}); return got; };
+  /* The functions of the flow from which a step that lasts is reached. */
+  const leads = new Set(doing); for (let i = 0, n = -1; n !== leads.size && i < 12; i++) { n = leads.size; for (const id of walked) if (!leads.has(id) && (F.out.get(id) || []).some(l => l.sure && leads.has(l.to))) leads.add(id); }
+  /* Whether it is the other side of a decision, one side of which the flow does show. */
+  const other = ({f, l}) => {
+    const all = F.logicOf(f), path = F.byId.get(f).path; if (!all) return ''; const own = steps.filter(s => s.at === f && s.line); let best = null;
+    for (const s of all) if (s.type === 'decision') { const L = {logic: {path}, place: s}, on = (a, line, id) => !lineIn(F, L, a, line, lastName(id || '')), seen = s.answers.filter(a => own.some(x => x.line && on(a, x.line, (x.via || [])[0] || x.goal))); if (!seen.length || seen.length === s.answers.length) continue; const a = s.answers.find(a => !seen.includes(a) && l.lines.some(x => on(a, x, l.to) && !seen.some(b => on(b, x, l.to)))); if (a) best = {s, a}; }
+    return best ? `when "${best.s.text.slice(0, 80)}" (line ${best.s.line}) is "${best.a.when}"` : '';
+  };
+  const all = sites.map(x => ({...x, got: comes(x)})).filter(x => x.got.length).sort((x, y) => Math.min(...x.got.map(g => g.deep)) - Math.min(...y.got.map(g => g.deep)));
+  for (const x of all) {
+    const fresh = x.got.filter(g => g.l && (!told.has(key(g.l)) || back(x.f, g.l))), when = other(x), again = x.got.filter(g => g.l ? true : leads.has(g.on)); if (!fresh.length && !(when && again.length)) continue;
+    const list = (fresh.length ? fresh : again).sort((a, b) => a.deep - b.deep); for (const g of fresh) told.add(key(g.l)); const says = [...new Set(list.map(g => g.l ? does(g.l) + (g.deep ? ` (${spotOf(F, g.in, g.l.lines[0])})` : '') : g.deep ? `gets to ${bare(g.on)}, which is in the flow, by another way` : 'is in the flow, but not by this way'))];
+    const direct = lasting(x.l) || back(x.f, x.l), what = `${x.f} > ${direct ? does(x.l).replace(/^\w+( and \w+)* /, '') : bare(x.l.to)}`; if (out.some(o => o.what === what)) continue; out.push({what, at: x.f, line: x.l.lines[0] || 0, when, name: direct ? '' : bare(x.l.to), does: [...new Set(list.map(g => g.l ? does(g.l) : `${g.deep ? 'gets to' : 'calls'} ${bare(g.on)} in another way`))].slice(0, 3).join(', '), says: `${when ? when + ', ' : ''}${direct && back(x.f, x.l) ? 'what the flow wrote is read here: ' : ''}${direct ? '' : `${calls(x.l)} ${bare(x.l.to)}, which `}${says.slice(0, 4).join(', ')}${says.length > 4 ? ' and more' : ''}`});
+  }
+  return out;
+}
 /* The files with drawings, as they are written: name to {file, raw}, or {file, no} with the reason why it cannot be read. */
 function readFiles(root) {
   let files = []; try { files = fs.readdirSync(path.join(root, DIR), {withFileTypes: true}).filter(e => e.isFile() && /\.json$/i.test(e.name)).map(e => e.name).sort(); } catch { return new Map(); }
@@ -387,7 +438,8 @@ function report(d, data, F = finder(data)) {
 function plain(d) {
   const kept = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)));
   return kept({title: d.title, about: d.about, areas: d.areas, parts: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, area: p.area, kind: p.kind, system: p.ids.length || p.logic || p.flow ? '' : p.system, flow: p.flow, ...(p.logic ? {code: p.logic.at, line: p.logic.line, value: p.value, opposite: p.logic.opposite, proof: {text: p.logic.text, after: p.logic.after}} : {}), ...(p.logic ? {} : {code: p.flow && !p.given ? [] : p.ids.map(id => /^table /.test(id) ? p.tables.find(t => t.id === id).ref : id)})})),
-    steps: d.steps.map(s => kept({from: s.from, to: s.to, when: s.when, later: s.later, say: s.say, code: s.code, answer: s.how === 'answer' && !s.at ? true : undefined, proof: s.how === 'answer' && !s.at ? undefined : kept({at: s.at, line: s.line, text: s.text, to: s.goal, via: s.via})}))});
+    steps: d.steps.map(s => kept({from: s.from, to: s.to, when: s.when, later: s.later, say: s.say, code: s.code, answer: s.how === 'answer' && !s.at ? true : undefined, proof: s.how === 'answer' && !s.at ? undefined : kept({at: s.at, line: s.line, text: s.text, to: s.goal, via: s.via})})),
+    left_out: (d.left || []).filter(x => x.why).map(x => ({what: x.what, why: x.why}))});
 }
 /* Written next to the file and then put in its place, and never through a link that leads out of the project. */
 function writeDiagram(root, key, d) {
@@ -396,4 +448,4 @@ function writeDiagram(root, key, d) {
 }
 /* The grammars that the check needs for decisions and the like. To be waited for once after a map is made. */
 const ready = data => logic.load(data.nodes.map(n => n.language).filter(Boolean));
-module.exports = {ready, lineIn, lastName, readDiagrams, readFiles, shelf, insideSays, check, report, finder, wayTo, waysTo, places, proves, spotOf, nameIt, whyNot, writeDiagram, GUIDE, RULES, DIR, HOME, KINDS, OUT, ENTER};
+module.exports = {ready, leftOut, lineIn, lastName, readDiagrams, readFiles, shelf, insideSays, check, report, finder, wayTo, waysTo, places, proves, spotOf, nameIt, whyNot, writeDiagram, GUIDE, RULES, DIR, HOME, KINDS, OUT, ENTER};

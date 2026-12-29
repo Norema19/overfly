@@ -567,20 +567,22 @@ function given(p) {
 const isGiven = n => { for (let p = n.parent; p && p.type === 'token_tree'; p = p.parent) { const at = given(p).get(n.text); if (at !== undefined && at <= n.startIndex) return true; } return false; };
 function loose(n) {
   const p = n.parent, all = kids(p); if (!p.at) p.at = new Map(all.map((c, i) => [c.id, i]));
-  const chain = i => {
+  const chain = (i, before = false) => {
     const e = all[i], gap = i ? between(all[i - 1], e) : '';
     if (e.type === 'token_tree') { const c = i && !gap && e.text[0] === '(' && WORD.test(all[i - 1].type) ? chain(i - 1) : null; return call(c) || {t: 'other', node: e}; }
     if (e.type === 'metavariable' && e.text === '$crate') return {t: 'crate'};
     if (!WORD.test(e.type)) return {t: 'other', node: e};
     if (i && /^\??\.(await\??\.)?$/.test(gap)) return member(chain(i - 1), e);
-    if (i && /^(<.*>)?::$/.test(gap)) return WORD.test(all[i - 1].type) || all[i - 1].type === 'metavariable' ? member(chain(i - 1), e) : {t: 'other', node: e};
-    return e.type === 'identifier' ? isGiven(e) ? {t: 'other', node: e} : name(e) : rust.norm(e, rust);
+    if (i && /^(<.*>)?::$/.test(gap)) return WORD.test(all[i - 1].type) || all[i - 1].type === 'metavariable' ? member(route(chain(i - 1, true)), e) : {t: 'other', node: e};
+    return e.type === 'identifier' ? !before && isGiven(e) ? {t: 'other', node: e} : name(e) : rust.norm(e, rust);
   };
   const i = p.at.get(n.id), next = all[i + 1], after = next ? between(n, next) : '', x = chain(i);
   if (/^:(?!:)/.test(after) && p.text[0] === '{' && x.t === 'name') return null;      /* the name of a field that is filled in */
   return next && !after && next.type === 'token_tree' && next.text[0] === '(' ? call(x) : x.t === 'other' ? null : x;
 }
 
+/* What stands before `::` is a module or a type, never a variable with the same name. */
+const route = x => x && x.t === 'name' ? {...x, route: true} : x;
 const rust = {
   ext: ['rs'], grammar: 'rust', family: 'c', comments: ['line_comment', 'block_comment'], scope: 'folder', noChar: true,
   keywords: 'as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type union unsafe use where while',
@@ -606,7 +608,7 @@ const rust = {
       case 'type_identifier': return n.text === 'Self' ? SELF : name(n);
       case 'self': return SELF; case 'crate': return {t: 'crate'}; case 'super': return {t: 'above', at: n};
       case 'field_expression': return member(L.norm(f(n, 'value'), L) || {t: 'other', node: f(n, 'value')}, f(n, 'field'));
-      case 'scoped_identifier': case 'scoped_type_identifier': return f(n, 'path') ? member(L.norm(f(n, 'path'), L) || {t: 'other', node: f(n, 'path')}, f(n, 'name')) : name(f(n, 'name'));
+      case 'scoped_identifier': case 'scoped_type_identifier': return f(n, 'path') ? member(route(L.norm(f(n, 'path'), L)) || {t: 'other', node: f(n, 'path')}, f(n, 'name')) : route(name(f(n, 'name')));
       case 'generic_type': return L.norm(f(n, 'type'), L);
       case 'generic_function': return L.norm(f(n, 'function'), L);
       case 'call_expression': return call(L.norm(f(n, 'function'), L));
@@ -617,16 +619,35 @@ const rust = {
     return null;
   },
   decls(n) {
-    const names = (p, more = {}) => !p ? [] : p.type === 'identifier' ? [{name: p, ...more}] : /pattern/.test(p.type) ? kids(p).flatMap(c => names(c)) : [];
+    /* `Some(x)` and `Ok(x)` give what is in it, so x has the type that the value has without them. A name with a capital is a constant. */
+    const names = (p, more = {}) => {
+      if (!p) return []; if (p.type === 'identifier' || p.type === 'shorthand_field_identifier') return /^[A-Z]/.test(p.text) ? [] : [{name: p, ...more}]; if (!/pattern/.test(p.type)) return [];
+      const t = p.type === 'tuple_struct_pattern' ? f(p, 'type') : null, in1 = kids(p).filter(c => !(t && c.id === t.id) && !/specifier/.test(c.type)), same = in1.length === 1 && (t ? /^(Some|Ok)$/.test(t.text) : /^(mut|ref|reference|match)_pattern$/.test(p.type));
+      return p.type === 'match_pattern' ? names(in1[0], more) : in1.flatMap(c => names(c, same ? more : {}));
+    };
     switch (n.type) {
       case 'parameter': return names(f(n, 'pattern'), {type: f(n, 'type')});
       case 'let_declaration': return names(f(n, 'pattern'), {type: f(n, 'type'), value: f(n, 'value')});
       case 'closure_parameters': return kids(n).flatMap(c => names(c));
-      case 'for_expression': case 'match_arm': case 'let_condition': return names(f(n, 'pattern'));
+      case 'for_expression': return names(f(n, 'pattern'));
+      case 'match_arm': return names(f(n, 'pattern'), {value: f(n.parent.parent, 'value')});
+      case 'let_condition': return names(f(n, 'pattern'), {value: f(n, 'value')});
       case 'const_item': case 'static_item': return [{name: f(n, 'name'), type: f(n, 'type')}];
       case 'field_declaration': return [{name: f(n, 'name'), type: f(n, 'type'), field: true}];
     }
     return [];
+  },
+  /* From where to where in the file the names of a declaration stand for it. */
+  reach(n) {
+    const up = re => { let p = n.parent; while (p && !re.test(p.type)) p = p.parent; return p; }; const all = [0, Infinity];
+    switch (n.type) {
+      case 'let_declaration': return [n.endIndex, (up(/^(block|source_file)$/) || {endIndex: Infinity}).endIndex];
+      case 'const_item': case 'static_item': { const b = up(/^(block|declaration_list|source_file)$/); return b ? [b.startIndex, b.endIndex] : all; }
+      case 'for_expression': return [f(n, 'body').startIndex, n.endIndex];
+      case 'match_arm': return [(kids(f(n, 'pattern'))[0] || f(n, 'pattern')).endIndex, n.endIndex];
+      case 'let_condition': { const p = up(/^(if_expression|while_expression|match_arm|block)$/); if (!p) return all; const yes = p.type === 'if_expression' && f(p, 'consequence'); return [n.endIndex, (yes || p).endIndex]; }
+      default: { const p = up(/^(function_item|function_signature_item|closure_expression)$/); if (!p) return all; const b = f(p, 'body'); return [b ? b.startIndex : p.startIndex, p.endIndex]; }
+    }
   },
   imports(root) {
     const out = [];

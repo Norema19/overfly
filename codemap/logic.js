@@ -17,7 +17,33 @@ const OUTS = /^(return_statement|return_expression|return|throw_statement|throw_
 const OWN = /^(function_declaration|function_definition|function_expression|function|arrow_function|method_definition|generator_function|generator_function_declaration|lambda|lambda_expression|lambda_literal|anonymous_function|anonymous_function_creation_expression|anonymous_method_expression|local_function_statement|method_declaration|constructor_declaration|compact_constructor_declaration|func_literal|function_item|closure_expression|method|singleton_method|do_block|init_declaration|deinit_declaration|secondary_constructor|trigger_declaration|accessor_declaration)$/;
 const CALL = /^(call_expression|call|method_invocation|invocation_expression|function_call_expression|member_call_expression|scoped_call_expression|macro_invocation|object_creation_expression)$/, NOTE = /comment/;
 const ATONCE = /^(await\s+)?(Promise\.(all|allSettled|any|race)|asyncio\.(gather|wait|as_completed)|CompletableFuture\.(allOf|anyOf)|Task\.(WhenAll|WhenAny|WaitAll)|Parallel\.\w+|(\w+::)*(try_)?join(_all)?!?|(\w+::)*try_join_all|with(Throwing)?TaskGroup|.*\.(awaitAll|invokeAll))\s*[({<\[]/s;
-const WAITS = /(^|[.:>\s])(sleep|usleep|nanosleep|setTimeout|setInterval|delay|Delay|Sleep|After|wait|Wait|waitFor\w*|wait_for\w*|waitUntil|await|acquire)\s*!?$/, STOPS = /^((\w+::)*(panic|unreachable|todo|unimplemented)!|panic\(|process\.exit\(|sys\.exit\(|os\.(Exit|_exit)\(|log\.Fatal\w*\(|exit\(|die\b|abort\(|fatalError\(|preconditionFailure\(|raise\b)/;
+const WAITS = /(^|[.:>\s])(sleep|usleep|nanosleep|setTimeout|setInterval|delay|Delay|Sleep|After|wait|Wait|waitFor\w*|wait_for\w*|waitUntil|await|acquire|recv|recv_timeout|recv_async|blocking_recv|notified|sleep_until)\s*!?$/, STOPS = /^((\w+::)*(panic|unreachable|todo|unimplemented)!|panic\(|process\.exit\(|sys\.exit\(|os\.(Exit|_exit)\(|log\.Fatal\w*\(|exit\(|die\b|abort\(|fatalError\(|preconditionFailure\(|raise\b)/;
+
+/* Rust: `tokio::select! { x = a() => ..., }` waits for whichever comes first. To the parser it is loose words, so it is read as the `match`
+   that it is like: `match SELECT { x if a() => ..., }`. `back` tells for each place in the new text where it was. */
+const SELECT = 'whichever_comes_first';
+function opened(text) {
+  const parts = []; let last = 0, len = 0; const starts = [], keep = (a, b) => { if (b > a) { starts.push([len, a, true]); parts.push(text.slice(a, b)); len += b - a; } }, put = (s, at, to) => { s += text.slice(at, to).replace(/[^\n]+/g, ''); starts.push([len, at, false]); parts.push(s); len += s.length; };
+  const mask = text.replace(/\/\/[^\n]*|\/\*[^]*?\*\/|"(?:\\[^]|[^"\\])*"|'(?:\\.|[^'\\\n])'/g, s => s.replace(/[^\n]/g, /^\//.test(s) ? ' ' : '_'));
+  /* Up to the first of these marks that stands outside all brackets. */
+  const until = (i, end, re) => { let d = 0; for (; i < end; i++) { const c = mask[i]; if (!d) { re.lastIndex = i; if (re.test(mask)) return i; } if (/[([{]/.test(c)) d++; else if (/[)\]}]/.test(c)) d--; } return -1; }, close = i => { let d = 0; for (; i < mask.length; i++) { if (/[([{]/.test(mask[i])) d++; else if (/[)\]}]/.test(mask[i]) && !--d) return i; } return -1; };
+  const one = (from, to) => { for (const re = /(?<![\w:])(?:\w+\s*::\s*)*select(?:_biased)?\s*!\s*[({[]/g;;) {
+    re.lastIndex = from; const m = re.exec(mask); if (!m || m.index >= to) break; const a = re.lastIndex, b = close(a - 1); if (b < 0 || b > to) break; const arms = []; let i = a, ok = true; const biased = /^\s*biased\s*;/.exec(mask.slice(a, b)); if (biased) i += biased[0].length;
+    while (mask.slice(i, b).trim()) {
+      const go = until(i, b, /=>/y), start = i + mask.slice(i, b).search(/\S/); if (go < 0) { ok = false; break; } let e = go + 2 + mask.slice(go + 2, b).search(/\S/), stop; if (mask[e] === '{') { stop = close(e) + 1; const c = /^\s*,/.exec(mask.slice(stop, b)); i = c ? stop + c[0].length : stop; } else { const c = until(e, b, /,/y); stop = c < 0 ? b : c; i = c < 0 ? b : c + 1; }
+      if (/^else\s*$/.test(mask.slice(start, go))) { arms.push({start, go, e, stop}); continue; } const eq = until(start, go, /=(?![=>])/y), cond = eq < 0 ? -1 : until(eq + 1, go, /,\s*if\b/y); if (eq < 0) { ok = false; break; } arms.push({start, eq, cond, go, e, stop});
+    }
+    if (!ok || !arms.length) { from = a; continue; }
+    keep(last, m.index); put('match ' + SELECT + ' {', m.index, arms[0].start);
+    arms.forEach((x, n) => {
+      if (x.eq === undefined) put('_ => ', x.start, x.e); else { keep(x.start, x.eq); put(' if ', x.eq, x.eq + 1); keep(x.eq + 1, x.cond < 0 ? x.go : x.cond); if (x.cond >= 0) { const c = x.cond + mask.slice(x.cond).search(/\bif\b/) + 2; put(' && (', x.cond, c); keep(c, x.go); put(')', x.go, x.go); } put(' => ', x.go, x.e); }
+      last = x.e; one(x.e, x.stop); keep(last, x.stop); put(', ', x.stop, arms[n + 1] ? arms[n + 1].start : b);
+    });
+    put('}', b, b); last = from = b + 1;
+  } };
+  one(0, mask.length); if (!parts.length) return null; keep(last, text.length);
+  return {text: parts.join(''), back: i => { let a = 0, b = starts.length - 1; while (a < b) { const c = (a + b + 1) >> 1; if (starts[c][0] <= i) a = c; else b = c - 1; } const [n, at, same] = starts[a]; return same ? at + i - n : at; }};
+}
 
 const loaded = new Map();
 /* The grammars of these languages, made ready. */
@@ -42,9 +68,14 @@ function sides(n) {
   else if (t === 'if_statement') { const all = kids.filter(c => /^(elif_clause|else_if_clause|else_clause)$/.test(c.type)); if (all.length) alt = all; }
   const out = {test: test ? [test] : [], yes: yes ? [yes] : [], no: alt}; return /^unless/.test(t) ? {test: out.test, yes: out.no, no: out.yes} : out;
 }
+const first = n => n.type === 'match_expression' && (field(n, 'value') || {}).text === SELECT;
 /* The cases of a switch: [{labels, nodes, node}], and whether one of them takes all that is left. */
 function casesOf(n) {
   const out = [], find = p => { for (const c of named(p)) if (CASE.test(c.type) || n.type === 'case' && c.type === 'else') out.push(c); else if (/body|block/.test(c.type) || c.type === 'compound_statement') find(c); }; find(n);
+  if (first(n)) {
+    const all = out.map(c => { const p = named(c)[0], w = field(p, 'condition'), t = w && tidy(w.text.replace(/\s&& \(\s*([^]*)\)$/, ', if $1')); return {c, t, whole: w && tidy(p.text.slice(0, w.startIndex - p.startIndex).replace(/\s*\bif\s*$/, '')) + ' = ' + t}; });
+    return all.map(x => ({node: x.c, rest: !x.t, labels: [!x.t ? 'else' : all.filter(y => y.t === x.t).length > 1 ? x.whole : x.t], nodes: named(x.c).slice(1)}));
+  }
   return out.map(c => {
     const kids = named(c), text = c.text, rest = /default|^else$/.test(c.type) || /^(default|else)\b/.test(text) || kids.some(k => /^(default_switch_label|default_keyword|discard)$/.test(k.type) || k.type === 'switch_label' && /^default/.test(k.text)) || /^(case\s+)?_\s*(=>|:|->)/.test(text);
     const label = k => /^(switch_label|case_switch_label|case_pattern|match_pattern|switch_pattern|when_condition|pattern|constant_pattern|match_condition_list|case_pattern_switch_label)$/.test(k.type) || field(c, 'value') && k.type !== 'block' && same(k, field(c, 'value')) && c.type !== 'match_arm' || same(k, field(c, 'pattern')) || same(k, field(c, 'communication')) || same(k, field(c, 'type')) || c.type === 'switch_expression_arm' && same(k, kids[0]) || /^(default_switch_label|default_keyword|discard)$/.test(k.type);
@@ -78,6 +109,7 @@ function after(n) {
   const out = [], round = []; let cur = n;
   for (;;) {
     const p = cur.parent; if (!p || OWN.test(cur.type)) return {spans: out, end: !!p, round}; if (isLoop(p) && bodyOf(p).some(b => cur.startIndex >= b.startIndex && cur.endIndex <= b.endIndex)) round.push(p.startIndex);
+    if (p.type === 'match_arm' && cur.type === 'match_pattern') { const b = named(p).filter(c => c.startIndex > cur.startIndex); out.push(...b.map(span)); const e = row1(b); if (!e.on) { const l = e.breaks || e.turns ? leaves(b.at(-1), e) : {spans: [], round: []}; return {spans: out.concat(l.spans), end: false, round: round.concat(l.round)}; } }
     if (isTry(p) && !(p.type === 'body_statement' && !FAILS.test(cur.type) && named(p).some(c => c.startIndex > cur.startIndex && !FAILS.test(c.type)))) { for (const c of named(p)) if (c.startIndex > cur.startIndex && (LAST.test(c.type) || /^(else_clause|else)$/.test(c.type) && !FAILS.test(cur.type))) { out.push(span(c)); if (!ends(c).on) return {spans: out, end: false, round}; } }
     else if (SEQ.test(p.type) && !IF.test(p.type) && !(CASE.test(cur.type))) { for (const c of named(p)) if (c.startIndex > cur.startIndex && !FAILS.test(c.type)) { const e = ends(c); out.push(span(c)); if (!e.on) return {spans: out.concat(e.breaks || e.turns ? leaves(c, e).spans : []), end: false, round: round.concat(e.breaks || e.turns ? leaves(c, e).round : [])}; } }
     cur = p;
@@ -99,7 +131,7 @@ function shape(n) {
   if (CASES.test(n.type)) {
     const c = casesOf(n); if (!c.length) return null; const v = field(n, 'value', 'condition', 'subject', 'expr') || named(n).find(k => k.type === 'when_subject'), subject = v && !c.some(x => x.node.startIndex <= v.startIndex) ? v : n.type === 'switch_expression' && !CASE.test(named(n)[0].type) ? named(n)[0] : null, answers = [];
     c.forEach((x, i) => { let nodes = x.nodes, j = i; while (FALLS.test(c[j].node.type) && c[j + 1] && row1(c[j].nodes).on) nodes = nodes.concat(c[++j].nodes); const a = answer(x.labels[0] || 'else', n, nodes, {labels: x.labels}), e = row1(nodes); if (!e.on && e.breaks && SWITCH.test(n.type)) { const r = after(n); a.then = r.spans; a.end = r.end; a.round = r.round; } answers.push(a); });
-    if (!c.some(x => x.rest) && !/^(match_expression|select_statement)$/.test(n.type)) answers.push(answer('else', n, [], {labels: ['else']})); return {type: 'decision', how: 'cases', ...at, text: subject ? tidy(subject.text) : '', answers};
+    if (!c.some(x => x.rest) && !/^(match_expression|select_statement)$/.test(n.type)) answers.push(answer('else', n, [], {labels: ['else']})); return {type: 'decision', how: 'cases', ...at, text: first(n) ? 'whichever comes first' : subject ? tidy(subject.text) : '', answers};
   }
   if (isTry(n)) {
     const k = named(n), fails = k.filter(c => FAILS.test(c.type)); if (!fails.length) return null; const body = k.filter(c => !FAILS.test(c.type) && !LAST.test(c.type) && !/param|resource/.test(c.type) && !/^else/.test(c.type)), other = k.filter(c => /^else/.test(c.type) && c.type !== 'else_clause' || c.type === 'else_clause'), list = body.length === 1 && SEQ.test(body[0].type) ? named(body[0]) : body, out = list.filter(c => OUTS.test(wrap(c).type)), w = answer('works', n, [...body, ...other]);
@@ -128,14 +160,16 @@ function outcomes(n, out) {
 }
 const cut = (n, a, b) => n.text.slice(a - n.startIndex, b - n.startIndex);
 
+const opened1 = (language, text) => language === 'rust' && /\bselect(_biased)?\s*!/.test(text) ? opened(text) : null;
 /* All places of logic in one function, in the order of the code. `range` is {startLine, endLine}. Null when the language cannot be read. */
 function look(language, text, range) {
-  const g = LANGUAGES[language] && LANGUAGES[language].grammar, parser = loaded.get(g); if (!parser) return null; const tree = parser.parse(text), out = []; if (!tree) return null;
+  const g = LANGUAGES[language] && LANGUAGES[language].grammar, parser = loaded.get(g); if (!parser) return null; const as = opened1(language, text), tree = parser.parse(as ? as.text : text), out = []; if (!tree) return null;
   try {
     let whole = null; (function walk(n) { if (n.endPosition.row + 1 < range.startLine || row(n) > range.endLine) return; if (!whole && OWN.test(n.type) && row(n) >= range.startLine && n.endPosition.row + 1 <= range.endLine) whole = n; if (n.isNamed && row(n) >= range.startLine) { const s = shape(n); if (s && s.line <= range.endLine) out.push(s); outcomes(n, out); } for (const c of n.namedChildren) if (c) walk(c); })(tree.rootNode);
     /* A function can end without a word for it: with its last line. */
     if (whole) { let b = field(whole, 'body') || named(whole).at(-1); while (b && SEQ.test(b.type) && named(b).length === 1 && SEQ.test(named(b)[0].type)) b = named(b)[0]; const l = b && (SEQ.test(b.type) ? named(b).at(-1) : b); if (l && ends(l).on && !out.some(s => s.type === 'end' && s.from === l.startIndex)) out.push({type: 'end', how: 'last', line: row(l), last: l.endPosition.row + 1, from: l.startIndex, to: l.endIndex, text: tidy(l.text.split('\n')[0]), answers: []}); }
   } finally { tree.delete(); }
+  if (as) { const at = ([a, b]) => [as.back(a), b > a ? as.back(b - 1) + 1 : as.back(b)]; for (const s of out) { [s.from, s.to] = at([s.from, s.to]); if (s.tried) s.tried = s.tried.map(at); for (const a of s.answers) { a.own = a.own.map(at); a.then = a.then.map(at); a.round = (a.round || []).map(as.back); } } }
   return out.filter(s => s.type !== 'outcome' || s.line >= range.startLine && s.line <= range.endLine).sort((a, b) => a.from - b.from || b.to - a.to);
 }
 
@@ -158,8 +192,9 @@ function acts(language, text) {
 }
 /* Whether the code at `i`, once it is done, comes to the start of the loop at `loop` again. */
 function goesRound(language, text, i, loop) {
-  const parser = loaded.get(LANGUAGES[language] && LANGUAGES[language].grammar), tree = parser && parser.parse(text); if (!tree) return false;
-  try { let n = tree.rootNode.descendantForIndex(i); for (let p = n; p && p.startIndex > loop; p = p.parent) { if (OUTS.test(p.type) || OWN.test(p.type)) return false; if (CALL.test(p.type)) n = p; } return !!n && after(n).round.includes(loop); } finally { tree.delete(); }
+  const parser = loaded.get(LANGUAGES[language] && LANGUAGES[language].grammar), as = opened1(language, text), tree = parser && parser.parse(as ? as.text : text), back = as ? as.back : x => x; if (!tree) return false;
+  if (as) { let a = 0, b = as.text.length; while (a < b) { const c = (a + b + 1) >> 1; if (as.back(c) <= i) a = c; else b = c - 1; } i = a; }
+  try { let n = tree.rootNode.descendantForIndex(i); for (let p = n; p && back(p.startIndex) > loop; p = p.parent) { if (OUTS.test(p.type) || OWN.test(p.type)) return false; if (CALL.test(p.type)) n = p; } return !!n && after(n).round.map(back).includes(loop); } finally { tree.delete(); }
 }
 
 const inside = (spans, i) => spans.some(([a, b]) => i >= a && i < b);

@@ -94,6 +94,61 @@ export function look(jobs) { return jobs; }
 export function keep(state) { return state; }
 export function finish() { return 1; }
 export async function waitFor(gate) { return gate; }
+`
+};
+const HELD = {'Cargo.toml': '[package]\nname = "held"\n[dependencies]\ntokio = "1"\n', 'src/lib.rs': 'pub mod held;\n', 'src/held.rs': `use tokio::sync::{mpsc, Notify};
+use std::sync::Arc;
+use std::time::Duration;
+
+pub struct Desk { answered: Arc<Notify>, checked: mpsc::Sender<i64> }
+
+impl Desk {
+    pub fn answer(&self) { self.answered.notify_one(); }
+
+    pub async fn hold(&self) -> &'static str {
+        ask();
+        self.answered.notified().await;
+        go_on()
+    }
+}
+
+pub async fn follow() {
+    let (sender, mut checked) = mpsc::channel(8);
+    tokio::spawn(run_checks(sender));
+    loop {
+        tokio::select! {
+            Some(id) = checked.recv() => { keep(id); }
+            () = tokio::time::sleep(Duration::from_secs(1)) => tidy(),
+            else => return,
+        }
+        look();
+    }
+}
+
+async fn run_checks(sender: mpsc::Sender<i64>) { sender.send(1).await; }
+fn ask() {}
+fn go_on() -> &'static str { "fine" }
+fn keep(id: i64) {}
+fn tidy() {}
+fn look() {}
+`};
+const LEAVES = {'core/Cargo.toml': '[package]\nname = "core1"\n', 'core/src/lib.rs': 'pub mod agent;\n', 'core/src/agent.rs': `pub struct Agent { c: rusqlite::Connection }
+impl Agent {
+    pub fn ask(&self, needs_ok: bool) {
+        self.count();
+        self.look();
+        if needs_ok {
+            self.propose();
+        } else {
+            self.run_now();
+        }
+    }
+    fn propose(&self) { self.c.execute("INSERT INTO plans (id) VALUES (1)", []).unwrap(); }
+    fn run_now(&self) { self.write_action(); }
+    fn write_action(&self) { self.c.execute("INSERT INTO actions (id) VALUES (1)", []).unwrap(); }
+    fn count(&self) { self.c.execute("UPDATE counts SET n = n + 1", []).unwrap(); }
+    fn look(&self) { self.c.query_row("SELECT id FROM actions", [], |r| r.get(0)).unwrap(); }
+}
 `};
 const copy = v => JSON.parse(JSON.stringify(v));
 const read = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
@@ -136,6 +191,9 @@ module.exports = async tell => {
     const tells = (what, files, want, notes) => { const r = nest(files, 'top'), l = notes ? r.notes : r.problems; if (!l.some(p => want.test(p))) wrong.push(`${what}: ${JSON.stringify(l)}, expected ${want}`); return r; };
     tells('a flow that is not there', {order: FLOW, top: turn(c => c.parts[1].flow = 'ordr')}, /there is no flow "ordr"\. There are: order, top/); tells('a flow inside itself', {order: {...copy(FLOW), parts: [...copy(FLOW).parts, {id: 'more', name: 'More', flow: 'top'}]}, top: TOP}, /inside itself: order > top > order/); tells('a flow in its own part', {top: turn(c => c.parts[1].flow = 'top')}, /inside itself: top > top/); tells('something to repair inside', {order: {...copy(FLOW), steps: [...copy(FLOW).steps, {from: 'price', to: 'db', say: 'Invented'}]}, top: TOP}, /"order", has 1 thing to repair/);
     r = tells('an invented step of an overview', {order: {...copy(FLOW), parts: copy(FLOW).parts.filter(p => p.id !== 'store'), steps: copy(FLOW).steps.slice(0, 4)}, top: turn(c => { c.parts.push({id: 'list', name: 'List', code: 'src/list.js'}); c.steps.push({from: 'order', to: 'list', say: 'Lists it'}); })}, /step 4, "Lists it", is not proven/); same('what is left of it', [r.steps.length, r.refused.length], [3, 1]); if (!r.notes.some(n => /step 2 leads out of "order", but the flow in it/.test(n))) wrong.push('a step that the flow inside does not show should be told: ' + r.notes);
+    /* Showing where a flow leads out to does not take that code away from the flow that it leads to. */
+    const FIRST = {...copy(FLOW), parts: copy(FLOW).parts.filter(p => p.id !== 'db'), steps: copy(FLOW).steps.slice(0, 5)}, KEEP = {title: 'Keeping it', parts: copy(FLOW).parts.filter(p => /^(store|db)$/.test(p.id)), steps: [copy(FLOW).steps[5]]}, TWO = {title: 'Both', parts: [{id: 'first', name: 'First', flow: 'first'}, {id: 'keep', name: 'Keep', flow: 'keep'}], steps: [{from: 'first', to: 'keep', say: 'Hands it over'}]};
+    o = nest({first: FIRST, keep: KEEP, top: TWO}, 'top'); same('leading out is shown inside', [o.problems, o.notes, o.steps.map(s => [D3(s.at), s.inside])], [[], [], [['desk.js', {from: [4]}]]]); o = nest({first: {...FIRST, parts: FIRST.parts.filter(p => p.id !== 'store'), steps: FIRST.steps.slice(0, 4)}, keep: KEEP, top: TWO}, 'top'); if (o.problems.length || !/does not show that\. Add .* there as a part/.test(o.notes.join())) wrong.push('the advice when it is not: ' + o.problems + o.notes);
     tells('the same flow twice', {order: FLOW, top: turn(c => c.parts.push({id: 'again', name: 'Again', flow: 'order'}))}, /all code of the flow "order" is in other parts as well/); tells('a folder that has nothing of the flow', {order: FLOW, top: turn(c => c.parts[1].code = 'src/list.js')}, /nothing of the flow "order" is in the code/); o = nest({order: FLOW, top: turn(c => c.parts[1].code = 'src')}, 'top'); same('a service with a flow in it', [o.problems, o.parts[1].ids, o.steps.length], [[], ['src'], 3]);
     /* The map of it: each level has its own parts, and code that is on two levels keeps a name of its own on each. */
     { const code = read('mask.js'), i = code.indexOf('const levelOf'), j = code.indexOf('/* A part put together'), all = {...data, diagrams: null, model: null, edges: data.edges}, box = {words: (n, w) => n + ' ' + w, console}; vm.createContext(box); vm.runInContext(code.slice(i, j) + code.slice(code.indexOf('const bare ='), code.indexOf('const partHolding')), box);
@@ -211,6 +269,15 @@ module.exports = async tell => {
     bad2('a loop that seems to end', c => c.steps.splice(14, 1) && c.steps.splice(7, 1), /goes round again/, true); bad2('answers that lead nowhere', c => c.steps = c.steps.filter(s => s.from !== 'good'), /no step leaves "good", so its answers "yes", "no" lead nowhere/, true); bad2('a question that hangs on the wrong part', c => c.steps[6].from = 'round', /"bad" asks about what "look" gives \(line 7\)/, true); bad2('a second moment that is not told', c => delete c.steps[15].later && c.steps.splice(15, 2), /leads to "done"\. When it happens at another time/, true);
     writeDiagram(far4, 'job', jr); const kept4 = readDiagrams(far4, D10)[0]; same('as it was saved', [kept4.problems, kept4.steps.map(s => s.how), kept4.steps.filter(s => s.later).length], [[], jr.steps.map(s => s.how), 2]);
     tell('people, waits, rounds, outcomes and other moments in a drawn flow', wrong);
+    /* What a flow leaves out: rows, requests and the other way of a decision. It has to be said why, and what is new later is told. */
+    wrong = []; const far9 = path.join(top, 'far9'), desk = (f, t) => { fs.mkdirSync(path.dirname(path.join(far9, f)), {recursive: true}); fs.writeFileSync(path.join(far9, f), t); }; for (const f in LEAVES) desk(f, LEAVES[f]); let D5 = (await map(far9, 'leaves')).data; await require('./diagrams.js').ready(D5);
+    const ASK5 = 'core/src/agent.rs#Agent.ask', story = {title: 'A change is asked for', parts: [{id: 'agent', name: 'Agent', code: [ASK5, 'core/src/agent.rs#Agent.propose']}, {id: 'plans', name: 'Plans', code: 'table plans'}], steps: [{from: 'agent', to: 'agent', say: 'Makes a plan', code: 'core/src/agent.rs#Agent.propose'}, {from: 'agent', to: 'plans', say: 'Keeps the plan'}]};
+    const told5 = (extra, choose = true) => check({...story, ...extra}, D5, undefined, {choose}), first = told5({}); same('what is left out', (first.left || []).map(x => x.what), [ASK5 + ' > Agent.count', ASK5 + ' > Agent.run_now']); if (!/when "needs_ok" \(line \d+\) is "no", calls Agent\.run_now, which writes table actions/.test(((first.left || [])[1] || {}).says)) wrong.push('the other way of a decision should say so: ' + JSON.stringify(first.left)); if (first.problems.length !== 2 || !first.problems.every(p => /^the flow leaves out/.test(p))) wrong.push('an AI has to answer for each: ' + first.problems);
+    const why = [{what: [ASK5 + ' > Agent.run_now'], why: 'This is about changes that need an OK'}, {what: ASK5 + ' > Agent.count', why: 'Only counts how often it is used'}], fine = told5({left_out: why}); same('with reasons', [fine.problems, fine.notes, fine.left.map(x => !!x.why)], [[], [], [true, true]]); if (told5({left_out: [why[0], {...why[1], why: 'no'}]}).problems.length !== 1) wrong.push('a reason has to say something');
+    if (!/explains what is not left out: "nothing"/.test(told5({left_out: [...why, {what: 'nothing', why: 'just to be sure'}]}).notes.join())) wrong.push('a reason for nothing should be told'); const hand = told5({}, false); if (hand.problems.length || !/also does 2 things/.test(hand.notes.join())) wrong.push('by hand it is only something to look at: ' + hand.problems + hand.notes);
+    { const reads = check({...story, parts: [{id: 'agent', name: 'Agent', code: [ASK5, 'core/src/agent.rs#Agent.run_now', 'core/src/agent.rs#Agent.write_action']}, {id: 'look', name: 'Look', code: 'core/src/agent.rs#Agent.look'}, {id: 'log', name: 'Log', code: 'table actions'}], steps: [{from: 'agent', to: 'look', say: 'Looks'}, {from: 'agent', to: 'log', say: 'Keeps it', at: 'core/src/agent.rs#Agent.write_action', line: 14}]}, D5, undefined, {choose: true}); if (!reads.left || !reads.left.some(x => /what the flow wrote is read here: reads table actions/.test(x.says))) wrong.push('reading back what the flow wrote: ' + JSON.stringify([reads.left, reads.problems])); }
+    writeDiagram(far9, 'ask', fine); same('kept', JSON.parse(fs.readFileSync(path.join(far9, DIR, 'ask.json'), 'utf8')).left_out, [...why].reverse().map(x => ({what: [].concat(x.what)[0], why: x.why}))); desk('core/src/agent.rs', '// a line more\n' + LEAVES['core/src/agent.rs'].replace('self.count();', 'self.count();\n        self.c.execute("INSERT INTO bills (id) VALUES (1)", []).unwrap();')); D5 = (await map(far9, 'leaves')).data; const [later] = readDiagrams(far9, D5); if (later.problems.length || !/also does something that the flow does not show.*table bills/.test(later.notes.join())) wrong.push('a new row should be told: ' + later.problems + later.notes);
+    tell('what a drawn flow leaves out', wrong);
     /* The layout on the page: parts apart from each other and inside, areas from left to right, and a way for each step that is not its own. */
     wrong = []; const code = read('mask.js'), piece = (a, b) => { const i = code.indexOf(a), j = code.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found in mask.js: ' + a); return code.slice(i, j); };
     const box = {ASPECT: 1.5, lerp: (a, b, t) => a + (b - a) * t}; vm.createContext(box); vm.runInContext('var mask;\n' + piece('const partSize', '/* The map of one flow') + piece('function flowPlace', '/* ---- Drawing') + piece('function flowTracks', '/* Which steps are bright'), box);
@@ -223,6 +290,16 @@ module.exports = async tell => {
       const ways = box.flowTracks(n); if (ways.length !== f.steps.length || ways.some(l => l.a === l.b && !l.pts) || ways.some(l => l.pts && l.pts.flat().some(v => !Number.isFinite(v)))) wrong.push(at + ': a step has no way');
       for (const l of ways) if (l.by === 'side') for (const c of kids) if (c !== l.a && c !== l.b) for (let i = 1; i < l.pts.length; i++) { const [p, q] = [l.pts[i - 1], l.pts[i]]; if (Math.min(p[0], q[0]) < c.x + c.w - .01 && Math.max(p[0], q[0]) > c.x + .01 && Math.min(p[1], q[1]) < c.y + c.h - .01 && Math.max(p[1], q[1]) > c.y + .01) wrong.push(at + `: step ${l.i + 1} runs through ${c.part.id}`); }
     }
+  /* Messages in Rust: what is sent ends the wait of another, also when that waits for whichever comes first in a loop. */
+  {
+    const wrong = [], same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${what}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`); }, far11 = path.join(top, 'far11');
+    for (const f in HELD) { fs.mkdirSync(path.dirname(path.join(far11, f)), {recursive: true}); fs.writeFileSync(path.join(far11, f), HELD[f]); } const {data: D11} = await map(far11, 'held'), IN = 'src/held.rs#', co = (id, code) => ({id, name: id, code: IN + (code || id)}), lo = (id, kind, fn, line) => ({id, name: id, kind, code: IN + fn, line}), SLEEP = 'tokio::time::sleep(Duration::from_secs(1))';
+    const held = {key: 'held', file: 'x', title: 'A call is held', parts: [co('hold', 'Desk.hold'), lo('wait', 'wait', 'Desk.hold', 12), co('answer', 'Desk.answer'), co('go_on'), co('follow'), co('run_checks'), lo('loop', 'loop', 'follow', 20), lo('first', 'decision', 'follow', 21), co('keep'), co('tidy')],
+      steps: [{from: 'hold', to: 'wait', say: 'Holds'}, {from: 'answer', to: 'wait', say: 'The owner answers', later: true}, {from: 'wait', to: 'go_on', say: 'Goes on'}, {from: 'follow', to: 'run_checks', say: 'Starts'}, {from: 'follow', to: 'loop', say: 'Follows'}, {from: 'loop', to: 'first', when: 'each'}, {from: 'run_checks', to: 'first', say: 'Is done'}, {from: 'first', to: 'keep', when: 'checked.recv()'}, {from: 'first', to: 'tidy', when: SLEEP}, {from: 'keep', to: 'loop', say: 'Again'}, {from: 'tidy', to: 'loop', say: 'Again'}]};
+    const go = steps => check({...held, steps}, D11), good = go(held.steps); same('what is held', good.problems, []); same('its proof', good.steps.map(s => s.how + ' ' + s.line), ['holds 12', 'wakes 8', 'direct 13', 'direct 19', 'holds 20', 'reach 21', 'wakes 30', 'direct 22', 'direct 23', 'round 20', 'round 20']);
+    for (const [what, step] of [['a message for another wait', {from: 'answer', to: 'first', say: 'x'}], ['the message of the checks does not end the hold', {from: 'run_checks', to: 'wait', say: 'x'}], ['the way out goes round', {from: 'first', to: 'loop', when: 'else', say: 'x'}]]) if (go([...held.steps, step]).problems.length !== 1) wrong.push(what + ' should be refused');
+    tell('messages that end a wait, in a drawn flow', wrong);
+  }
     /* No two steps on one line: up and down between the same columns, and past a part in the same column. */
     const line2 = ways => { const segs = ways.flatMap(l => l.pts ? l.pts.slice(1).map((q, i) => ({i: l.i, p: l.pts[i], q})) : []).filter(s => Math.abs(s.p[0] - s.q[0]) < .01 && Math.abs(s.p[1] - s.q[1]) > 2); return segs.flatMap((s, i) => segs.slice(i + 1).filter(t => t.i !== s.i && Math.abs(t.p[0] - s.p[0]) < 2 && Math.min(Math.max(s.p[1], s.q[1]), Math.max(t.p[1], t.q[1])) - Math.max(Math.min(s.p[1], s.q[1]), Math.min(t.p[1], t.q[1])) > 3).map(t => `${s.i + 1} and ${t.i + 1}`)); };
     const lay = (parts, steps, areas = []) => { const f = {areas, parts, steps: steps.map(([from, to]) => ({from, to}))}, kids = parts.map((part, seq) => ({part, seq})), n = {x: 0, y: 0, w: 1100, h: 800, kids, inflow: f, lvl: {parts: new Map(kids.map(c => [c.part.id, c]))}}; box.flowPlace(n, 1100, 800); for (const c of kids) { c.x = c.rx; c.y = c.ry; } return box.flowTracks(n); }, six = ['A', 'B'].flatMap(area => [1, 2, 3].map(i => ({id: area + i, area})));

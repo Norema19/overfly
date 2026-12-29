@@ -16,7 +16,7 @@ const fileOf = (root, name) => path.join(folder(), createHash('sha256').update(r
 /* This tool, as it is now. */
 let tool = null;
 function toolKey() {
-  if (tool) return tool; const h = createHash('sha256'); for (const f of ['access.js', 'again.js', 'apex.js', 'codemap.js', 'datamodel.js', 'engine.js', 'flows.js', 'languages.js', 'libraries.js', 'members.js', 'overloads.js', 'salesforce.js', 'saved.js', 'schema.js', 'services.js', 'setup.js', 'standard.js', 'trees.js', 'types.js', 'used.js']) h.update(fs.readFileSync(path.join(__dirname, f)));
+  if (tool) return tool; const h = createHash('sha256'); for (const f of ['access.js', 'again.js', 'apex.js', 'channels.js', 'codemap.js', 'datamodel.js', 'engine.js', 'flows.js', 'languages.js', 'libraries.js', 'members.js', 'overloads.js', 'salesforce.js', 'saved.js', 'schema.js', 'services.js', 'setup.js', 'standard.js', 'trees.js', 'types.js', 'used.js']) h.update(fs.readFileSync(path.join(__dirname, f)));
   for (const f of fs.readdirSync(path.join(__dirname, 'vendor')).sort()) h.update(f + ' ' + fs.statSync(path.join(__dirname, 'vendor', f)).size); return tool = h.digest('hex');
 }
 /* Everything that the map follows from. The commit does not count: it is only written on the map. */
