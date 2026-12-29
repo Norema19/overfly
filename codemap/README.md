@@ -150,7 +150,7 @@ The route is read from the code, not from a run: it is a way the code can go, no
 
 A flow shows one process, such as "A page view is counted", as a few parts with the steps between them. It lies over the map like a mask: all code that has no part in it is out of sight, and each part opens into its real code.
 
-- Pick one with "Flows" under "Explore", or start with it: `overfly path/to/your/code --diagram "A page view is counted"`. The parts rise from the places where their code is on the map, and the steps play one after another, with a dot that travels along.
+- Pick one with "Flows" under "Explore", or start with it: `overfly path/to/your/code --diagram "A page view is counted"`. The parts rise from the places where their code is on the map, and the steps play one after another, with a dot that travels along. The words of a step stand in its wire; point at one, or click it, to see only that step and all of its words.
 - Zoom into a part as you always do. What the flow uses is framed and has the numbers of its steps; the rest of the file is dimmed. In the code, the line that does a step is marked and says where it leads. Click those words to go there.
 - The sidebar has the steps, and under each the line of code that proves it. A step that the code does not prove is not drawn; the sidebar says which ones, and why.
 - "On the whole map", in the sidebar of a part, shows that code among everything else. Escape, or the cross at the top, goes back to where you were.
@@ -163,6 +163,22 @@ A part can hold a flow of its own; it looks like the first of a few sheets. So a
 - A step of the overview rests on the steps inside. The sidebar names them, such as "inside Counting visits: steps 3, 6 and 8", and a click goes there.
 - In the file, such a part has `"flow": "<name of the other file, without .json>"`. The code of the part is then the code of that flow. Add `"code"` when the part is more than that, such as the folder of a service. Code that two such parts share counts for neither of them.
 - Each flow is a file of its own and also works alone. When something inside has to be repaired, the overview says so too.
+
+### Decisions, loops and ends
+
+A flow can also show how a process turns. These elements each stand for one line of a function, and zooming into one shows that line:
+
+| `"kind"` | Looks like | Is in the code | `"when"` of the steps that leave it |
+|---|---|---|---|
+| `decision` | a card with points at its sides | an `if`, a `switch`, a `try`, `a ? b : c` | `yes`, `no`, a case or `else`, `works`, `fails` |
+| `loop` | a card with a turning arrow | a `for`, a `while`, a `forEach` | `each`, `done` |
+| `parallel` | a card with three lines | a `Promise.all`, a `go`, tasks that start together | nothing for what runs at once, `done` for what comes after |
+| `wait` | a card with an hourglass | a sleep or a timer | nothing |
+| `end` | a round card | a `return`, a `throw`, the last line | nothing leaves it |
+
+Everything else looks as it does on the map: code as a card with a thin border, and what is outside, such as an endpoint, a database or a queue, in its own color.
+
+In the file such a part has `"code"`, the function it is in, and `"line"`. A step from it is drawn only when it runs after that answer, so a "yes" cannot lead to what the code does for "no". When the name of a decision asks the opposite of the condition, such as "Website known?" for `if (!website)`, add `"opposite": true`. What a `try` tries comes before its decision.
 
 ### Let your AI build a flow
 
@@ -484,6 +500,7 @@ What to know about it:
 | `datamodel.js` | Puts the tables together: their fields, what points to what, which code reads and writes them, and the database they are in |
 | `apex.js` | What the engine must know about Apex |
 | `diagrams.js` | Reads drawn flows, and draws only what the code proves |
+| `logic.js` | Finds the decisions, loops, waits and ends in a function, for drawn flows |
 | `mcp.js` | The server for AI tools: looks things up in the map and saves flows |
 | `flows.js` | Reads Salesforce flows, rules and markup, which are XML |
 | `salesforce.js` | Says what each step of a flow does, links flows, triggers, rules and components, and finds the order of a save. `record/sample-salesforce/` is a project to try it on |

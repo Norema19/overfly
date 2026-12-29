@@ -73,7 +73,7 @@ function spot(n) {
 
 function icon(n, x, y, r, colour) {
   g.strokeStyle = g.fillStyle = colour; g.lineWidth = Math.max(1, r * .22); g.beginPath();
-  if (n.fld) return fieldMark(n.fld, x, y, r * 1.1, colour); if (n.kind === 'system') return mark3(n.type, x, y, r * 2.6, colour); if (n.ent) return tableMark(x, y, r * 1.1);
+  if (n.nativeKind === 'logic') return mark3(partSign(n.part), x, y, r * 2.6, colour); if (n.inflow && n.part) return mark3('flow', x, y, r * 2.8, colour); if (n.fld) return fieldMark(n.fld, x, y, r * 1.1, colour); if (n.kind === 'system') return mark3(n.type, x, y, r * 2.6, colour); if (n.ent) return tableMark(x, y, r * 1.1);
   const K = group(n); if (n.svc) return mark3(n.svc.kind === 'app' ? 'screen' : 'service', x, y, r * 2.4, colour, Math.max(1, r * .22)); if (n.step && DRAWN[n.step.type]) return mark3(n.step.type, x, y, r * 2.5, colour, Math.max(1, r * .24));
   if (K === 'folder' || K === 'project') { g.moveTo(x - r * .45, y - r); g.lineTo(x - r, y - r); g.lineTo(x - r, y + r); g.lineTo(x - r * .45, y + r); g.moveTo(x + r * .45, y - r); g.lineTo(x + r, y - r); g.lineTo(x + r, y + r); g.lineTo(x + r * .45, y + r); g.moveTo(x - r * .3, y); g.lineTo(x + r * .3, y); g.stroke(); }
   else if (K === 'file') { g.arc(x, y, r, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, r * .36, 0, 7); g.fill(); }
@@ -710,7 +710,7 @@ function whole(from) { remember(); hot = null; if (wide() && !$('panel').hidden)
 /* ---- Details ---- */
 const KIND = {folder: 'Folder', file: 'File', class: 'Class', interface: 'Interface', enum: 'Enum', module: 'Module', type: 'Type', function: 'Function', method: 'Method', block: 'Code', variable: 'Variable', docs: 'Docs', project: 'Project'};
 const kindName = n => n.kind === 'system' ? SYS[n.type].one : kindOf(n);
-const kindOf = n => n.part && n.part.ids.length === 1 && n.kind !== 'folder' ? (n.nativeKind === 'table' ? 'Table' : KIND[n.kind] || 'Item') + ' · ' + n.name : n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
+const kindOf = n => n.nativeKind === 'logic' ? LOGIC[n.part.kind][0] : n.part && n.part.ids.length === 1 && n.kind !== 'folder' ? (n.nativeKind === 'table' ? 'Table' : KIND[n.kind] || 'Item') + ' · ' + n.name : n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
 /* Of several methods with one name, which: area(int). */
 const withTakes = n => n.takes === undefined ? n.name : n.name + '(' + n.takes + ')', exactName = n => n.takes === undefined ? title(n) : title(n) + '(' + n.takes + ')';
 const title = n => n.part ? n.part.name : n.twin ? title(n.twin) : n.lib ? n.name : n.step ? n.step.type === 'start' ? n.parent.name : n.name : (n.kind === 'method' || n.kind === 'variable') && n.parent && !/file|module/.test(n.parent.kind) ? n.parent.name.replace(/^(impl|extension) (.* for )?/, '') + '.' + n.name : n.name;

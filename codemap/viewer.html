@@ -1333,7 +1333,7 @@ function spot(n) {
 
 function icon(n, x, y, r, colour) {
   g.strokeStyle = g.fillStyle = colour; g.lineWidth = Math.max(1, r * .22); g.beginPath();
-  if (n.fld) return fieldMark(n.fld, x, y, r * 1.1, colour); if (n.kind === 'system') return mark3(n.type, x, y, r * 2.6, colour); if (n.ent) return tableMark(x, y, r * 1.1);
+  if (n.nativeKind === 'logic') return mark3(partSign(n.part), x, y, r * 2.6, colour); if (n.inflow && n.part) return mark3('flow', x, y, r * 2.8, colour); if (n.fld) return fieldMark(n.fld, x, y, r * 1.1, colour); if (n.kind === 'system') return mark3(n.type, x, y, r * 2.6, colour); if (n.ent) return tableMark(x, y, r * 1.1);
   const K = group(n); if (n.svc) return mark3(n.svc.kind === 'app' ? 'screen' : 'service', x, y, r * 2.4, colour, Math.max(1, r * .22)); if (n.step && DRAWN[n.step.type]) return mark3(n.step.type, x, y, r * 2.5, colour, Math.max(1, r * .24));
   if (K === 'folder' || K === 'project') { g.moveTo(x - r * .45, y - r); g.lineTo(x - r, y - r); g.lineTo(x - r, y + r); g.lineTo(x - r * .45, y + r); g.moveTo(x + r * .45, y - r); g.lineTo(x + r, y - r); g.lineTo(x + r, y + r); g.lineTo(x + r * .45, y + r); g.moveTo(x - r * .3, y); g.lineTo(x + r * .3, y); g.stroke(); }
   else if (K === 'file') { g.arc(x, y, r, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, r * .36, 0, 7); g.fill(); }
@@ -1970,7 +1970,7 @@ function whole(from) { remember(); hot = null; if (wide() && !$('panel').hidden)
 /* ---- Details ---- */
 const KIND = {folder: 'Folder', file: 'File', class: 'Class', interface: 'Interface', enum: 'Enum', module: 'Module', type: 'Type', function: 'Function', method: 'Method', block: 'Code', variable: 'Variable', docs: 'Docs', project: 'Project'};
 const kindName = n => n.kind === 'system' ? SYS[n.type].one : kindOf(n);
-const kindOf = n => n.part && n.part.ids.length === 1 && n.kind !== 'folder' ? (n.nativeKind === 'table' ? 'Table' : KIND[n.kind] || 'Item') + ' · ' + n.name : n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
+const kindOf = n => n.nativeKind === 'logic' ? LOGIC[n.part.kind][0] : n.part && n.part.ids.length === 1 && n.kind !== 'folder' ? (n.nativeKind === 'table' ? 'Table' : KIND[n.kind] || 'Item') + ' · ' + n.name : n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
 /* Of several methods with one name, which: area(int). */
 const withTakes = n => n.takes === undefined ? n.name : n.name + '(' + n.takes + ')', exactName = n => n.takes === undefined ? title(n) : title(n) + '(' + n.takes + ')';
 const title = n => n.part ? n.part.name : n.twin ? title(n.twin) : n.lib ? n.name : n.step ? n.step.type === 'start' ? n.parent.name : n.name : (n.kind === 'method' || n.kind === 'variable') && n.parent && !/file|module/.test(n.parent.kind) ? n.parent.name.replace(/^(impl|extension) (.* for )?/, '') + '.' + n.name : n.name;
@@ -5823,14 +5823,14 @@ let veil = null;                                   /* the picture of before, on 
 const RISE = 950, GOES = 900, stands = s => clamp(700 + 42 * stepSays(s).length, 1500, 3400), flowsHere = () => M && M.diagrams || [], onMask = () => !!mask && !!root && root === mask.root;
 /* The logic of a process: where it splits, repeats, waits and ends. Each has a shape and a sign of its own, so that it is known before it is read. */
 const LOGIC = {decision: ['Decision', 'M8 1.5 14.5 8 8 14.5 1.5 8Z'], loop: ['Loop', 'M13 8A5 5 0 1 1 11.2 4.2M11.4 1.6V4.6H8.4'], parallel: ['At the same time', 'M2 8H5M5 2.5V13.5M5 4H13.5M5 8H13.5M5 12H13.5'], wait: ['Wait', 'M4 2H12M4 14H12M5 2C5 6 11 10 11 14M11 2C11 6 5 10 5 14'], end: ['End', 'M4.5 4.5H11.5V11.5H4.5Z'], stop: ['End', 'M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5']};
-for (const t in LOGIC) DRAWN['logic ' + t] = LOGIC[t][1];
+for (const t in LOGIC) DRAWN['logic ' + t] = LOGIC[t][1]; DRAWN.flow = 'M1.5 3H6V7H1.5ZM10 9H14.5V13H10ZM6 5H8.5V11H10';
 const levelOf = n => { while (n && !n.inflow) n = n.parent; return n || root; }, levelOver = n => levelOf(n.parent), realId = n => n.real || n.id;
 const partHue = p => p.logic ? p.kind === 'end' ? p.logic.how === 'fails' ? P.red : P.back : P.turn : SYS[p.kind] ? hueOf(p.kind) : P.hue, stepSays = s => s.say || (s.when ? upper(s.when) : '');
 const partSign = p => p.logic ? 'logic ' + (p.kind === 'end' && p.logic.how === 'fails' ? 'stop' : p.kind) : p.kind;
 /* The condition as the code has it, or the line of the loop, the wait or the end. */
-const logicText = l => l.how === 'try' ? 'try … ' + l.text : (l.opposite ? 'not ' : '') + (l.text || (l.how === 'cases' ? 'the first that fits' : 'line ' + l.line));
+const logicText = l => { const t = (l.text || '').replace(/[\s([{,;:…]+$/, ''); return l.how === 'try' ? 'try … ' + t : (l.opposite ? 'not ' : '') + (t || (l.how === 'cases' ? 'the first that fits' : 'line ' + l.line)); };
 /* How large a part is next to the others: what is only a turn in the road is smaller than a place where work is done. */
-const partSize = p => p.kind === 'end' ? [.74, .44] : /^(loop|wait|parallel)$/.test(p.kind) ? [.86, .66] : [1, 1];
+const partSize = p => p.kind === 'end' ? [.82, .4] : /^(loop|wait|parallel)$/.test(p.kind) ? [1, .54] : p.kind === 'decision' ? [1, .66] : [1, .8];
 
 /* The map of one flow, in the form of any other map, so that all the rest works on it as it is. */
 function maskData(all, d) {
@@ -5845,7 +5845,7 @@ function maskData(all, d) {
     const sub = p.flow && !way.includes(p.flow) && way.length < 8 ? flows.get(p.flow) : null;
     if (sub && sub.parts.length) { const id = free('part ' + p.id); nodes.push({id, kind: 'folder', nativeKind: 'subflow', name: p.name, parent: here, path: '', language: null, loc: 0, size: words(sub.steps.length, 'step'), part: p, inflow: sub, says: partSays(d, p, []).concat([['Inside', sub.title]]), summary: {text: p.say || sub.about || sub.title}}); levels.push({d: sub, at: id, way: [...way, p.flow]}); continue; }
     const own = p.ids.map(id => at.get(id) || p.tables.find(t => t.id === id)).filter(Boolean), put = (x, parent, more) => at.has(x.id) ? take(x, parent, more) : table(x, parent, more), says = partSays(d, p, own), summary = p.say ? {text: p.say} : null;
-    if (p.logic) { const l = p.logic; nodes.push({id: free('part ' + p.id), kind: 'block', nativeKind: 'logic', name: p.name, parent: here, path: l.path, language: (at.get(l.at) || {}).language, range: {startLine: l.line, endLine: Math.max(l.line, l.last)}, loc: l.last - l.line + 1, size: LOGIC[p.kind][0], part: p, says: partSays(d, p, []), summary: p.say ? {text: p.say} : null}); continue; }
+    if (p.logic) { const l = p.logic; nodes.push({id: free('part ' + p.id), kind: 'block', nativeKind: 'logic', name: p.name, parent: here, path: l.path, language: (at.get(l.at) || {}).language, range: {startLine: l.line, endLine: Math.max(l.line, l.last)}, loc: l.last - l.line + 1, size: 'line ' + l.line, part: p, says: partSays(d, p, []), summary: p.say ? {text: p.say} : null}); continue; }
     if (own.length === 1) put(own[0], here, {part: p, says, summary}); else { const id = free('part ' + p.id); nodes.push({id, kind: own.length ? 'folder' : 'block', nativeKind: own.length ? 'part' : p.kind || 'part', name: p.name, parent: here, path: '', language: null, loc: own.reduce((s, n) => s + (n.loc || n.end - n.line + 1 || 0), 0), size: own.length ? words(own.length, own.every(x => !at.has(x.id)) ? 'table' : 'piece') + (own.length > 1 ? '' : ' of code') : '', part: p, says, summary}); for (const x of own) put(x, id); }
   }
   return {...all, mask: true, nodes, edges: all.edges.filter(e => keep.has(e.from) && keep.has(e.to) && e.change !== 'removed'), systems: [], touches: [], reaches: [], outside: [], services: undefined, changes: undefined, model: all.model && {...all.model, stored: [], notes: []}};
@@ -5911,24 +5911,31 @@ function flowPlace(n, fw, fh) {
   const withLogic = P0.some(p => p.logic);
   /* A long row of parts goes on in the next line, like text. */
   if (!withLogic) for (;;) { const all = sets.reduce((s, x) => s + x.cols.length, 0), big = sets.reduce((a, b) => b.cols.length > a.cols.length ? b : a); if (all <= most || big.cols.length < 3) break; big.fold = (big.fold || big.cols.length) - 1; const cols = [], flat = big.cols.flat().sort((a, b) => deep.get(a.id) - deep.get(b.id) || first.get(a.id) - first.get(b.id)); flat.forEach((p, i) => (cols[i % big.fold] ||= []).push(p)); big.cols = cols; }
-  const cols = withLogic ? flowLanes(d, P0, names, area) : sets.flatMap(s => s.cols.map(list => ({s, list: s.fold ? list : list.sort((a, b) => first.get(a.id) - first.get(b.id))}))), C = cols.length, R = withLogic ? cols.high : Math.max(...cols.map(c => c.list.length)), tall = names.length > 1 || names[0] ? n.w * (upright ? .07 : .034) : 0;
-  const cw = upright ? fw / R : fw / C, ch = upright ? (fh - tall * names.length) / C : (fh - tall) / R, w = Math.min(cw * (upright ? .78 : withLogic ? .62 : .56), ch * (upright ? .56 : withLogic ? .8 : .7) * ASPECT, fw * .3), h = w / ASPECT; let zone = 0, y0 = 0; n.zones = [];
+  const tall = names.length > 1 || names[0] ? n.w * (upright ? .07 : .034) : 0, size = (C, R) => { const cw = upright ? fw / R : fw / C, ch = upright ? (fh - tall * names.length) / C : (fh - tall) / R; return Math.min(cw * (upright ? .78 : withLogic ? .66 : .56), ch * (upright ? withLogic ? .72 : .56 : withLogic ? .86 : .7) * ASPECT, fw * .3); };
+  const cols = withLogic ? flowLanes(d, P0, names, area, size) : sets.flatMap(s => s.cols.map(list => ({s, list: s.fold ? list : list.sort((a, b) => first.get(a.id) - first.get(b.id))}))), C = cols.length, R = withLogic ? cols.high : Math.max(...cols.map(c => c.list.length));
+  const cw = upright ? fw / R : fw / C, ch = upright ? (fh - tall * names.length) / C : (fh - tall) / R, w = size(C, R), h = w / ASPECT; let zone = 0, y0 = 0; n.zones = [];
   const starts1 = new Map(); cols.forEach(({s, list}, c) => {
     if (!starts1.has(s)) { starts1.set(s, c); if (upright) y0 += tall; if (tall && s.a) n.zones.push(upright ? {name: s.a, count: '', x: 0, y: y0 - tall + ch * c, w: fw, h: tall + (s.wide || s.cols.length) * ch, note: ''} : {name: s.a, count: '', x: c * cw + (c ? cw * .04 : 0), y: 0, w: (s.wide || s.cols.length) * cw - (c ? cw * .04 : 0), h: fh, note: ''}); zone++; }
     list.forEach((p, i) => { const q = of.get(p.id), v = cols.rows ? cols.rows.get(p.id) + .5 : (i + .5) + (R - list.length) / 2, [zw, zh] = partSize(p), W1 = w * zw, H1 = h * zh; q.w = W1; q.h = H1; q.slot = Math.min(cw, ch * 3.9); q.rx = (upright ? cw * v : cw * (c + .5)) - W1 / 2; q.ry = (upright ? y0 + ch * (c + .5) : tall + ch * v) - H1 / 2; });
   }); return upright ? [R, C] : [C, R];
 }
 
-/* A flow with decisions reads like a road: each part stands to the right of where it is reached from, the main way stays on one line, and what
-   ends there or turns away goes to a line below or above. Areas stay in their order. Gives the columns, as the other layout does. */
-function flowLanes(d, P0, names, area) {
-  const by = new Map(P0.map(p => [p.id, p])), deep = new Map(), from = new Map(), away = new Map(), key = p => names.indexOf(area(p)); for (const s of d.steps) if (s.from !== s.to && by.has(s.from) && by.has(s.to)) { if (!deep.has(s.from)) deep.set(s.from, 0); if (!deep.has(s.to)) { deep.set(s.to, key(by.get(s.to)) === key(by.get(s.from)) ? deep.get(s.from) + 1 : 0); from.set(s.to, s.from); if (!away.has(s.from)) away.set(s.from, []); away.get(s.from).push(s.to); } } for (const p of P0) if (!deep.has(p.id)) deep.set(p.id, 0);
-  const sets = names.map(a => { const cols = []; for (const p of P0) if (area(p) === a) (cols[deep.get(p.id)] ||= []).push(p); return {a, cols: cols.filter(Boolean)}; }), cols = sets.flatMap(s => s.cols.map(list => ({s, list}))), col = new Map(cols.flatMap((c, i) => c.list.map(p => [p.id, i]))), at = new Map(), taken = new Set(), free = (c, r) => !taken.has(c + ' ' + r);
+/* A flow with decisions reads like a road. It goes from left to right, or down when that leaves more room for each part. The main way stays on one line,
+   and what ends there or turns away stands beside it. Areas stay in their order. Gives the columns, as the other layout does. */
+function flowLanes(d, P0, names, area, size) {
+  const by = new Map(P0.map(p => [p.id, p])), key = p => names.indexOf(area(p)), from = new Map(), away = new Map(), deep = new Map(); for (const s of d.steps) if (s.from !== s.to && by.has(s.from) && by.has(s.to)) { if (!deep.has(s.from)) deep.set(s.from, 0); if (!deep.has(s.to)) { deep.set(s.to, key(by.get(s.to)) === key(by.get(s.from)) ? deep.get(s.from) + 1 : 0); from.set(s.to, s.from); if (!away.has(s.from)) away.set(s.from, []); away.get(s.from).push(s.to); } } for (const p of P0) if (!deep.has(p.id)) deep.set(p.id, 0);
   /* How much follows a part says which way is the main one. */
-  const follows = (id, seen = new Set()) => { if (seen.has(id)) return 0; seen.add(id); return 1 + (away.get(id) || []).reduce((s, x) => s + follows(x, seen), 0); }, put = (id, want, first) => {
-    if (at.has(id)) return; const c = col.get(id), tries = first ? [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5] : [1, -1, 2, -2, 3, -3, 4, -4, 5, -5]; let r = want; for (const t of tries) if (free(c, want + t)) { r = want + t; break; } while (!free(c, r)) r++; at.set(id, r); taken.add(c + ' ' + r);
-    const next = [...away.get(id) || []].sort((a, b) => follows(b) - follows(a)); next.forEach((x, i) => put(x, r, i === 0 && by.get(x).kind !== 'end' || next.length === 1)); };
-  for (const s of d.steps) if (!from.has(s.from)) put(s.from, 0, true); for (const p of P0) put(p.id, 0, true); const low = Math.min(...at.values()); for (const [id, r] of at) at.set(id, r - low); cols.rows = at; cols.high = Math.max(...at.values()) + 1; for (const c of cols) c.list.sort((a, b) => at.get(a.id) - at.get(b.id)); return cols;
+  const follows = (id, seen = new Set()) => { if (seen.has(id)) return 0; seen.add(id); return 1 + (away.get(id) || []).reduce((s, x) => s + follows(x, seen), 0); };
+  const lay = down => {
+    const at = new Map(), taken = new Set(), spot1 = (a, c, r) => a + ' ' + c + ' ' + r; const put = (id, c, want, main) => {
+      if (at.has(id)) return; const a = key(by.get(id)), col = down ? c : deep.get(id); let r = want; const tries = down ? [0, 1, 2, 3, 4, 5, 6] : main ? [0, 1, -1, 2, -2, 3, -3, 4, -4] : [1, -1, 2, -2, 3, -3, 4, -4]; for (const t of tries) if (!taken.has(spot1(a, col, want + t))) { r = want + t; break; } while (taken.has(spot1(a, col, r))) r++; at.set(id, [a, col, r]); taken.add(spot1(a, col, r));
+      const next = [...away.get(id) || []], on = x => key(by.get(x)) === a, main1 = next.filter(on).sort((x, y) => (by.get(x).kind === 'end') - (by.get(y).kind === 'end') || follows(y) - follows(x))[0], rest = next.filter(x => x !== main1);
+      if (!down) { if (main1) put(main1, 0, r, by.get(main1).kind !== 'end' || next.length === 1); for (const x of rest) put(x, 0, r, !on(x)); } else { for (const x of rest) put(x, on(x) ? col + 1 : 0, r, true); if (main1) put(main1, col, r + 1, true); }
+    };
+    for (const s of d.steps) if (!from.has(s.from)) put(s.from, 0, 0, true); for (const p of P0) put(p.id, 0, 0, true); const low = Math.min(...[...at.values()].map(v => v[2])), cols = [], sets = names.map(a => ({a, cols: []}));
+    for (const p of P0) { const [a, c] = at.get(p.id); (sets[a].cols[c] ||= []).push(p); } cols.rows = new Map([...at].map(([id, v]) => [id, v[2] - low])); for (const s of sets) { s.cols = s.cols.filter(Boolean); for (const list of s.cols) cols.push({s, list: list.sort((x, y) => cols.rows.get(x.id) - cols.rows.get(y.id))}); } cols.high = Math.max(...cols.rows.values()) + 1; return cols;
+  };
+  const one = lay(false), two = lay(true); return size(two.length, two.high) > size(one.length, one.high) * 1.08 ? two : one;
 }
 
 /* ---- Drawing ---- */
@@ -5939,51 +5946,48 @@ function restPart(n) {
 }
 /* What comes in: the address, the command or the times, as the code has it. */
 const ENTER1 = {endpoint: 1, command: 1, schedule: 1, event: 1, screen: 1, record: 1}, entered = (p, L) => { const all = [...new Set(L.inflow.steps.filter(s => s.how === 'enter' && s.from === p.id && s.detail).map(s => s.detail))]; return all.length > 1 ? words(all.length, p.kind) : all[0]; };
-/* The outline of a part. `m` is 1 for its own shape and goes to 0 as it grows into a card, which is a plain box. */
-function partShape(p, {x, y, w, h}, m) {
-  const t = p.kind; g.beginPath(); if (m < .02) return g.rect(x, y, w, h); const round = r => g.roundRect ? g.roundRect(x, y, w, h, Math.min(r * m, w / 2, h / 2)) : g.rect(x, y, w, h);
-  if (t === 'decision') { const a = w / 2 * m, b = h / 2 * m; g.moveTo(x + a, y); g.lineTo(x + w - a, y); g.lineTo(x + w, y + b); g.lineTo(x + w, y + h - b); g.lineTo(x + w - a, y + h); g.lineTo(x + a, y + h); g.lineTo(x, y + h - b); g.lineTo(x, y + b); return g.closePath(); }
-  if (t === 'end') return round(h / 2); if (t === 'loop' || t === 'wait') return round(h * .28); if (ENTER1[t]) return round(h * .2); if (t === 'cache' || t === 'request' || t === 'email') return round(h * .1);
-  if (t === 'database') { const e = h * .075 * m; g.moveTo(x, y + e); g.ellipse(x + w / 2, y + e, w / 2, e, 0, Math.PI, 0); g.lineTo(x + w, y + h - e); g.ellipse(x + w / 2, y + h - e, w / 2, e, 0, 0, Math.PI); return g.closePath(); }
-  if (t === 'queue') { const e = w * .045 * m; g.moveTo(x + e, y); g.lineTo(x + w - e, y); g.ellipse(x + w - e, y + h / 2, e, h / 2, 0, -Math.PI / 2, Math.PI / 2); g.lineTo(x + e, y + h); g.ellipse(x + e, y + h / 2, e, h / 2, 0, Math.PI / 2, Math.PI * 1.5); return g.closePath(); }
-  if (t === 'files') { const e = h * .2 * m; g.moveTo(x, y); g.lineTo(x + w - e, y); g.lineTo(x + w, y + e); g.lineTo(x + w, y + h); g.lineTo(x, y + h); return g.closePath(); } g.rect(x, y, w, h);
+/* The outline of a part. `m` is 1 for its own shape and goes to 0 as it grows into a card, which is a plain box. What is outside looks as it does on
+   the map of the code. Code is a box there and here; a decision, which is one line of it, has points at its sides, and an end is round. */
+const POINT = .3;
+function partShape(p, {x, y, w, h, s}, m) {
+  if (p.kind === 'decision' && m > .02) { const e = h * POINT * m; g.beginPath(); g.moveTo(x + e, y); g.lineTo(x + w - e, y); g.lineTo(x + w, y + h / 2); g.lineTo(x + w - e, y + h); g.lineTo(x + e, y + h); g.lineTo(x, y + h / 2); return g.closePath(); }
+  pill(x, y, w, h, (p.kind === 'end' ? h / 2 : SYS[p.kind] ? Math.min(7, h * .16) : 0) * m);
 }
-const ownShape = p => !!p.logic || /^(database|queue|files|cache|request|email)$/.test(p.kind) || !!ENTER1[p.kind];
-/* The ground of a part in its own shape, and the few lines that belong to it. */
+const ownShape = p => !!p.logic || !!SYS[p.kind];
+/* The ground of a part in its own shape. */
 function partGround(n, q, on) {
-  const p = n.part, m = 1 - ease(0, .5, Math.max(q.lens || 0, q.t || 0)), hue = partHue(p), {x, y, w, h} = q; partShape(p, q, m); g.fill(); g.shadowBlur = 0; g.strokeStyle = on || p.logic ? hue : hue + '88'; g.lineWidth = on ? 1.8 : 1.2; g.stroke(); if (m < .5) return; g.lineWidth = 1.2; g.strokeStyle = hue + '88'; g.beginPath();
-  if (p.kind === 'database') g.ellipse(x + w / 2, y + h * .075, w / 2, h * .075, 0, 0, Math.PI); else if (p.kind === 'queue') g.ellipse(x + w - w * .045, y + h / 2, w * .045, h / 2, 0, Math.PI / 2, Math.PI * 1.5); else if (p.kind === 'files') { g.moveTo(x + w - h * .2, y); g.lineTo(x + w - h * .2, y + h * .2); g.lineTo(x + w, y + h * .2); } else if (p.kind === 'parallel') { const e = Math.min(5, w * .035); g.moveTo(x + e, y); g.lineTo(x + e, y + h); g.moveTo(x + w - e, y); g.lineTo(x + w - e, y + h); } g.stroke();
+  const p = n.part, m = 1 - ease(0, .5, Math.max(q.lens || 0, q.t || 0)), hue = partHue(p), a = g.globalAlpha; partShape(p, q, m); g.fillStyle = p.logic ? P.tile : P.bg; g.fill(); g.shadowBlur = 0; g.globalAlpha = a * (on ? .16 : p.logic ? .05 : .09); g.fillStyle = hue; g.fill(); g.globalAlpha = a; g.strokeStyle = p.logic && !on ? hue + 'aa' : hue; g.lineWidth = on ? 2 : clamp(q.w / 172 * 1.4, .7, p.logic ? 1.1 : 1.4); g.stroke();
 }
 /* A wire ends at the shape and not at the box around it. `v` is where it comes in, `side` whether that is at the left or right. */
 function meets(n, q, [x, y], side) {
   const p = n.part; if (!p || opened(n) > .5) return q; const mx = q.x + q.w / 2, my = q.y + q.h / 2, dx = Math.min(1, Math.abs(x - mx) / (q.w / 2)), dy = Math.min(1, Math.abs(y - my) / (q.h / 2)); let a = 1;
-  if (p.kind === 'decision') a = 1 - (side ? dy : dx); else if (p.kind === 'end') { const r = q.h / 2, u = side ? dy * r : Math.max(0, Math.abs(x - mx) - (q.w / 2 - r)), c = r - Math.sqrt(Math.max(0, r * r - u * u)); a = 1 - c / (side ? q.w / 2 : r); }
+  if (p.kind === 'decision') a = side ? 1 - dy * q.h * POINT / (q.w / 2) : Math.min(1, (1 - dx) * q.w / 2 / (q.h * POINT)); else if (p.kind === 'end') { const r = q.h / 2, u = side ? dy * r : Math.max(0, Math.abs(x - mx) - (q.w / 2 - r)), c = r - Math.sqrt(Math.max(0, r * r - u * u)); a = 1 - c / (side ? q.w / 2 : r); }
   return side ? {x: mx - q.w / 2 * a, y: q.y, w: q.w * a, h: q.h} : {x: q.x, y: my - q.h / 2 * a, w: q.w, h: q.h * a};
 }
 function flowWay(l, pts) { const end = (n, e, m) => { const q = formNow(n); return meets(n, q, [sx(e[0]), sy(e[1])], Math.abs(e[1] - m[1]) < 1e-6 * n.h + 1e-9 || Math.abs(sy(e[1]) - sy(m[1])) < .05); }; return curves(pts, end(l.a, pts[0], pts[1]), end(l.b, pts[pts.length - 1], pts[pts.length - 2])); }
-/* What stands in a decision, a loop, a wait or an end: its question or name in the middle, and under it how the code says it. */
+/* What stands in a decision, a loop, a wait or an end: its sign and its question or name, and under it how the code says it. Set as on any tile. */
 function logicTile(n, q, a) {
-  const p = n.part, hue = partHue(p), z = clamp(Math.min(q.w / (172 * partSize(p)[0]), q.h / (112 * partSize(p)[1])), .3, 1.5), D = p.kind === 'decision', mid = q.x + q.w / 2, px = (D ? 12.5 : 12.5) * z, sign = partSign(p); g.globalAlpha = a;
-  if (q.w < 40) return mark3(sign, mid, q.y + q.h / 2, Math.min(q.w, q.h) * .5, hue); if (px < 6.2) return mark3(sign, mid, q.y + q.h / 2, 15 * z + 3, hue);
-  const side = D ? 0 : 24 * z, wide1 = q.w * (D ? .62 : 1) - (D ? 0 : side + 18 * z), code = q.h > 40 && 9 * z >= 6.5 ? logicText(p.logic) : '', cp = 9 * z, name = onLines(p.name, BOLD, px, wide1, D ? 3 : p.kind === 'end' ? 2 : 2), deep = name.length * px * 1.18 + (code ? cp * 1.7 : 0); let y = q.y + q.h / 2 - deep / 2 + px * .6;
-  if (D) mark3(sign, mid, q.y + q.h * .17, 10 * z, hue, Math.max(.8, 1.2 * z)); else mark3(sign, q.x + (p.kind === 'end' ? 15 : 17) * z, q.y + q.h / 2, 14 * z, hue, Math.max(.9, 1.4 * z));
-  const at = D ? 0 : q.x + side + 7 * z, line = (s, face, size, room) => put(s, D ? mid - Math.min(room, textW(s, face) * size) / 2 : at, y, size, face, room); g.fillStyle = P.ink; for (const s of name) { line(s, BOLD, px, wide1); y += px * 1.18; }
-  if (code) { y += cp * .35; const room = D ? Math.max(20, q.w * (1 - 2 * Math.abs(y - q.y - q.h / 2) / q.h) - 10 * z) : wide1; g.fillStyle = p.gone.length ? P.red : P.dim; line(clipMid(code, CODE, cp, room), CODE, cp, room); }
+  const p = n.part, hue = partHue(p), s = clamp(q.w / (172 * partSize(p)[0]), .3, 1.5), px = 13 * s, sign = partSign(p), D = p.kind === 'decision', E = p.kind === 'end', in1 = D ? q.h * POINT * .62 : E ? 5 * s : 0, mid = q.y + q.h / 2; g.globalAlpha = a;
+  if (px < 7.4) return smallName(p.name, q, s1 => mark3(sign, q.x + q.w / 2, mid, clamp(q.h * .55, 5, s1), hue)); const x = q.x + in1 + 28 * s, w = q.w - 2 * in1 - 28 * s - (D ? 4 : 9) * s, name = onLines(p.name, BOLD, px, w, 2), cp = 10 * s, code = cp >= 6.4 && !(E && name.length > 1) ? logicText(p.logic) : '', high = name.length * px * 1.2 + (code ? cp * 1.5 : 0); let y = mid - high / 2 + px * .6;
+  mark3(sign, q.x + in1 + 15 * s, y, 13 * s, hue, Math.max(.9, 1.3 * s)); g.fillStyle = P.ink; for (const t of name) { put(t, x, y + .5, px, BOLD, w); y += px * 1.2; } if (code) { g.fillStyle = p.gone.length ? P.red : P.dim; put(clip(code, CODE, cp, w), x, y + cp * .2, cp, CODE); }
 }
+/* In a small part only its name, and only its sign when that does not fit either. */
+function smallName(name, q, sign) { const px = 7.5, rows = onLines(name, BOLD, px, q.w * .84, 3); if (q.w < 42 || rows.length * px * 1.15 > q.h - 3 || rows.some(t => textW(t, BOLD) * px > q.w * .92)) return sign(16); g.fillStyle = P.ink; rows.forEach((t, i) => put(t, q.x + (q.w - textW(t, BOLD) * px) / 2, q.y + q.h / 2 + (i - (rows.length - 1) / 2) * px * 1.15 + .5, px, BOLD)); }
 /* A text on a few lines, the last one cut when there is more. */
 function onLines(s, face, size, wide, max) { const out = []; let l = ''; for (const t of s.split(' ')) { const v = l ? l + ' ' + t : t; if (l && textW(v, face) * size > wide) { out.push(l); l = t; } else l = v; } if (l) out.push(l); if (out.length > max) { out.length = max; out[max - 1] = clip(out[max - 1] + ' …', face, size, wide); } return out; }
-/* A part of the flow: its name for people, what it does here, and which code that is. */
+/* A part of the flow, as the tile it is on the map of the code, with its name for people, which code that is, and what it does here. */
 function partTile(n, q, a) {
   if (n.part.logic) return logicTile(n, q, a);
-  const p = n.part, L = levelOver(n), hue = p.gone.length && !p.ids.length ? P.red : partHue(p), z = clamp(Math.min(q.w / 172, q.h / 112), .3, 1.5), pad = 11 * z, x = q.x + pad, w = q.w - 2 * pad; g.globalAlpha = a;
+  const p = n.part, L = levelOver(n), sys = !!SYS[p.kind], hue = p.gone.length && !p.ids.length ? P.red : partHue(p), s = clamp(Math.min(q.w / 172, q.h / 88), .3, 1.5), px = 13.5 * s; g.globalAlpha = a;
   /* A part with a flow in it looks like the first of a few sheets. */
-  if (n.inflow) { g.strokeStyle = n === hot ? P.hue : P.dim; g.lineWidth = 1; for (const i of [1, 2]) { const o = 4.5 * z * i; g.globalAlpha = a * (i === 1 ? .9 : .5); g.beginPath(); g.moveTo(q.x + o, q.y - o); g.lineTo(q.x + q.w + o, q.y - o); g.lineTo(q.x + q.w + o, q.y + q.h - o); g.stroke(); } g.globalAlpha = a; }
-  if (!ownShape(p)) { g.fillStyle = hue; g.fillRect(q.x, q.y, Math.max(1.5, 3 * z), q.h); }
-  if (q.w < 46) return; const px = 14.5 * z; let y = q.y + pad + px * .55 + (p.kind === 'database' ? q.h * .1 : 0); const small = px < 7.5, sign = p.kind ? 17 * z : 0; if (sign) mark3(p.kind, q.x + q.w - pad - sign * .5, y, sign, hue, Math.max(.9, 1.3 * z)); else if (n.kids.length || n.code) expand(q.x + q.w - pad - 4 * z, y, 4 * z, n === hot ? P.hue : P.dim);
-  g.fillStyle = P.ink; const name = small ? [clip(p.name, BOLD, 7.5, q.w - 10)] : onLines(p.name, BOLD, px, w - 20 * z, 2); for (const s of name) { put(s, x, y, small ? 7.5 : px, BOLD, w); y += px * 1.2; } if (small) return;
-  const code = n.inflow ? 'flow, ' + words(n.inflow.steps.length, 'step') : p.gone.length ? 'no longer in the code' : p.tables.length === p.ids.length && p.ids.length ? words(p.ids.length, 'table') : p.ids.length > 1 ? words(p.ids.length, 'piece') + ' of code' : p.ids.length ? bare(p.ids[0]) + (n.kind === 'file' || n.kind === 'folder' ? '' : ' in ' + n.path.split('/').slice(-2).join('/')) : ENTER1[p.kind] ? (entered(p, L) || p.system) : p.system, cp = 10 * z, sp = 11.8 * z, end = q.y + q.h - pad - (code ? cp * 1.5 : 0); y += 3 * z;
-  g.fillStyle = P.soft; for (const s of !p.say ? [] : onLines(p.say, TEXT, sp, w, Math.max(0, Math.floor((end - y + sp * .75) / (sp * 1.3))))) { put(s, x, y, sp, TEXT, w); y += sp * 1.3; }
-  if (code) { g.fillStyle = p.gone.length ? P.red : P.dim; put(clipMid(code, CODE, cp, w), x, q.y + q.h - pad - cp * .35 - (p.kind === 'database' ? q.h * .04 : 0), cp, CODE); }
+  if (n.inflow) { g.strokeStyle = n === hot ? P.hue : P.dim; g.lineWidth = 1; for (const i of [1, 2]) { const o = 4.5 * s * i; g.globalAlpha = a * (i === 1 ? .9 : .5); g.beginPath(); g.moveTo(q.x + o, q.y - o); g.lineTo(q.x + q.w + o, q.y - o); g.lineTo(q.x + q.w + o, q.y + q.h - o); g.stroke(); } g.globalAlpha = a; }
+  const sign = (x, y, r) => sys ? mark3(p.kind, x, y, r * 3.3, hue, Math.max(.9, 1.4 * s)) : n.inflow ? mark3('flow', x, y, r * 2.8, P.soft, Math.max(.9, 1.3 * s)) : icon(n, x, y, r, P.soft);
+  if (px < 7.4) return smallName(p.name, q, () => q.w > 16 && sign(q.x + q.w / 2, q.y + q.h / 2, Math.min(5, q.h * .22)));
+  const open1 = n.kids.length || n.code, x = q.x + (sys ? 45 : 28) * s, end = q.x + q.w - 9 * s, top = q.y + (sys ? 15 : 18) * s, w = end - x - (open1 ? 13 * s : 0); if (sys) { const z = 30 * s; g.globalAlpha = a * .24; pill(q.x + 7 * s, q.y + 7 * s, z, z, 4 * s); g.fillStyle = hue; g.fill(); g.globalAlpha = a; sign(q.x + 22 * s, q.y + 22 * s, 5.2 * s); } else sign(q.x + 15 * s, top, 5.2 * s);
+  if (open1) expand(q.x + q.w - 13 * s, top, 4 * s, n === hot ? sys ? hue : P.hue : P.dim);
+  const code = n.inflow ? 'flow, ' + words(n.inflow.steps.length, 'step') : p.gone.length ? 'no longer in the code' : p.tables.length === p.ids.length && p.ids.length ? words(p.ids.length, 'table') : p.ids.length > 1 ? words(p.ids.length, 'piece') + ' of code' : p.ids.length ? bare(p.ids[0]) + (n.kind === 'file' || n.kind === 'folder' ? '' : ' in ' + n.path.split('/').slice(-2).join('/')) : ENTER1[p.kind] ? (entered(p, L) || p.system) : p.system, cp = 10.5 * s, sp = 11.5 * s; let y = top;
+  g.fillStyle = P.ink; for (const t of onLines(p.name, BOLD, px, w, 2)) { put(t, x, y + .5, px, BOLD, w); y += px * 1.25; } y += (sys ? 1 : .5) * s; if (code) { g.fillStyle = p.gone.length ? P.red : P.dim; put((/ in |^\/|^[A-Z]+ \//.test(code) ? clipMid : clip)(code, CODE, cp, end - x), x, y, cp, CODE); y += cp * 1.1; }
+  const X = sys ? q.x + 10 * s : x, W1 = end - X; y = Math.max(y + 7 * s, sys ? q.y + 48 * s : 0); if (sp < 7) return; g.fillStyle = P.soft; for (const t of !p.say ? [] : onLines(p.say, TEXT, sp, W1, Math.max(0, Math.floor((q.y + q.h - 5 * s - y + sp * .6) / (sp * 1.28))))) { put(t, X, y, sp, TEXT, W1); y += sp * 1.28; }
 }
 /* The ways of the steps, in world measure. Between two columns that stand next to each other each step has its own place at both ends and its own
    track, in an order in which none has to cross another. The few that go further find their way round the parts like all other wires. */
@@ -6012,33 +6016,33 @@ function drawFlow(n, a) {
 }
 /* A number, as it stands on a wire, in the list and in the code. */
 function stepNo(i, x, y, r, hue) { g.fillStyle = hue; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#0a0806'; const s = String(i + 1), px = r * 1.15; put(s, x - textW(s, CODEB) * px / 2, y + .5, px, CODEB); }
-/* Where the words of each step stand. The number is on its own wire, and the words are beside it: above a wire that lies, next to one that stands. They are
-   there to be read after the parts, so they are smaller than what a part says, on two lines at most and without a box. All of it shows for the step that
-   plays and the one you point at. Parts too small to say something have no words around them either: then the numbers are enough. */
-function flowWords(n, lines, px, R, hit, used) {
-  const free = n.lvl.tracks.gap * k, points = new Map(lines.map(l => [l, Array.from({length: 41}, (_, j) => along(l.way, j / 40))])), out = [], tiny = n.lvl.tracks.unit * k < 88, high = px * 1.2;
+/* The words of each step stand on its wire: the number and then the words, with nothing around them but a gap in the wire. Where the wire is too short to
+   hold them they stand next to it. They are read after the parts, so they are smaller than what a part says and on two lines at most; all of them show for
+   the step that plays and the one you point at. Where parts are too small to say something, the numbers are enough. */
+function flowWords(n, lines, px, hit, used) {
+  const free = n.lvl.tracks.gap * k, points = new Map(lines.map(l => [l, Array.from({length: 41}, (_, j) => along(l.way, j / 40))])), out = [], tiny = n.lvl.tracks.unit * k < 88, high = px * 1.22;
   const crowd = (l, q) => { let c = 0; for (const [o, ps] of points) if (o !== l) c += Math.min(4, ps.filter(p => hits2(q, ...p)).length) * 2; return c; };
   for (const l of [...lines].sort((x, y) => x.i - y.i)) {
-    const all = l.s.say && !tiny ? textW(l.s.say, TEXT) * px : 0, set = new Map(), wrap = w => { w = Math.round(w); if (!set.has(w)) { const rows = onLines(l.s.say, TEXT, px, w, 99), cut = rows.length > 2, two = cut ? onLines(l.s.say, TEXT, px, w, 2) : rows; set.set(w, {rows: two, cut, w: Math.max(...two.map(t => textW(t, TEXT) * px)) + 4, h: two.length * high + 2}); } return set.get(w); }; let best = null;
-    for (const t of [.5, .42, .58, .34, .66, .26, .74, .18, .82]) {
-      const [x, y] = along(l.way, t), [x0, y0] = along(l.way, Math.max(0, t - .03)), [x1, y1] = along(l.way, Math.min(1, t + .03)), lies = Math.abs(x1 - x0) >= Math.abs(y1 - y0), no = {x: x - R, y: y - R, w: 2 * R, h: 2 * R}, far = Math.abs(t - .5) * 6; if (hit(no) || best && best.c <= far) continue; const own = crowd(l, no);
-      const offer = (words, q, c) => { c += far + own; if (best && best.c <= c || q && hit(q)) return; if (q) c += crowd(l, q); if (!best || c < best.c) best = {c, x, y, q, ...words && {rows: words.rows, cut: words.cut}}; };
-      offer(null, null, all ? 14 : 0); if (!all) continue;
-      for (const wide1 of lies ? [190, free * .94, free * .7] : [150, free * .46, 60]) { if (wide1 < 34) continue; const v = wrap(wide1), c = (v.rows.length - 1) * .8 + (v.cut ? 5 : 0); if (lies) { offer(v, {x: x - v.w / 2, y: y - R - 1 - v.h, w: v.w, h: v.h}, c); offer(v, {x: x - v.w / 2, y: y + R + 1, w: v.w, h: v.h}, c + .7); } else { offer(v, {x: x + R + 2, y: y - v.h / 2, w: v.w, h: v.h}, c); offer(v, {x: x - R - 2 - v.w, y: y - v.h / 2, w: v.w, h: v.h}, c + .4); } }
+    const say = tiny ? '' : l.s.say, no = textW(String(l.i + 1), CODEB) * px, set = new Map(), wrap = w => { w = Math.round(w); if (!set.has(w)) { const all = say ? onLines(say, TEXT, px, w, 99) : [], rows = all.length > 2 ? onLines(say, TEXT, px, w, 2) : all; set.set(w, {rows, cut: all.length > 2 || !say && !!l.s.say, w: (rows.length ? Math.max(...rows.map(t => textW(t, TEXT) * px)) + px * .5 : 0) + no, h: Math.max(1, rows.length) * high}); } return set.get(w); };
+    const pieces = l.way.filter(p => Math.abs(p[0] - p[6]) < .05 || Math.abs(p[1] - p[7]) < .05).map(p => ({p, lies: Math.abs(p[1] - p[7]) < .05, long: Math.abs(p[0] - p[6]) + Math.abs(p[1] - p[7])})), most = Math.max(...pieces.map(p => p.long)); let best = null;
+    const offer = (v, x, y, on, c) => { const m = on ? 4 : 0, q = {x: x - v.w / 2 - m, y: y - v.h / 2 - (on ? 1 : 0), w: v.w + 2 * m, h: v.h + (on ? 2 : 0)}; c += (v.rows.length > 1 ? .8 : 0) + (v.cut && say ? 5 : 0) + (say && !v.rows.length ? 14 : 0); if (best && best.c <= c || hit(q)) return; c += crowd(l, q); if (!best || c < best.c) best = {c, q, on, rows: v.rows, cut: v.cut}; };
+    const bare1 = {rows: [], cut: !!l.s.say, w: no, h: high}; for (const {p, lies, long} of pieces) for (const t of [.5, .38, .62, .25, .75]) {
+      const x = lerp(p[0], p[6], t), y = lerp(p[1], p[7], t), end = Math.min(t, 1 - t) * 2 * long, far = Math.abs(t - .5) * 5 + (1 - long / most) * 1.5; if (end > (lies ? no : high) + 12) offer(bare1, x, y, true, far); if (!say) continue;
+      for (const wide1 of lies ? [190, free * .94, free * .72] : [150, free * .9, free * .6]) { if (wide1 < 34) continue; const v = wrap(wide1); if (end > (lies ? v.w : v.h) + 30) offer(v, x, y, true, far); if (lies) { offer(v, x, y - v.h / 2 - 3, false, far + 2); offer(v, x, y + v.h / 2 + 3, false, far + 2.6); } else { offer(v, x + v.w / 2 + 6, y, false, far + 2); offer(v, x - v.w / 2 - 6, y, false, far + 2.3); } }
     }
-    if (!best) continue; used.push({x: best.x - R, y: best.y - R, w: 2 * R, h: 2 * R}); if (best.q) used.push(best.q); out.push({l, ...best});
+    if (!best) continue; used.push(best.q); out.push({l, x: best.q.x + best.q.w / 2, y: best.q.y + best.q.h / 2, no, ...best});
   }
   return out;
 }
 /* The step under the mouse: its number, its words or its wire. */
 function stepUnder(x, y) {
-  if (!onMask() || dives.length) return null; for (const L of [...mask.drawn || []].reverse()) { const said = L.lvl.said; if (!said) continue; let near = null; for (const l of L.lvl.lines) for (let j = 0; j <= 60; j++) { const [a, b] = along(l.way, j / 60), d = Math.hypot(a - x, b - y); if (d < 9 && (!near || d < near.d)) near = {d, i: l.i}; } const e = said.list.find(e => Math.hypot(e.x - x, e.y - y) < 11 || e.q && hits2(e.q, x, y)); if (e || near) return {L, i: e ? e.l.i : near.i}; } return null;
+  if (!onMask() || dives.length) return null; for (const L of [...mask.drawn || []].reverse()) { const said = L.lvl.said; if (!said) continue; let near = null; for (const l of L.lvl.lines) for (let j = 0; j <= 60; j++) { const [a, b] = along(l.way, j / 60), d = Math.hypot(a - x, b - y); if (d < 9 && (!near || d < near.d)) near = {d, i: l.i}; } const e = said.list.find(e => Math.hypot(e.x - x, e.y - y) < 9 || hits2(e.q, x, y)); if (e || near) return {L, i: e ? e.l.i : near.i}; } return null;
 }
 function maskNear(st) { if (!mask) return false; const old = mask.near; if (!(st && old ? st.L === old.L && st.i === old.i : st === (old || null))) { mask.near = st; dirty(); } return !!st; }
 function maskPick(st) { if (maskLevel(st.L) || !$('panel').classList.contains('mask')) { if (wide()) maskPanel(st.L); } mask.on = false; mask.step = st.i; mask.clock = 0; hot = null; maskMark(); dirty(); }
 /* The answers of a decision or a loop stand where their wire leaves it, so that they are read before the step itself. */
 function flowTags(lines, px, hit, used) {
-  const out = []; for (const l of lines) if (l.s.when) { const s = clip(l.s.when, CODEB, px, 90), w = textW(s, CODEB) * px + 8, h = px + 6, long = l.way.length ? along(l.way, 1) : [0, 0], [x0, y0] = along(l.way, 0); for (const t of [.04, .08, .12, .17, .23, .3, .4]) { const [x, y] = along(l.way, t), right1 = Math.abs(y - y0) < 2 ? Math.sign(long[0] - x0) || 1 : 0, q = {x: x - (right1 ? w / 2 - right1 * w / 2 : w / 2), y: y - h / 2, w, h}; if (hit(q)) continue; used.push(q); out.push({l, q, s}); break; } } return out;
+  const out = []; for (const l of lines) if (l.s.when) { const s = clip(l.s.when, CODEB, px, 90), w = textW(s, CODEB) * px + 8, h = px + 6, long = l.way.length ? along(l.way, 1) : [0, 0], [x0, y0] = along(l.way, 0); for (const t of [.04, .08, .12, .17, .23, .3, .4]) { const [x, y] = along(l.way, t), right1 = Math.abs(y - y0) < 2 ? Math.sign(long[0] - x0) || 1 : 0, q = {x: x - (right1 ? w / 2 - right1 * w / 2 : w / 2), y: y - h / 2, w, h}; if (hit({x: q.x - 2, y: q.y - 2, w: w + 4, h: h + 4})) continue; used.push(q); out.push({l, q, s}); break; } } return out;
 }
 /* Above the parts: the number and the words of each step, and the dot. From the level at the top to the one you are in. */
 function drawFlowTop() {
@@ -6047,8 +6051,8 @@ function drawFlowTop() {
 }
 function flowTop(n) {
   if (n === root && risen() < 1) return; const d = n.inflow, {lines} = n.lvl, seen = !n.kids.some(c => opened(c) > .5), a = n !== root ? ease(.45, 1, opened(n)) : mask.born ? ease(RISE, RISE + 450, performance.now() - mask.born) : 1, mine = mask.lv === n; if (!lines.length) return;
-  const m = room(), box = {x0: Math.max(m.l - 10, sx(n.x)), x1: Math.min(W - m.r + 12, sx(n.x + n.w)), y0: Math.max(m.t - 8, sy(n.y + n.head)), y1: Math.min(H - m.b + 10, sy(n.y + n.h))}, used = n.kids.map(c => opened(c) > .5 ? {x: sx(c.x), y: sy(c.y), w: c.w * k, h: c.h * k} : spot(c)), hit = q => q.x < box.x0 || q.x + q.w > box.x1 || q.y < box.y0 || q.y + q.h > box.y1 || used.some(u => u.x < q.x + q.w && u.x + u.w > q.x && u.y < q.y + q.h && u.y + u.h > q.y);
-  const px = clamp(n.lvl.tracks.unit * k / 172 * 9.8, 7, 11), R = clamp(px * .72, 5.5, 7.5), key = [k, cx, cy, W, H, m.r, lines.length, ...used.flatMap(u => [u.x, u.y, u.w].map(Math.round))].join(); if (!n.lvl.said || n.lvl.said.key !== key) { const tags = n.lvl.tracks.unit * k < 88 ? [] : flowTags(lines, px, hit, used); n.lvl.said = {key, tags, list: flowWords(n, lines, px, R, hit, used)}; } const said = n.lvl.said;
+  const m = room(), box = {x0: Math.max(m.l - 10, sx(n.x)), x1: Math.min(W - m.r + 12, sx(n.x + n.w)), y0: Math.max(m.t - 8, sy(n.y + n.head)), y1: Math.min(H - m.b + 10, sy(n.y + n.h))}, used = n.kids.map(c => opened(c) > .5 ? {x: sx(c.x), y: sy(c.y), w: c.w * k, h: c.h * k} : spot(c)).concat((n.zones || []).map(z => ({x: sx(n.x + z.x) - 4, y: sy(n.y + n.head + z.y), w: Math.min(z.w * k * .8, textW(z.name, BOLD) * clamp(n.w * k * .024, 9, 24)) + 8, h: n.w * k * .036}))), hit = q => q.x < box.x0 || q.x + q.w > box.x1 || q.y < box.y0 || q.y + q.h > box.y1 || used.some(u => u.x < q.x + q.w && u.x + u.w > q.x && u.y < q.y + q.h && u.y + u.h > q.y);
+  const px = clamp(n.lvl.tracks.unit * k / 172 * 9.8, 7, 11), ground = n === root ? P.bg : P.field, key = [k, cx, cy, W, H, m.r, lines.length, ...used.flatMap(u => [u.x, u.y, u.w].map(Math.round))].join(); if (!n.lvl.said || n.lvl.said.key !== key) { const tags = n.lvl.tracks.unit * k < 88 ? [] : flowTags(lines, px, hit, used); n.lvl.said = {key, tags, list: flowWords(n, lines, px, hit, used)}; } const said = n.lvl.said;
   /* The dot: along the step that plays, then it stands at the part it reached while the words are read. It goes under the words, so it never covers what is being read. */
   const dot = (l, t, glow) => { const [x, y] = along(l.way, t); if (lens && lens.grow > .3 && hits2(spot(lens), x, y)) return; g.globalAlpha = .22 * glow; g.fillStyle = P.ink; g.beginPath(); g.arc(x, y, 6 + 5 * glow, 0, 7); g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(x, y, 4.8, 0, 7); g.fill(); };
   const at = performance.now(), past = mine ? Math.min(at - (mask.at || at), 250) : 0; if (mine) mask.at = at; if (!mine || calm.matches || fly || live() || !seen) {} else if (mask.clock += past, mask.step >= 0) {
@@ -6056,14 +6060,14 @@ function flowTop(n) {
     if (mask.clock > all) { mask.clock = 0; if (mask.on) { mask.step++; if (mask.step >= d.steps.length) { mask.step = -1; mask.on = false; } maskMark(); } }
   } else if (mask.on) { mask.clock = 0; mask.step = 0; moving = true; maskMark(); }
   else if (mask.laps < 3 && !lit()) { moving = true; const t = mask.clock / GOES, i = Math.floor(t); if (i > lines.length) { mask.clock = 0; mask.laps++; } else { const l = lines.find(l => l.i === i); if (l) dot(l, ease(0, 1, t - i), 0); } }
-  const hue = l => l.s.how === 'answer' ? P.back : P.hue, full = [];
+  const hue = l => l.s.how === 'answer' ? P.back : P.hue, full = [], say1 = (l, rows, x, y, px, no, ink) => { g.fillStyle = hue(l); put(String(l.i + 1), x, y + px * .61, px, CODEB); g.fillStyle = ink; rows.forEach((t, j) => put(t, x + no + px * .5, y + (j + .5) * px * 1.22, px, TEXT)); };
   for (const e of said.list) {
-    const {l, q, rows, x, y} = e, on = lines.find(o => o.i === l.i).on, near1 = !!mask.near && mask.near.L === n && mask.near.i === l.i, A = a * (on ? 1 : .3), now1 = near1 || mine && mask.step === l.i && !mask.near; if (now1 && l.s.say && (!q || e.cut)) { full.push(e); continue; }
-    if (q) { g.globalAlpha = a * .8; g.fillStyle = P.bg; g.fillRect(q.x, q.y, q.w, q.h); g.globalAlpha = A; g.fillStyle = now1 ? P.ink : P.soft; rows.forEach((t, j) => put(t, q.x + 2, q.y + 1 + (j + .5) * px * 1.2, px, TEXT)); } g.globalAlpha = A; stepNo(l.i, x, y, now1 ? R * 1.2 : R, hue(l));
+    const {l, q, on: gap, rows, no} = e, on = lines.find(o => o.i === l.i).on, now1 = mask.near ? mask.near.L === n && mask.near.i === l.i : mine && mask.step === l.i; if (now1 && l.s.say && e.cut) { full.push(e); continue; }
+    if (gap) { g.globalAlpha = a; g.fillStyle = ground; g.fillRect(q.x, q.y, q.w, q.h); } g.globalAlpha = a * (on ? 1 : .35); say1(l, rows, q.x + (gap ? 4 : 0), q.y + (gap ? 1 : 0), px, no, now1 ? P.ink : P.soft);
   }
-  for (const {l, q, s} of said.tags) { const on = lines.find(o => o.i === l.i).on; g.globalAlpha = a * (on ? 1 : .35); g.fillStyle = P.bg; g.fillRect(q.x, q.y, q.w, q.h); g.fillStyle = P.turn; put(s, q.x + 4, q.y + q.h / 2 + .5, px, CODEB); }
+  for (const {l, q, s} of said.tags) { const on = lines.find(o => o.i === l.i).on; g.globalAlpha = a * (on ? 1 : .35); g.fillStyle = ground; g.fillRect(q.x, q.y, q.w, q.h); g.fillStyle = P.turn; put(s, q.x + 4, q.y + q.h / 2 + .5, px, CODEB); }
   /* Words that did not fit, for as long as they are asked for. */
-  for (const {l, x, y} of full) { const p1 = Math.max(px, 10), rows = onLines(l.s.say, TEXT, p1, 190, 6), w = Math.max(...rows.map(t => textW(t, TEXT) * p1)) + 14, h = rows.length * p1 * 1.25 + 8, q = {x: clamp(x - w / 2, 6, Math.max(6, W - m.r - w - 6)), y: y - R * 1.2 - 4 - h < m.t ? y + R * 1.2 + 4 : y - R * 1.2 - 4 - h, w, h}; g.globalAlpha = a * .96; g.fillStyle = P.bg; pill(q.x, q.y, w, h, 4); g.fill(); g.globalAlpha = a; g.fillStyle = P.ink; rows.forEach((t, j) => put(t, q.x + 7, q.y + 4 + (j + .5) * p1 * 1.25, p1, TEXT)); stepNo(l.i, x, y, R * 1.2, hue(l)); }
+  for (const {l, x, y} of full) { const p1 = Math.max(px, 10), no = textW(String(l.i + 1), CODEB) * p1, rows = onLines(l.s.say, TEXT, p1, 180, 6), w = Math.max(...rows.map(t => textW(t, TEXT) * p1)) + no + p1 * .5, h = rows.length * p1 * 1.22, X = clamp(x - w / 2, 8, Math.max(8, W - m.r - w - 8)), Y = clamp(y - h / 2, m.t, H - m.b - h); g.globalAlpha = a; g.fillStyle = ground; g.fillRect(X - 5, Y - 3, w + 10, h + 6); say1(l, rows, X, Y, p1, no, P.ink); }
 }
 /* On a piece of code inside an open part: the steps it does. */
 function maskTag(n, q) { const nos = onMask() && !n.part && mask.nos.get(n); if (nos) numberTag(nos, q); }

@@ -22,6 +22,26 @@ const DAEMON = {
   'ui/package.json': '{"name": "ui", "dependencies": {"@tauri-apps/api": "2"}}', 'ui/bar.ts': "import { invoke } from '@tauri-apps/api/core';\nexport async function ask(text: string) {\n  return invoke<string>('ask', { text });\n}\nexport function title() {\n  return words('agent.ask');\n}\n",
   'ui/make.ts': "export function post() { return 1; }\nexport class Mailer {\n  constructor() { post(); }\n}\nexport class Letter {\n  constructor(public text: string) { this.text = text; }\n}\nexport function start() {\n  new Letter('a');\n  return new Mailer();\n}\n",
   'ui/src-tauri/Cargo.toml': '[package]\nname = "ui"\n', 'ui/src-tauri/src/main.rs': 'struct Client;\nimpl Client { fn call(&self, name: &str, text: String) -> String { text } }\n#[tauri::command]\nasync fn ask(client: tauri::State<\'_, Client>, text: String) -> String {\n    client.call("agent.ask", text)\n}\n'};
+const TILL = `export async function pay(cart) {
+  if (!cart.length) return refuse(cart);
+  for (const one of cart) {
+    count(one);
+  }
+  await Promise.all([mail(cart), pack(cart)]);
+  try {
+    await ship(cart);
+  } catch (e) {
+    sorry(e);
+  }
+  return cart;
+}
+export function refuse(c) { return c; }
+export function count(c) { return c; }
+export function mail(c) { return c; }
+export function pack(c) { return c; }
+export function ship(c) { return c; }
+export function sorry(c) { return c; }
+`;
 const copy = v => JSON.parse(JSON.stringify(v));
 const read = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
 const D3 = id => id ? id.split('#')[0].split('/').pop() : '-';
@@ -94,6 +114,23 @@ module.exports = async tell => {
     step('from the window to its program', two('ui/bar.ts#ask', 'ui/src-tauri/src/main.rs'), /^asks ui\/src-tauri\/src\/main\.rs#ask$/); step('a request by its name', two('ui/src-tauri/src/main.rs', 'core/src/agent.rs#AgentAsk.answer'), /^asks core\/src\/agent\.rs#AgentAsk\.answer$/); step('the same words, not sent', two('ui/bar.ts#title', 'core/src/agent.rs#AgentAsk.answer'), /no link in the code/);
     step('a constructor that does something', two('ui/make.ts#start', 'ui/make.ts#Mailer'), /^builds .*#Mailer$/); step('through that constructor', two('ui/make.ts#start', 'ui/make.ts#post'), /^calls .*#post$/); step('a constructor that only keeps', two('ui/make.ts#start', 'ui/make.ts#Letter'), /only builds a Letter/);
     tell('what proves a step in Rust, and what only looks like it', wrong);
+    /* Decisions, loops, work at the same time and ends: each is a line of the code, and only what runs after an answer can follow it. */
+    wrong = []; const far2 = path.join(top, 'logic'), lg = (f, t) => { fs.mkdirSync(path.dirname(path.join(far2, f)), {recursive: true}); fs.writeFileSync(path.join(far2, f), t); };
+    lg('till.js', TILL); lg('till.py', 'def pay(cart):\n    if not cart:\n        return refuse(cart)\n    for one in cart:\n        count(one)\n    return thank(cart)\ndef refuse(cart):\n    return 0\ndef count(one):\n    return one\ndef thank(cart):\n    return 1\n');
+    const {data: D4} = await map(far2, 'till'), PAY = 'till.js#pay', at = (id, kind, line, more) => ({id, name: id, kind, code: PAY, line, ...more}), fn = id => ({id, name: id, code: 'till.js#' + id});
+    const ROAD = {title: 'Paying', parts: [fn('pay'), at('full', 'decision', 2, {opposite: true}), at('no', 'end', 2), at('all', 'loop', 3), fn('count'), at('both', 'parallel', 6), fn('mail'), fn('pack'), at('sure', 'decision', 7), fn('ship'), fn('sorry'), at('end', 'end', 12)],
+      steps: [{from: 'pay', to: 'full', say: 'Looks'}, {from: 'full', to: 'no', when: 'no'}, {from: 'full', to: 'all', when: 'yes'}, {from: 'all', to: 'count', when: 'each', say: 'Adds it'}, {from: 'all', to: 'both', when: 'done'}, {from: 'both', to: 'mail', say: 'Writes'}, {from: 'both', to: 'pack', say: 'Packs'}, {from: 'both', to: 'sure', when: 'done'}, {from: 'pay', to: 'ship', say: 'Sends'}, {from: 'sure', to: 'sorry', when: 'fails', say: 'Says so'}, {from: 'sorry', to: 'end', say: 'Then'}]};
+    const road1 = c => check({...c, key: 'x', file: 'x'}, D4), good = road1(ROAD); same('the road', good.problems, []); same('what each is', good.parts.filter(p => p.logic).map(p => [p.id, p.logic.type, p.logic.line, p.logic.text].join(' ')), ['full decision 2 !cart.length', 'no end 2 return refuse(cart);', 'all loop 3 for (const one of cart)', 'both parallel 6 Promise.all([mail(cart), pack(cart)])', 'sure decision 7 catch (e)', 'end end 12 return cart;']);
+    same('the proof', good.steps.map(s => [s.how, s.when || '-', s.line].join(' ')), ['holds - 2', 'reach no 2', 'reach yes 3', 'direct each 4', 'reach done 6', 'direct - 6', 'direct - 6', 'reach done 7', 'direct - 8', 'direct fails 10', 'answer - 12']);
+    const not = (what, change, want) => { const c = copy(ROAD); change(c); const r = road1(c); if (!r.problems.some(p => want.test(p))) wrong.push(`${what}: ${JSON.stringify(r.problems)}, expected ${want}`); };
+    not('a decision that is not there', c => c.parts[1].line = 4, /no decision on line 4 .*There is: line 2/); not('no line', c => delete c.parts[1].line, /line/); not('a loop called a decision', c => Object.assign(c.parts[3], {kind: 'decision'}), /no decision on line 3/);
+    not('the wrong answer', c => c.steps[2].when = 'no', /line 3 /); not('no answer', c => delete c.steps[2].when, /when/); not('an answer it does not have', c => c.steps[9].when = 'maybe', /works.*fails/); not('what runs for the other answer', c => c.steps[9].when = 'works', /line 10/);
+    not('on after an end', c => c.steps.push({from: 'no', to: 'count', say: 'More'}), /nothing comes after/); not('"when" on a plain part', c => c.steps[0].when = 'yes', /no decision, loop or parallel/); not('back up the road', c => c.steps.push({from: 'all', to: 'full', when: 'done'}), /comes before/);
+    const py = road1({title: 'x', parts: [{id: 'a', name: 'a', kind: 'decision', code: 'till.py#pay', line: 2}, {id: 'l', name: 'l', kind: 'loop', code: 'till.py#pay', line: 4}, {id: 'c', name: 'c', code: 'till.py#count'}, {id: 'r', name: 'r', code: 'till.py#refuse'}], steps: [{from: 'a', to: 'r', when: 'yes'}, {from: 'a', to: 'l', when: 'no'}, {from: 'l', to: 'c', when: 'each'}]}); same('the same in Python', py.problems, []);
+    /* The saved file finds a line that moved, and tells when the condition is another one. */
+    writeDiagram(far2, 'road', good); lg('till.js', '\n\n' + TILL); const {data: D5} = await map(far2, 'till'), [moved] = readDiagrams(far2, D5); same('a condition that moved', [moved.problems, moved.parts.find(p => p.id === 'full').logic.line, moved.steps.some(s => s.changed)], [[], 4, false]);
+    lg('till.js', TILL.replace('!cart.length', 'cart.closed')); const {data: D6} = await map(far2, 'till'), [other] = readDiagrams(far2, D6); if (![...other.problems, ...other.notes].some(t => /full|step 1/.test(t)) && !other.steps.some(s => s.changed)) wrong.push('a condition that became another one was not told');
+    tell('decisions, loops and ends in a drawn flow', wrong);
     /* The layout on the page: parts apart from each other and inside, areas from left to right, and a way for each step that is not its own. */
     wrong = []; const code = read('mask.js'), piece = (a, b) => { const i = code.indexOf(a), j = code.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found in mask.js: ' + a); return code.slice(i, j); };
     const box = {ASPECT: 1.5, lerp: (a, b, t) => a + (b - a) * t}; vm.createContext(box); vm.runInContext('var mask;\n' + piece('const partSize', '/* The map of one flow') + piece('function flowPlace', '/* ---- Drawing') + piece('function flowTracks', '/* Which steps are bright'), box);
