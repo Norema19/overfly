@@ -87,6 +87,89 @@ const CALLS = {module: 'Checks, run', module2: 'gates', some: 'Control.talk, Ses
   chosen: 'Control.talk, Sessions.control', twice: 'Control.talk, Other.talk, Sessions.control, Sessions.other', hidden: 'Sessions.control', locked: 'Index.begin, lock', generic: 'Index.begin, held', far: 'run_checks'};
 const SENDS = ['Gate.mark > Gate.rest:11', 'Ship.done > follow:29', 'answer > hear:38', 'push > drain:34'];
 
+/* Functions in tables: rows in a macro, functions kept in a field, and names that a window sends. */
+const TABLES = {'Cargo.toml': '[package]\nname = "hub"\nversion = "0.1.0"\n',
+  'src/main.rs': 'mod asks;\nmod hub;\nmod listed;\nmod tools;\nmod twice;\nfn main() { let door = std::os::unix::net::UnixListener::bind("/tmp/x"); }\n',
+  'src/asks.rs': `pub trait Ask { const NAME: &'static str; }
+macro_rules! ask { ($kind:ident = $name:literal) => { pub struct $kind; impl Ask for $kind { const NAME: &'static str = $name; } }; }
+ask!(PotStart = "pot.start");
+ask!(PotStop = "pot.stop");
+ask!(PotCount = "pot.count");
+`,
+  'src/listed.rs': `use crate::hub::Hub;
+pub type Run = for<'a> fn(&'a Hub, i64) -> i64;
+pub struct Entry { pub name: &'static str, run: Run }
+impl Entry {
+    pub const fn new(name: &'static str, run: Run) -> Self { Self { name, run } }
+    pub fn run(&self, hub: &Hub) -> i64 { (self.run)(hub, 1) }
+}
+pub trait Replies { fn reply(hub: &Hub) -> i64; }
+macro_rules! rows {
+    ($of:path; $($kind:ident $(=> |$x:ident, $p:pat_param| $body:expr)?),* $(,)?) => { vec![] };
+}
+pub(crate) use rows;
+`,
+  'src/hub.rs': `use crate::asks::*;
+use crate::listed::{rows, Entry, Replies};
+pub struct Hub { rows: Vec<Entry> }
+pub struct Handle<'a> { hub: &'a Hub }
+impl<'a> Handle<'a> {
+    fn start(&self, at: i64) -> i64 { at }
+    fn stop(&self) -> i64 { 2 }
+    fn unused(&self) -> i64 { 3 }
+}
+impl Hub {
+    pub fn handle(&self) -> Handle<'_> { Handle { hub: self } }
+    pub fn answer(&self) { for entry in &self.rows { entry.run(self); } }
+}
+impl Replies for PotCount {
+    fn reply(hub: &Hub) -> i64 { 4 }
+}
+pub fn entries() -> Vec<Entry> {
+    rows![Hub::handle;
+        PotStart => |pots, params| pots.start(params),
+        PotStop => |pots, _| { pots.stop() },
+        PotCount,
+    ]
+}
+`,
+  'src/tools.rs': `use crate::hub::Hub;
+pub type Work = fn(&Hub, i64) -> i64;
+pub struct Tool { name: &'static str, work: Work }
+impl Tool {
+    pub const fn new(name: &'static str, work: Work) -> Self { Self { name, work } }
+}
+macro_rules! run { ($f:path) => { |hub, n| $f(hub, n) }; }
+const FIRE: Tool = Tool::new("fire", run!(fire));
+const PEEK: Tool = Tool::new("peek", peek);
+static ALL: [&Tool; 2] = [&FIRE, &PEEK];
+const OTHER: Work = other;
+fn fire(hub: &Hub, n: i64) -> i64 { n }
+fn peek(hub: &Hub, n: i64) -> i64 { n }
+fn other(hub: &Hub, n: i64) -> i64 { n }
+pub fn lookup(name: &str) -> Work { ALL.iter().find(|t| t.name == name).map_or(OTHER, |t| t.work) }
+pub fn call(hub: &Hub, name: &str) -> i64 { lookup(name)(hub, 1) }
+pub fn knock() { let s = std::os::unix::net::UnixStream::connect("/tmp/x"); }
+`,
+  'src/twice.rs': `pub type Step = fn(i64) -> i64;
+pub struct Up { go: Step }
+pub struct Down { go: Step }
+fn more(n: i64) -> i64 { n + 1 }
+fn less(n: i64) -> i64 { n - 1 }
+pub fn up() -> Up { Up { go: more } }
+pub fn down() -> Down { Down { go: less } }
+impl Up {
+    fn climb(&self) -> i64 { (self.go)(1) }
+}
+`,
+  'web/app.ts': `import { invoke } from '@tauri-apps/api/core';
+const call = (name: string) => invoke('pass', { name });
+export function start() { return call('pot.start'); }
+export function count() { return call('pot.count'); }
+`};
+const ASKS = ['Entry.run > Handle<\'a>.start: pot.start', 'Entry.run > Handle<\'a>.stop: pot.stop', 'Entry.run > PotCount.reply: pot.count', 'Up.climb > less: a function in the table ?', 'Up.climb > more: a function in the table ?',
+  'call > fire: fire', 'call > other: a function in the table', 'call > peek: peek', 'count > PotCount.reply: pot.count', 'knock > main: a Unix socket ?', 'start > Handle<\'a>.start: pot.start'];
+
 module.exports = async () => {
   let failed = 0; const tell = (what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} Rust, ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } }, top = fs.mkdtempSync(path.join(os.tmpdir(), 'codemap-')), bare = id => id.split('#')[1];
   try {
@@ -94,6 +177,8 @@ module.exports = async () => {
     const {edges} = (await map(top)).data, sure = edges.filter(e => e.confidence === 'resolved'); let wrong = [];
     for (const f in CALLS) { const got = sure.filter(e => e.kind === 'calls' && e.from === 'src/main.rs#' + f).map(e => bare(e.to)).sort().join(', '); if (got !== CALLS[f]) wrong.push(`${f} leads to ${got || 'nothing'}, expected ${CALLS[f]}`); } tell('which function a call leads to', wrong);
     const sent = edges.filter(e => e.kind === 'sends').map(e => `${bare(e.from)} > ${bare(e.to)}:${e.sites[0].toLine}${e.confidence === 'resolved' ? '' : ' ?'}`).sort(); tell('who a channel or a notify wakes', JSON.stringify(sent) === JSON.stringify(SENDS) ? [] : ['got ' + sent.join(', ')]);
+    const shop = path.join(top, 'shop'); for (const f in TABLES) { fs.mkdirSync(path.dirname(path.join(shop, f)), {recursive: true}); fs.writeFileSync(path.join(shop, f), TABLES[f]); }
+    const asked = (await map(shop)).data.edges.filter(e => e.kind === 'asks').map(e => `${bare(e.from)} > ${bare(e.to)}: ${e.sites[0].label}${e.confidence === 'resolved' ? '' : ' ?'}`).sort(); tell('which functions a table leads to, and by what name', JSON.stringify(asked) === JSON.stringify([...ASKS].sort()) ? [] : asked); fs.rmSync(shop, {recursive: true, force: true});
     wrong = []; await logic.load(['rust']); const text = FILES['src/wake.rs'], at = text.slice(0, text.indexOf('async fn follow')).split('\n').length, all = logic.look('rust', text, {startLine: at, endLine: at + 8}), says = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${what}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`); };
     says('what is in it', all.map(s => s.type + ' ' + (s.line - at)), ['loop 1', 'decision 2', 'wait 4', 'decision 4', 'wait 5', 'end 5']); const s = all[1]; says('answers', s.answers.map(a => a.when), ['checked.recv(), if id > 2', 'tokio::time::sleep(PAUSE)']);
     const go = text.indexOf('go(id)'), back = text.indexOf('return,'); says('what belongs to which', [logic.belongs(s, s.answers[0], go), !!logic.belongs(s, s.answers[1], go), logic.belongs(s, s.answers[1], back), !!logic.belongs(s, s.answers[0], back), logic.belongs(all[4], all[4].answers[0], back)], ['', true, '', true, '']); tell('tokio::select! as a decision', wrong);

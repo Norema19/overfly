@@ -10,10 +10,18 @@ const SENDS = /^(send|try_send|blocking_send|send_async|send_timeout|send_replac
 /* `#[cfg(test)] mod tests { }` makes channels of its own. */
 const tested = n => { const l = n.parent ? n.parent.namedChildren.filter(Boolean) : []; for (let i = l.findIndex(c => c.id === n.id) - 1; i >= 0 && /attribute|comment/.test(l[i].type); i--) if (/^#\[cfg\(.*\btest\b/.test(l[i].text)) return true; return false; };
 
+/* Every piece of a file, with the variables that can be seen from it. */
+function each(m, path, look) {
+  const k = m.linker(path), defs = m.defs.get(path), visit = (n, ctx) => {
+    if (/comment|^use_declaration$/.test(n.type)) return; if (n.type === 'mod_item' && tested(n)) return;
+    const id = defs.get(n.id); if (id) { const x = m.info.get(id), kind = m.ids.get(id).kind; if (kind === 'function' || kind === 'method') { const cls = x.def.owner ? x.cls : ctx.cls; ctx = {env: k.envOf(n), cls, self: null}; } else ctx = {env: new Map(), cls: kind === 'module' ? null : (x && x.cls) || id}; }
+    if (n.type === 'closure_expression') ctx = k.inClosure(n, ctx); look(n, ctx); for (const c of kids(n)) visit(c, ctx);
+  }; visit(m.trees.get(path).tree.rootNode, {env: new Map(), cls: null});
+}
 module.exports = function channels(m) {
   const files = [...m.trees].filter(([p, t]) => t.id === 'rust' && !m.types.files.get(p).test); if (!files.some(([p]) => ABOUT.test(m.files[p]))) return;
   const up = new Map(), top = x => { while (up.has(x)) x = up.get(x); return x; }, one = (a, b) => { if (!a || !b) return; a = top(a); b = top(b); if (a !== b) up.set(a, b); };
-  const made = new Set(), sends = [], waits = [], at = (path, n) => path + ':' + n.startIndex;
+  const own = new Set(), held = (id, t) => { if (/\b(Notify|CancellationToken)\b/.test(t.text)) own.add(id); return id; }, made = new Set(), sends = [], waits = [], at = (path, n) => path + ':' + n.startIndex;
   const row = n => n.startPosition.row + 1, fits = t => !!t && KIND.test(t.text);
 
   for (const [path] of files) {
@@ -24,7 +32,7 @@ module.exports = function channels(m) {
       switch (n.type) {
         case 'reference_expression': case 'try_expression': case 'await_expression': case 'parenthesized_expression': case 'unary_expression': return go(kids(n).filter(c => c.type !== 'mutable_specifier')[0]);
         case 'identifier': return name(n, ctx, deep);
-        case 'field_expression': { const e = field(n, 'value') && k.resolve(k.L.norm(n, k.L), ctx); return e && e.k === 'field' && !e.g && fits(e.f.type) ? 'field ' + e.f.path + ':' + e.f.line + ':' + field(n, 'field').text : null; }
+        case 'field_expression': { const e = field(n, 'value') && k.resolve(k.L.norm(n, k.L), ctx); return e && e.k === 'field' && !e.g && fits(e.f.type) ? held('field ' + e.f.path + ':' + e.f.line + ':' + field(n, 'field').text, e.f.type) : null; }
         case 'call_expression': {
           const f = field(n, 'function'), t = f.text.replace(/\s+/g, ''), first = kids(field(n, 'arguments'))[0]; if (NEWS.test(t)) { const id = 'new ' + at(path, n); made.add(id); return id; } if (WRAPS.test(t)) return first ? go(first) : null;
           return f.type === 'field_expression' && SAME.test(field(f, 'field').text) ? go(field(f, 'value')) : null;
@@ -42,11 +50,8 @@ module.exports = function channels(m) {
     const say = (to, id, n) => { if (id) to.push({id, path, line: row(n), a: n.startPosition.column, b: n.endPosition.column}); };
     /* `rx.recv()` inside a macro such as select! is loose words. */
     const loose = (n, ctx) => { const all = kids(n.parent), i = all.findIndex(c => c.id === n.id), gap = (a, b) => text.slice(a.endIndex, b.startIndex).replace(/\s+/g, ''); if (i < 1 || !all[i + 1] || all[i + 1].type !== 'token_tree' || gap(n, all[i + 1])) return null; let j = i - 1; const back = () => { while (j > 0 && all[j].type === 'token_tree' && /^\??\.?$/.test(gap(all[j], all[j + 1])) && SAME.test(all[j - 1].text) && !gap(all[j - 1], all[j])) j -= 2; return j; }; back(); if (j < 0 || !/^\??\.$/.test(gap(all[j], all[j + 1]))) return null;
-      const e = all[j]; if (e.type !== 'identifier') return null; if (j && /^\??\.$/.test(gap(all[j - 1], e))) { const x = k.L.norm(e, k.L), o = x && k.resolve(x, ctx); return o && o.k === 'field' && !o.g && fits(o.f.type) ? 'field ' + o.f.path + ':' + o.f.line + ':' + e.text : null; } return name(e, ctx); };
-    const visit = (n, ctx) => {
-      if (/comment|^use_declaration$/.test(n.type)) return; if (n.type === 'mod_item' && tested(n)) return;
-      const id = defs.get(n.id); if (id) { const x = m.info.get(id), kind = m.ids.get(id).kind; if (kind === 'function' || kind === 'method') { const cls = x.def.owner ? x.cls : ctx.cls; ctx = {env: k.envOf(n), cls, self: null}; } else ctx = {env: new Map(), cls: kind === 'module' ? null : (x && x.cls) || id}; }
-      if (n.type === 'closure_expression') ctx = k.inClosure(n, ctx);
+      const e = all[j]; if (e.type !== 'identifier') return null; if (j && /^\??\.$/.test(gap(all[j - 1], e))) { const x = k.L.norm(e, k.L), o = x && k.resolve(x, ctx); return o && o.k === 'field' && !o.g && fits(o.f.type) ? held('field ' + o.f.path + ':' + o.f.line + ':' + e.text, o.f.type) : null; } return name(e, ctx); };
+    each(m, path, (n, ctx) => {
       if (n.type === 'call_expression') {
         const f = field(n, 'function'), own = f.type === 'field_expression' && field(f, 'field'); if (own && SENDS.test(own.text)) say(sends, is(field(f, 'value'), ctx), own); else if (own && WAITS.test(own.text)) say(waits, is(field(f, 'value'), ctx), own);
         const args = kids(field(n, 'arguments')); if (args.length) { const e = k.resolve(k.L.norm(f, k.L), ctx); if (e && e.k === 'def' && !e.g && /function|method/.test(m.ids.get(e.n).kind)) { const x = m.info.get(e.n), fn = x && x.L.id === 'rust' && (x.def.body ? x.def.body.parent : x.def.name.parent), list = kids(field(fn, 'parameters')), self = list.some(p => p.type === 'self_parameter'), given = self && f.type !== 'field_expression' ? args.slice(1) : args; list.filter(p => p.type === 'parameter').forEach((p, i) => { if (given[i] && fits(field(p, 'type'))) one('input ' + e.n + ' ' + i, is(given[i], ctx)); }); } }
@@ -59,13 +64,14 @@ module.exports = function channels(m) {
       }
       if (n.type === 'assignment_expression') one(is(field(n, 'left'), ctx), is(field(n, 'right'), ctx));
       if (n.type === 'identifier' && n.parent.type === 'token_tree') { if (SENDS.test(n.text)) say(sends, loose(n, ctx), n); else if (WAITS.test(n.text)) say(waits, loose(n, ctx), n); }
-      for (const c of kids(n)) visit(c, ctx);
-    };
-    visit(m.trees.get(path).tree.rootNode, {env: new Map(), cls: null});
+    });
   }
   const from = new Map(); for (const id of made) { const t = top(id); from.set(t, (from.get(t) || 0) + 1); }
+  /* A Notify that nobody is seen to make, as with a derived Default, comes with the one field that it is kept in. */
+  const alone = new Map(); for (const id of own) { const t = top(id); if (!from.has(t)) alone.set(t, (alone.get(t) || 0) + 1); }
   for (const s of sends) for (const w of waits) {
-    const t = top(s.id); if (t !== top(w.id)) continue; const a = m.leafAt(s.path, s.line), b = m.leafAt(w.path, w.line), n = from.get(t) || (/^field /.test(s.id) && s.id === w.id ? 1 : 0); if (!a || !b || a === b || !n) continue;
+    const t = top(s.id); if (t !== top(w.id)) continue; const a = m.leafAt(s.path, s.line), b = m.leafAt(w.path, w.line), n = from.get(t) || alone.get(t); if (!a || !b || a === b || !n) continue;
     const site = m.place(a, b, 'sends', s.line, s.a, s.b, n > 1); if (site && !site.toLine) site.toLine = w.line;
   }
 };
+Object.assign(module.exports, {each, kids, field});

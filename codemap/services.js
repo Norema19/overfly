@@ -7,7 +7,7 @@
  * name, and the base address of the client. What only exists while the program runs stays open, as {}. A link is only drawn to what
  * really answers there; where the address leaves room for doubt it is marked as a guess.
  */
-const {value, fill, canon, under} = require('./setup.js');
+const {value, fill, canon, under} = require('./setup.js'), tables = require('./tables.js');
 const NONE = {set: new Map(), env: {}}, HOLE = '{}', VERBS = 'get post put patch delete head'.split(' '), has = s => s !== null && /[^{}\s]/.test(s);
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -223,7 +223,18 @@ function connect(types) {
 const GIVEN = /^(Display|Debug|Default|Clone|Copy|Drop|Error|From|Into|TryFrom|TryInto|FromStr|AsRef|Deref|DerefMut|PartialEq|Eq|PartialOrd|Ord|Hash|Serialize|Deserialize|Iterator|IntoIterator|Send|Sync)$/;
 const WIRE = /socket|\b(UnixStream|TcpStream|UdpSocket|NamedPipe\w*|reqwest|tungstenite|tonic|zmq|nats|XMLHttpRequest|EventSource|fetch|axios|postMessage|ipcRenderer|sendBeacon|createConnection|write_all)\b|\binvoke\s*[(<]/i, ASKS = /^(call|request|ask|send|invoke|emit|rpc|query|fetch|post|notify|dispatch|execute)/i;
 function named(types, place) {
-  const m = types.m, files = [...types.files].filter(([, f]) => !f.test), rust = files.filter(([, f]) => f.lang === 'rust').map(([p]) => p); if (!rust.length) return;
+  const m = types.m, files = [...types.files].filter(([, f]) => !f.test), rust = files.filter(([, f]) => f.lang === 'rust').map(([p]) => p); if (!rust.length) return; const T = tables(types), called = new Map(), impls = new Map();
+  /* A Unix socket: when the project opens only one, a function that connects to such a socket most likely means that one. */
+  const doors = [], knocks = []; for (const p of rust) for (const x of types.scan(p, '\\bUnix(Listener::bind|Stream::connect)\\s*\\(')) (x[1][0] === 'L' ? doors : knocks).push({p, x, line: types.lineOf(p, x.index)});
+  if (doors.length === 1) for (const {p, x, line} of knocks) { const a = x.index - (m.files[p].lastIndexOf('\n', x.index) + 1); place(m.leafAt(p, line), m.leafAt(doors[0].p, doors[0].line), 'asks', line, a, a + x.whole.length - 1, 'a Unix socket', true); }
+  try { asked(types, place, files, rust, T, called, impls); } finally {
+    /* From the place where a table is asked and what it gives is called, to each function in the table, with the name it goes by there. */
+    for (const r of T.rows) for (const kind of r.into) T.fill(kind, r.alone ? impls.get(r.name) || [] : r.ids, called.get(r.name) || r.name);
+    for (const c of T.calls) { const all = new Map(); for (const {id, label} of T.fills.get(c.kind) || []) all.set(id, [...new Set([...all.get(id) || [], label])].filter(Boolean)); const a = c.n.startPosition; for (const [id, l] of all) if (id !== c.from) { place(c.from, id, 'asks', a.row + 1, a.column, a.column + c.n.text.split('\n')[0].length, l.join(', ') || 'a function in the table', !T.sure(c)); for (const x of (m.edges.get(c.from + '\n' + id + '\nasks') || {sites: []}).sites) if (x.line === a.row + 1) x.table = true; } }
+  }
+}
+function asked(types, place, files, rust, T, called, impls) {
+  const m = types.m;
   const link = (path, x, i, to, guess) => { const at = x.at[i][0], line = types.lineOf(path, at), start = at - (m.files[path].lastIndexOf('\n', at) + 1), from = m.leafAt(path, line); if (from && from !== to) place(from, to, 'asks', line, start, start + x.at[i][1] - x.at[i][0], x[i], guess); };
   const fnAt = (path, i, name) => { const id = m.leafAt(path, types.lineOf(path, i)), n = id && m.ids.get(id); return n && n.name === name && /function|method/.test(n.kind) ? id : null; };
   const window = files.filter(([p]) => m.lang(p).family === 'js' && /\binvoke\b/.test(m.files[p]) && /@tauri-apps\/api|__TAURI__/.test(m.files[p])).map(([p]) => p);
@@ -233,21 +244,23 @@ function named(types, place) {
     if (commands.size) for (const p of window) for (const x of types.scan(p, '\\binvoke(?:<[^()]*?>)?\\(\\s*(~)')) { const to = commands.get(x[2]); if (to) { x[1] = x[2]; link(p, x, 1, to[0], to.length > 1); } }
   }
   const names = new Map(); for (const p of rust) for (const x of types.scan(p, '(\\w+\\s+)?\\b([A-Z]\\w*[a-z]\\w*)\\s*=\\s*~')) if (!/^(const|static|type|let)\s/.test(x[1] || '') && /^[a-z][\w-]*(?:[.\/:][\w-]+)+$/.test(x[3])) names.set(x[3], [...names.get(x[3]) || [], x[2]]);
-  if (!names.size) return; const wanted = new Set([...names.values()].flat()), impls = new Map();
-  for (const p of rust) for (const x of types.scan(p, '\\bimpl(?:<[^{};]*?>)?\\s+(?:\\w+::)*(\\w+)(?:<[^{};]*?>)?\\s+for\\s+(?:\\w+::)*(\\w+)[^{};]*(\\{)')) { if (!wanted.has(x[2]) || GIVEN.test(x[1])) continue; const mask = types.masked(p), a = x.at[3][0], b = types.closing(mask, a); for (const f of mask.slice(a, b).matchAll(/\bfn\s+(\w+)/g)) { const id = fnAt(p, a + f.index, f[1]); if (id) impls.set(x[2], new Set([...impls.get(x[2]) || [], id])); } }
+  for (const r of T.rows) if (r.text && !r.alone && /^[a-z][\w-]*(?:[.\/:][\w-]+)+$/.test(r.name)) { names.set(r.name, [...names.get(r.name) || [], r.name]); r.text = false; }
+  if (!names.size) return; const wanted = new Set([...names.values()].flat()), rowed = new Set(), spots = new Map(); for (const [name, own] of names) if (own.length === 1) called.set(own[0], name);
+  for (const r of T.rows) if (!r.alone && !r.text && wanted.has(r.name)) { rowed.add(r.name); spots.set(r.name, new Set([...spots.get(r.name) || [], r.path + ':' + r.line])); impls.set(r.name, new Set([...impls.get(r.name) || [], ...r.ids])); }
+  for (const p of rust) for (const x of types.scan(p, '\\bimpl(?:<[^{};]*?>)?\\s+(?:\\w+::)*(\\w+)(?:<[^{};]*?>)?\\s+for\\s+(?:\\w+::)*(\\w+)[^{};]*(\\{)')) { if (!wanted.has(x[2]) || rowed.has(x[2]) || GIVEN.test(x[1])) continue; const mask = types.masked(p), a = x.at[3][0], b = types.closing(mask, a); for (const f of mask.slice(a, b).matchAll(/\bfn\s+(\w+)/g)) { const id = fnAt(p, a + f.index, f[1]); if (id) impls.set(x[2], new Set([...impls.get(x[2]) || [], id])); } }
   /* Where that name is handed to a function that sends things: one that comes to a socket or the like, or, where that cannot be seen, one that is called so. */
   const out = new Map(); for (const e of m.edges.values()) if (/^(calls|asks)$/.test(e.kind)) for (const s of e.sites) if (!s.guessed) { if (!out.has(e.from)) out.set(e.from, []); out.get(e.from).push({to: e.to, line: s.line, a: s.startCol, b: s.endCol}); }
   const text = (id, a, b) => { const n = m.ids.get(id); if (!n || !n.range || !types.files.has(n.path)) return ''; const own = m.ids.get(n.parent), l = types.masked(n.path).split('\n'), of = r => l.slice(r.startLine - 1, r.endLine).join('\n'); return a ? l.slice(a - 1, b).join('\n') : of(n.range) + (own && own.range && /class|interface/.test(own.kind) && own.path === n.path ? of({startLine: own.range.startLine, endLine: Math.min(own.range.endLine, n.range.startLine)}) : ''); };
   const known = new Map(), sends = id => { if (known.has(id)) return known.get(id); let row = [{id}], hit = false; const seen = new Set([id]); for (let i = 0; i < 6 && row.length && !hit; i++) { const next = []; for (const x of row) { if (WIRE.test(text(x.id, x.start, x.end))) { hit = true; break; } const n = m.ids.get(x.id); for (const l of [...(out.get(x.id) || []).filter(l => !x.start || l.line >= x.start && l.line <= x.end).map(l => ({id: l.to})), ...(n && n.filledBy || [])]) { const k = l.id + (l.start || ''); if (!seen.has(k)) { seen.add(k); next.push(l); } } } row = next; } known.set(id, hit); return hit; };
   for (const [p] of files) for (const [name, own] of names) {
-    const to = own.length === 1 && impls.get(own[0]), src = m.files[p]; if (!to || to.size !== 1 || !src.includes(name)) continue; const mask = types.masked(p);
+    const to = own.length === 1 && impls.get(own[0]), src = m.files[p]; if (!to || to.size !== 1 && !rowed.has(own[0]) || !src.includes(name)) continue; const mask = types.masked(p);
     for (let i = src.indexOf(name); i >= 0; i = src.indexOf(name, i + 1)) {
       if (mask[i] !== '\x01' || !/["'`]/.test(src[i - 1]) || src[i + name.length] !== src[i - 1] || !/[(,?:]\s*$/.test(mask.slice(Math.max(0, i - 80), i - 1))) continue;
       /* Back to the bracket it stands in. Inside an object or a list it is not handed over by itself. */
       let d = 0, j = i - 2; for (; j >= 0 && i - j < 2000; j--) { const c = mask[j]; if (/[)\]}]/.test(c)) d++; else if (/[(\[{]/.test(c)) { if (!d) break; d--; } } if (mask[j] !== '(') continue;
       const f = mask.slice(Math.max(0, j - 200), j).match(/([A-Za-z_]\w*)\s*(?:(?:::)?<[^()]*>)?\s*$/); if (!f || /^(if|while|for|match|switch|return|Some|Ok|Err|catch|await)$/.test(f[1])) continue;
       const start = Math.max(0, j - 200) + f.index, line = types.lineOf(p, start), col = start - (src.lastIndexOf('\n', start) + 1), from = m.leafAt(p, line), calls = (out.get(from) || []).filter(l => l.line === line && l.a <= col && l.b >= col + f[1].length); if (!(calls.length ? calls.some(l => sends(l.to)) : false) && !ASKS.test(f[1])) continue;
-      const x = [name]; x.at = [[i, i + name.length]]; link(p, x, 0, [...to][0], false);
+      const x = [name]; x.at = [[i, i + name.length]]; for (const id of to) link(p, x, 0, id, rowed.has(own[0]) && spots.get(own[0]).size > 1);
     }
   }
 }
