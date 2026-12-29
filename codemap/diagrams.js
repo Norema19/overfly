@@ -1,48 +1,64 @@
 'use strict';
-/* Drawn flows: one process, told in a few parts and steps, as a mask over the code. Each is a small file in .overfly/diagrams, made to be
-   written by an AI (or by hand). Every part names real code, and every step is looked up in the links of the map, so a drawing that no
-   longer fits the code says so. Nothing of the project is run for this. */
+/* Drawn flows: one process, told in a few parts and steps, as a mask over the code. Each is a small file in .overfly/diagrams, built by an
+   AI with the tools of mcp.js, or written by hand. A step is only drawn when the links of the map prove it: a call that was followed, a
+   table or another system that is used, or a request that comes in. All else is refused, with the reason. Nothing of the project is run. */
 const fs = require('fs'), path = require('path');
 const DIR = path.join('.overfly', 'diagrams'), LARGE = 300000, MOSTPARTS = 24, MOSTSTEPS = 60;
-/* Things that a process touches and that are not code of the project. */
-const KINDS = ['person', 'screen', 'service', 'database', 'cache', 'queue', 'files', 'request', 'email', 'schedule'];
-const LEADS = new Set(['calls', 'asks', 'sends', 'fires', 'next', 'references']), DEEP = 5;
+/* What a part can be when it is not code of the project: something outside that the code uses, or something that sets the code off. */
+const OUT = ['database', 'cache', 'queue', 'files', 'request', 'email'], ENTER = ['endpoint', 'command', 'schedule', 'event', 'screen', 'record'], KINDS = [...OUT, ...ENTER];
+/* Links that say one piece of code sets off another. Only naming something, such as a type, does not. */
+const LEADS = new Set(['calls', 'asks', 'sends', 'fires', 'next']), DEEP = 5, HOME = DIR.split(path.sep).join('/');
 
-const GUIDE = `A drawn flow shows one process of a project as a few parts and the steps between them. Each part leads to its real code on the map.
-It is a JSON file in the project: ${DIR.split(path.sep).join('/')}/<name>.json
-
-{
-  "title": "An order is placed",
-  "about": "What happens between the button and the row in the database.",
-  "areas": ["Browser", "Server", "Storage"],
-  "parts": [
-    {"id": "button", "name": "Order button", "say": "Sends the cart", "area": "Browser", "code": "web/src/Button.tsx#Button"},
-    {"id": "orders", "name": "Order desk",   "say": "Checks the cart and keeps the order", "area": "Server",
-     "code": ["orders/OrderController.java#OrderController.place", "orders/OrderService.java"]},
-    {"id": "db",     "name": "Database",     "say": "Keeps all orders", "area": "Storage", "kind": "database", "code": "table orders"}
-  ],
-  "steps": [
-    {"from": "button", "to": "orders", "say": "Sends the order"},
-    {"from": "orders", "to": "db",     "say": "Adds one row"},
-    {"from": "orders", "to": "button", "say": "Gives back the number of the order"}
-  ]
-}
+const RULES = `A flow shows one process of a project as a few parts and the steps between them. Each part leads to its real code on the map, and each step
+to the line that does it. A step that the code does not prove is refused and not drawn. Never rename or bend a step only to get it accepted:
+leave it out, and tell the user what is missing and why.
 
 title   What happens, in one short sentence.
 about   One or two sentences more. May be left out.
 areas   The columns, from left to right. May be left out.
-parts   Three to nine read best. "name" is for people, "say" is one line on what it does here.
+parts   Three to nine read best. "id" is a short word for the steps, "name" is for people, "say" is one line on what it does here.
         "code" is where it lives: a file or folder ("src/load.ts"), something in a file ("src/load.ts#fetchWebsite",
-        "Cart.java#Cart.add") or a table ("table orders"). A list puts several pieces of code in one part. A name alone will do when
-        only one thing in the project has it. No piece of code can be in two parts.
-        "kind" is for what is not code of this project: ${KINDS.join(', ')}.
-        A part has "code" or "kind", or both.
-steps   In the order in which they happen. "say" is what happens, in a few words. A step back to a part that asked before is its answer.
+        "Cart.java#Cart.add") or a table ("table orders"). A list puts several pieces of code in one part. No piece of code can be in two parts.
+        "kind" without "code" is for what is not code of this project:
+        used by the code: ${OUT.join(', ')}. With "system" when there are several, such as "Kafka";
+        setting the code off: ${ENTER.join(', ')}. A step from such a part to code is a request that comes in, a command, and so on.
+steps   In the order in which they happen. "say" is what happens, in a few words. What proves a step:
+        - from code to code: a call that Overfly followed, at once or over functions in between
+        - from code to a table or a system: a place where the code uses it
+        - from an endpoint, command, schedule and so on to code: that this code answers to it
+        - back to a part that asked before: its answer
+        - from a part to itself: a function inside the part that it calls, named in "code" of the step
+        "at" (the function that makes the call) and "line" say which place is meant, when there are more.`;
+const GUIDE = `How to draw a flow for Overfly
+
+The best way is to let your AI build it with the tools of Overfly, which only take what is in the code:
+
+  claude mcp add overfly -- overfly --mcp        for Claude Code, in the folder of the project
+  or run "overfly --mcp <folder>" as a local (stdio) MCP server in any other AI tool
+
+Then describe the process to it. By hand, a flow is a JSON file in the project: ${HOME}/<name>.json
+
+{
+  "title": "An order is placed",
+  "about": "What happens between the request and the row in the database.",
+  "areas": ["Outside", "Server", "Storage"],
+  "parts": [
+    {"id": "web",    "name": "Web request", "say": "Brings the cart", "area": "Outside", "kind": "endpoint"},
+    {"id": "orders", "name": "Order desk",  "say": "Checks the cart and keeps the order", "area": "Server",
+     "code": ["orders/OrderController.java#OrderController.place", "orders/OrderService.java"]},
+    {"id": "db",     "name": "Database",    "say": "Keeps all orders", "area": "Storage", "kind": "database", "code": "table orders"}
+  ],
+  "steps": [
+    {"from": "web",    "to": "orders", "say": "Sends the order"},
+    {"from": "orders", "to": "db",     "say": "Adds one row"},
+    {"from": "orders", "to": "web",    "say": "Gives back the number of the order"}
+  ]
+}
+
+${RULES}
 
 Then run: overfly <folder> --check-diagrams
-It says which names it does not know, which it found instead, and for each step the line of code that does it. A step that is
-"not seen in the code" is drawn with a dashed line. It can still be right, for example when a web address is only put together while
-the program runs, but look twice. The exit code is 1 when something has to be repaired.
+It says for each step the line of code that proves it, or why it is refused. The exit code is 1 when something has to be repaired.
 To see it: overfly <folder> --diagram "An order is placed"
 `;
 
@@ -51,16 +67,18 @@ const many = v => v === undefined || v === null || v === '' ? [] : Array.isArray
 
 /* Everything in the map that a drawing can name, and the links between them. */
 function finder(data) {
-  const byId = new Map(data.nodes.map(n => [n.id, n])), kids = new Map(), byName = new Map(), out = new Map(), tables = new Map();
+  const byId = new Map(data.nodes.map(n => [n.id, n])), kids = new Map(), byName = new Map(), out = new Map(), named = new Map(), tables = new Map(), enters = new Map(), lines = l => [...new Set(l.filter(Boolean))].sort((a, b) => a - b);
   for (const n of data.nodes) { if (n.parent) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n.id); } if (/block|docs|project/.test(n.kind)) continue; for (const s of new Set([n.name, n.id.split('#')[1]])) if (s) { if (!byName.has(s)) byName.set(s, []); byName.get(s).push(n); } }
   const put = (from, l) => { if (!out.has(from)) out.set(from, []); out.get(from).push(l); };
-  for (const e of data.edges) if (LEADS.has(e.kind) && e.change !== 'removed') put(e.from, {to: e.to, kind: e.kind, line: e.sites && e.sites[0] && e.sites[0].line, sure: e.confidence === 'resolved'});
+  for (const e of data.edges) if (LEADS.has(e.kind) && e.change !== 'removed') put(e.from, {to: e.to, kind: e.kind, lines: lines((e.sites || []).map(s => s.line)), sure: e.confidence === 'resolved'}); else if (e.kind === 'references' && e.change !== 'removed') { if (!named.has(e.from)) named.set(e.from, []); named.get(e.from).push({to: e.to, line: e.sites && e.sites[0] && e.sites[0].line}); }
   const stored = data.model ? data.model.stored : [];
   for (const e of stored) for (const s of new Set([e.name, e.table, e.asName])) if (s && !tables.has(s.toLowerCase())) tables.set(s.toLowerCase(), e);
-  const lineOf = (id, t) => { const x = (data.touches || []).find(x => x.node === id && t(x)); return x && x.lines && x.lines[0]; };
-  for (const e of stored) for (const [id, op] of e.uses || []) put(id, {to: 'table ' + e.id, kind: 'table', op: op || 'uses', line: lineOf(id, x => x.ent === e.id), sure: true});
-  for (const t of data.touches || []) if (t.side !== 'in' && !['endpoint', 'command', 'schedule', 'record', 'event', 'screen'].includes(t.type)) put(t.node, {to: 'kind ' + t.type, kind: 'system', op: t.op || 'uses', line: t.lines && t.lines[0], sure: !t.guess});
-  const all = id => { const s = [id]; for (let i = 0; i < s.length; i++) s.push(...kids.get(s[i]) || []); return s; };
+  const nameOf = new Map((data.systems || []).map(y => [y.id, y.name])), touches = data.touches || [], spots = new Map(), systems = new Map(), spot = (node, key, l) => { const k = node + '\0' + key; if (!spots.has(k)) spots.set(k, []); spots.get(k).push(...l || []); };
+  for (const t of touches) if (t.ent) spot(t.node, t.ent, t.lines);
+  for (const e of stored) for (const [id, op] of e.uses || []) put(id, {to: 'table ' + e.id, kind: 'table', op: op || 'uses', lines: lines(spots.get(id + '\0' + e.id) || []), sure: true});
+  /* What is outside: used by the code, or setting it off. */
+  for (const t of touches) { const system = nameOf.get(t.system) || t.system || t.type; if (OUT.includes(t.type)) put(t.node, {to: 'kind ' + t.type + ' ' + system, kind: 'system', op: t.op || 'uses', lines: lines(t.lines || []), sure: !t.guess, detail: t.detail || ''}); else if (ENTER.includes(t.type)) { if (!enters.has(t.node)) enters.set(t.node, []); enters.get(t.node).push({type: t.type, system, detail: t.detail || '', line: t.lines && t.lines[0], sure: !t.guess}); } else continue; if (!systems.has(t.type)) systems.set(t.type, new Set()); systems.get(t.type).add(system); }
+  const read = new Map(), all = id => { const s = [id]; for (let i = 0; i < s.length; i++) s.push(...kids.get(s[i]) || []); return s; };
   /* The names nearest to one that is not there: same last word first, then those that hold it. */
   const near = ref => { const file = ref.split('#')[0], last = ref.split(/[#/.]/).filter(Boolean).pop() || ref, low = last.toLowerCase(), hit = []; for (const [s, l] of byName) { const a = s.toLowerCase(), v = a === low ? 0 : low.length > 3 && (a.includes(low) || a.length > 3 && low.includes(a)) ? 1 + Math.abs(a.length - low.length) / 20 : 9; if (v < 3) for (const n of l) if (!/#L\d+/.test(n.id)) hit.push([v - (n.path === file ? 2 : 0), n.id]); } return [...new Map(hit.sort((a, b) => a[0] - b[0] || a[1].length - b[1].length).map(h => [h[1], 1])).keys()].slice(0, 3); };
   function find(ref) {
@@ -71,44 +89,78 @@ function finder(data) {
     if (named.length === 1) return {id: named[0].id}; if (named.length) return {no: `"${ref}" can be ${named.length} things: ${named.slice(0, 4).map(n => n.id).join(', ')}${named.length > 4 ? ' and more' : ''}`};
     const like = near(id); return {no: `"${ref}" is not in the code${like.length ? '. Did you mean ' + like.join(' or ') + '?' : ''}`};
   }
-  return {byId, out, all, find};
+  return {byId, out, named, enters, systems, all, find, near, stored, touches, text: (id, line) => { const n = byId.get(id), t = n && data.sources && data.sources[n.path]; if (!t || !line) return ''; if (!read.has(n.path)) read.set(n.path, t.split('\n')); return (read.get(n.path)[line - 1] || '').trim().slice(0, 300); }};
 }
 
-/* How one part reaches another in the code: the shortest way over calls, from anything in the first to anything in the second. */
-function wayTo(F, S, T) {
-  const by = new Map(), seen = new Set(S); let row = [...S];
+/* How one part reaches another in the code: the shortest way over links that are certain, from anything in the first to anything in the
+   second. `at` and `line` say where it has to start, `goal` where it should end if it can. With `any`, best guesses count too. */
+function wayTo(F, S, T, {at, line, goal, any} = {}) {
+  const by = new Map(), seen = new Set(S); let row = at ? F.all(at).filter(id => S.has(id)) : [...S];
   for (let deep = 0; deep < DEEP && row.length; deep++) {
     const next = []; let best = null;
     for (const id of row) for (const l of F.out.get(id) || []) {
-      if (T.has(l.to)) { const v = (l.kind === 'references' ? 2 : 0) + (l.sure ? 0 : 1) + (/#L\d+$/.test(id) ? .5 : 0); if (!best || v < best.v) best = {v, id, l}; continue; }
-      if (seen.has(l.to) || l.kind === 'references' || !F.byId.has(l.to)) continue; seen.add(l.to); by.set(l.to, {id, l}); next.push(l.to);
+      if (!l.sure && !any || !deep && line && !l.lines.includes(line)) continue;
+      if (T.has(l.to)) { const v = (l.sure ? 0 : 1) + (/#L\d+$/.test(id) ? .5 : 0) - (goal === l.to ? 2 : 0); if (!best || v < best.v) best = {v, id, l}; continue; }
+      if (seen.has(l.to) || !F.byId.has(l.to)) continue; seen.add(l.to); by.set(l.to, {id, l}); next.push(l.to);
     }
     if (best) { const steps = [{id: best.id, l: best.l}]; while (by.has(steps[0].id)) steps.unshift(by.get(steps[0].id)); return steps; } row = next;
   }
   return null;
 }
+const spotOf = (F, id, line) => { const n = F.byId.get(id); return (n ? n.path : id) + (line ? ':' + line : ''); }, nameIt = id => /^table /.test(id) ? 'table ' + id.split(':').pop() : /^kind /.test(id) ? id.split(' ').slice(2).join(' ') : id;
+/* Why a step was refused: what is there instead, so that it can be looked at again. */
+function whyNot(F, S, T, o) {
+  const g = wayTo(F, S, T, {any: true}), hop = g && g.find(x => !x.l.sure); if (o.at || o.line) { const w = wayTo(F, S, T); if (w) return `nothing ${o.line ? 'on line ' + o.line : 'there'} leads to it, but ${spotOf(F, w[0].id, w[0].l.lines[0])} does`; }
+  if (hop) return `it is only a best guess, from the name alone, at ${spotOf(F, hop.id, hop.l.lines[0])}`;
+  for (const id of S) for (const l of F.named.get(id) || []) if (T.has(l.to)) return `the code only names it, at ${spotOf(F, id, l.line)}, and no call was found`;
+  const back = wayTo(F, T, S); return 'no link in the code leads from the one to the other' + (back ? `. The other way round there is one, at ${spotOf(F, back[0].id, back[0].l.lines[0])}` : '');
+}
 
-/* One drawing, looked up in the code. `problems` have to be repaired; `notes` are only worth knowing. */
+/* One drawing, looked up in the code. `steps` are the steps that are proven, `refused` the others. `problems` have to be repaired, `notes`
+   are to look at again. */
 function check(d, data, F = finder(data)) {
-  const problems = [], notes = [], bad = s => problems.push(s), out = {title: text(d.title, 120), about: text(d.about), areas: many(d.areas).map(a => text(a, 40)).filter(Boolean), parts: [], steps: [], problems, notes};
+  const problems = [], notes = [], bad = s => problems.push(s), out = {title: text(d.title, 120), about: text(d.about), areas: many(d.areas).map(a => text(a, 40)).filter(Boolean), parts: [], steps: [], refused: [], problems, notes};
   if (!out.title) { bad('it has no "title"'); out.title = 'Flow without a name'; } if (!Array.isArray(d.parts) || !d.parts.length) { bad('it has no "parts"'); return out; } if (!Array.isArray(d.steps) || !d.steps.length) bad('it has no "steps"');
-  if (d.parts.length > MOSTPARTS) bad(`it has ${d.parts.length} parts; more than ${MOSTPARTS} cannot be read`); const parts = new Map(), taken = new Map(), sets = new Map();
+  if (d.parts.length > MOSTPARTS) bad(`it has ${d.parts.length} parts; more than ${MOSTPARTS} cannot be read`); if (many(d.steps).length > MOSTSTEPS) bad(`it has ${d.steps.length} steps; more than ${MOSTSTEPS} cannot be read`); const parts = new Map(), taken = new Map(), sets = new Map();
   for (const [i, p] of d.parts.slice(0, MOSTPARTS).entries()) {
     if (!p || typeof p !== 'object') { bad(`part ${i + 1} is not an object`); continue; } const id = text(p.id, 60) || text(p.name, 60), name = text(p.name, 60) || id, own = `part "${id || i + 1}"`; if (!id) { bad(own + ' has no "id"'); continue; } if (parts.has(id)) { bad(`two parts have the id "${id}"`); continue; }
-    const q = {id, name, say: text(p.say, 200), area: text(p.area, 40), kind: text(p.kind, 20), ids: [], tables: [], gone: []}; if (q.kind && !KINDS.includes(q.kind)) { bad(`${own} has the kind "${q.kind}". Kinds: ${KINDS.join(', ')}`); q.kind = 'service'; }
-    const refs = many(p.code).filter(r => typeof r === 'string' && r.trim()).map(r => r.trim()); if (!refs.length && !q.kind) bad(own + ' needs "code", or a "kind" when it is not code of this project');
+    const q = {id, name, say: text(p.say, 200), area: text(p.area, 40), kind: text(p.kind, 20), system: text(p.system, 120), ids: [], tables: [], gone: []}; if (q.kind && !KINDS.includes(q.kind)) { bad(`${own} has the kind "${q.kind}". Kinds: ${KINDS.join(', ')}`); q.kind = ''; }
+    const refs = many(p.code).filter(r => typeof r === 'string' && r.trim()).map(r => r.trim()); if (!refs.length) {
+      const there = [...F.systems.get(q.kind) || []]; if (!q.kind) bad(own + ' needs "code", or a "kind" when it is not code of this project'); else if (!there.length) bad(`${own}: no ${q.kind} was found in the code of this project`);
+      else if (q.system && !there.includes(q.system)) { bad(`${own}: there is no ${q.kind} "${q.system}". There ${there.length === 1 ? 'is' : 'are'}: ${there.join(', ')}`); q.gone.push(q.system); } else if (!q.system && there.length > 1) bad(`${own} needs a "system", because the code has more than one ${q.kind}: ${there.join(', ')}`); else q.system = q.system || there[0]; }
     for (const r of refs) { const f = F.find(r); if (f.no) { bad(`${own}: ${f.no}`); q.gone.push(r); continue; }
       const inside = f.table ? [f.id] : F.all(f.id), clash = inside.find(x => taken.has(x)); if (clash) { bad(`${own}: ${r} is already in part "${taken.get(clash)}"`); continue; } for (const x of inside) taken.set(x, id);
       q.ids.push(f.id); if (f.table) { const e = f.table; q.tables.push({id: f.id, name: e.table || e.name, path: e.path || '', line: e.line || 0, end: e.end || e.line || 0, fields: (e.fields || []).length}); } }
-    if (q.area && !out.areas.includes(q.area)) out.areas.push(q.area); parts.set(id, q); out.parts.push(q); sets.set(id, new Set(q.ids.flatMap(x => /^table /.test(x) ? [x] : F.all(x))));
+    if (q.area && !out.areas.includes(q.area)) out.areas.push(q.area); parts.set(id, q); out.parts.push(q); sets.set(id, new Set(q.ids.length || q.gone.length || !q.system ? q.ids.flatMap(x => /^table /.test(x) ? [x] : F.all(x)) : ['kind ' + q.kind + ' ' + q.system]));
   }
   if (out.areas.length) for (const q of out.parts) if (!q.area) q.area = out.areas[0];
+  const last = new Map(), reached = new Set();
   for (const [i, s] of many(d.steps).slice(0, MOSTSTEPS).entries()) {
-    const say = s && text(s.say, 200), no = `step ${i + 1}`; if (!s || typeof s !== 'object') { bad(no + ' is not an object'); continue; } const wrong = [s.from, s.to].filter(x => !parts.has(x)); if (wrong.length) { bad(`${no} names "${wrong[0]}", which is no part. Parts: ${[...parts.keys()].join(', ')}`); continue; } if (!say) bad(no + ' has no "say"');
-    const a = parts.get(s.from), b = parts.get(s.to), t = {from: s.from, to: s.to, say: say || '', how: 'unseen'}; out.steps.push(t); if (a === b) { t.how = 'own'; continue; }
-    const S = sets.get(a.id), T = new Set(sets.get(b.id)); let w = S.size ? wayTo(F, S, T) : null, loose = false; if (!w && S.size && b.kind) { w = wayTo(F, S, new Set(['kind ' + b.kind])); loose = b.ids.length > 0; }
-    if (w) { const l = w[w.length - 1].l; Object.assign(t, {how: w.length > 1 ? 'through' : 'direct', at: w[0].id, line: w[0].l.line, goal: l.to, does: l.op || l.kind, sure: w.every(x => x.l.sure), via: w.slice(1).map(x => x.id)}); if (loose) t.loose = true; continue; }
-    const asked = out.steps.slice(0, -1).findLastIndex(p => p.from === b.id && p.to === a.id); if (asked >= 0) { t.how = 'answer'; t.of = asked; } else if (!S.size || !T.size && !b.kind) t.how = 'outside';
+    const say = s && text(s.say, 200), no = `step ${i + 1}`; if (!s || typeof s !== 'object') { bad(no + ' is not an object'); continue; } const wrong = [s.from, s.to].filter(x => !parts.has(x)); if (wrong.length) { bad(`${no} names "${text(String(wrong[0]), 60)}", which is no part. Parts: ${[...parts.keys()].join(', ')}`); continue; } if (!say) bad(no + ' has no "say"');
+    const a = parts.get(s.from), b = parts.get(s.to), t = {from: s.from, to: s.to, say: say || ''}, S = sets.get(a.id); let T = sets.get(b.id), from = S;
+    const refuse = why => { out.refused.push({...t, no: i + 1, why}); bad(`${no}, "${t.say}", is not proven by the code: ${why}`); }, lost = [a, b].find(q => !sets.get(q.id).size); if (lost) { refuse(lost.gone.length ? `the code of "${lost.id}" is gone` : `part "${lost.id}" has no code`); continue; }
+    const proof = s.proof && typeof s.proof === 'object' ? s.proof : null, o = {goal: proof && proof.to}; if (s.at !== undefined) { const f = F.find(text(String(s.at), 300)); if (f.no || !S.has(f.id) && !F.all(f.id).some(x => S.has(x))) { refuse(f.no || `${f.id}, named in "at", is not in part "${a.id}"`); continue; } o.at = f.id; } if (Number.isInteger(s.line)) o.line = s.line;
+    if (a === b) {
+      const f = typeof s.code === 'string' && s.code.trim() ? F.find(s.code.trim()) : null; if (!f || f.no || !S.has(f.id)) { refuse(f && f.no || (f ? `${f.id} is not in part "${a.id}"` : 'a step of a part to itself needs "code": the function inside the part that does it')); continue; }
+      t.code = f.id; T = new Set(F.all(f.id)); from = new Set([...S].filter(x => !T.has(x)));
+    } else if (/^kind /.test([...S][0]) && ENTER.includes(a.kind)) {
+      /* Something that sets the code off: the code has to be there for it. */
+      const [id, e] = [...T].flatMap(id => (F.enters.get(id) || []).map(e => [id, e])).filter(([id, e]) => e.type === a.kind && e.system === a.system && e.sure).sort((x, y) => (proof && y[0] === proof.at) - (proof && x[0] === proof.at))[0] || []; if (!id) { refuse(`nothing in part "${b.id}" answers to ${a.kind === 'endpoint' || a.kind === 'event' ? 'an' : 'a'} ${a.kind}`); continue; }
+      Object.assign(t, {how: 'enter', at: id, line: e.line || (F.byId.get(id).range || {}).startLine, goal: id, does: a.kind, detail: e.detail, via: []}); saw(); continue;
+    }
+    let w = proof && !o.at && F.byId.has(proof.at) && S.has(proof.at) ? wayTo(F, from, T, {...o, at: proof.at}) : null, moved = !!proof && !w; w = w || wayTo(F, from, T, o);
+    if (w) {
+      const l = w[w.length - 1].l, first = w[0], before = last.get(first.id) || 0; let line = o.line || first.l.lines.find(x => x > before) || first.l.lines[0]; if (proof && !moved && !o.line && first.l.lines.length) { const near = [...first.l.lines].sort((x, y) => Math.abs(x - proof.line) - Math.abs(y - proof.line)); line = near.find(x => F.text(first.id, x) === proof.text) || near[0]; }
+      Object.assign(t, {how: a === b ? 'own' : w.length > 1 ? 'through' : 'direct', at: first.id, line: line || (F.byId.get(first.id).range || {}).startLine, goal: l.to, does: l.op || l.kind, detail: l.detail || '', via: w.slice(1).map(x => x.id)}); const over = [...new Set(t.via.map(x => taken.get(x)).filter(x => x && x !== a.id && x !== b.id))]; if (over.length) notes.push(`${no} goes over part "${over[0]}", so there may be a step missing`);
+      if (line && before > line) notes.push(`${no} stands above the step before it in ${nameIt(first.id)} (line ${line} and line ${before}). Look whether the order is right`); saw(moved); continue;
+    }
+    const asked = a !== b ? out.steps.findLastIndex(p => p.from === b.id && p.to === a.id && p.how !== 'answer') : -1; if (asked >= 0) { const q = out.steps[asked]; if (/^(calls|asks|endpoint|command)$/.test(q.does) || /read/.test(q.does) || /^kind request/.test(q.goal)) { Object.assign(t, {how: 'answer', of: asked, via: []}); out.steps.push(t); continue; } refuse(`step ${asked + 1} only ${q.does} something, and that has no answer`); continue; }
+    refuse(ENTER.includes(b.kind) && !b.ids.length ? `"${b.id}" sets code off, so a step to it can only be the answer to one that came from it` : whyNot(F, from, T, o));
+    /* Kept for the next time: what the line says. When that is different now, someone has to look again. */
+    function saw(moved) {
+      t.text = F.text(t.at, t.line); if (t.line) last.set(t.at, t.line); if (out.steps.length && !reached.has(t.from) && t.how !== 'enter') notes.push(`no step before ${no} leads to "${t.from}"`); reached.add(t.from).add(t.to); out.steps.push(t);
+      if (proof && (moved || proof.at !== t.at || proof.to && proof.to !== t.goal)) t.changed = `${proof.at} does not do this any more, ${t.at} does`; else if (proof && typeof proof.text === 'string' && proof.text !== t.text) t.changed = `line ${t.line} was: ${text(proof.text, 160)}`; if (t.changed) notes.push(`the code of ${no} has changed since the flow was saved. ${t.changed}`);
+    }
   }
   const idle = out.parts.filter(q => !out.steps.some(s => s.from === q.id || s.to === q.id)); if (idle.length && out.steps.length) notes.push(`no step uses ${idle.map(q => '"' + q.id + '"').join(', ')}`); return out;
 }
@@ -118,17 +170,26 @@ function readDiagrams(root, data) {
   let files = []; try { files = fs.readdirSync(path.join(root, DIR), {withFileTypes: true}).filter(e => e.isFile() && /\.json$/i.test(e.name)).map(e => e.name).sort(); } catch { return []; }
   const F = files.length ? finder(data) : null; return files.map(name => {
     const file = DIR.split(path.sep).join('/') + '/' + name, key = name.replace(/\.json$/i, ''), full = path.join(root, DIR, name); let d;
-    try { if (fs.statSync(full).size > LARGE) throw new Error('it is too large'); d = JSON.parse(fs.readFileSync(full, 'utf8').replace(/^\uFEFF/, '')); if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('it does not hold one drawing'); } catch (e) { return {key, file, title: key, about: '', areas: [], parts: [], steps: [], problems: ['the file could not be read: ' + e.message], notes: []}; }
+    try { if (fs.statSync(full).size > LARGE) throw new Error('it is too large'); d = JSON.parse(fs.readFileSync(full, 'utf8').replace(/^\uFEFF/, '')); if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('it does not hold one drawing'); } catch (e) { return {key, file, title: key, about: '', areas: [], parts: [], steps: [], refused: [], problems: ['the file could not be read: ' + e.message], notes: []}; }
     return {key, file, ...check(d, data, F)};
   });
 }
 
-/* Whether a step cannot be checked because the code of a part is not there any more. */
-const lost = (d, s) => d.parts.some(p => (p.id === s.from || p.id === s.to) && p.gone.length && !p.ids.length);
-/* What the check found, for a terminal. */
-function report(d, data) {
-  const byId = new Map(data.nodes.map(n => [n.id, n])), name = id => /^table /.test(id) ? 'table ' + id.split(':').pop() : /^kind /.test(id) ? 'the ' + id.slice(5) : (byId.get(id) || {name: id}).name, out = [`${d.problems.length ? 'FAIL' : 'ok  '} ${d.title}  (${d.file})`]; for (const p of d.problems) out.push('     repair: ' + p); for (const n of d.notes) out.push('     note: ' + n);
-  d.steps.forEach((s, i) => { const n = byId.get(s.at), say = s.how === 'direct' || s.how === 'through' ? `${n && n.path || s.at}${s.line ? ':' + s.line : ''}  ${s.via.length ? 'through ' + s.via.map(name).join(', ') + ' to ' : ''}${name(s.goal)}${s.sure ? '' : '  (best guess)'}${s.loose ? '  (which table is not clear)' : ''}` : {answer: 'the answer to step ' + (s.of + 1), own: 'something it does itself', outside: lost(d, s) ? 'its code is gone, so not checked' : 'not code of this project, so not checked', unseen: 'NOT SEEN in the code'}[s.how]; out.push(`     ${String(i + 1).padStart(2)}. ${s.from} -> ${s.to}: ${s.say}\n         ${say}`); });
-  return out.join('\n');
+/* What the check found, for a terminal or an AI. */
+const proves = (F, s) => s.how === 'answer' ? `the answer to step ${s.of + 1}` : `${spotOf(F, s.at, s.line)}  ${s.how === 'enter' ? `${s.does} ${s.detail}`.trim() : (s.via.length ? 'through ' + s.via.map(nameIt).join(', ') + ' to ' : '') + nameIt(s.goal) + (/^(calls|next)$/.test(s.does) ? '' : ` (${s.does}${s.detail ? ' ' + s.detail : ''})`)}`;
+function report(d, data, F = finder(data)) {
+  const out = [`${d.problems.length ? 'FAIL' : 'ok  '} ${d.title}  (${d.file})`]; for (const p of d.problems) out.push('     repair: ' + p); for (const n of d.notes) out.push('     look at: ' + n);
+  d.steps.forEach((s, i) => out.push(`     ${String(i + 1).padStart(2)}. ${s.from} -> ${s.to}: ${s.say}\n         ${proves(F, s)}`)); return out.join('\n');
 }
-module.exports = {readDiagrams, check, report, GUIDE, DIR, KINDS};
+/* A drawing as it is kept: only what was checked, and for each step the line that proves it. */
+function plain(d) {
+  const kept = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)));
+  return kept({title: d.title, about: d.about, areas: d.areas, parts: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, area: p.area, kind: p.kind, system: p.ids.length ? '' : p.system, code: p.ids.map(id => /^table /.test(id) ? 'table ' + p.tables.find(t => t.id === id).name : id)})),
+    steps: d.steps.map(s => kept({from: s.from, to: s.to, say: s.say, code: s.code, proof: s.how === 'answer' ? undefined : kept({at: s.at, line: s.line, text: s.text, to: s.goal, via: s.via})}))});
+}
+/* Written next to the file and then put in its place, and never through a link that leads out of the project. */
+function writeDiagram(root, key, d) {
+  if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(key)) throw new Error('A name has small letters, digits and dashes only.'); const dir = path.join(root, DIR); fs.mkdirSync(dir, {recursive: true}); if (fs.realpathSync(dir) !== path.join(fs.realpathSync(root), DIR)) throw new Error(`${HOME} is a link to another place, so nothing is written there.`);
+  const file = path.join(dir, key + '.json'), next = file + '.' + process.pid + '.new'; fs.writeFileSync(next, JSON.stringify(plain(d), null, 2) + '\n', {flag: 'wx'}); fs.renameSync(next, file); return HOME + '/' + key + '.json';
+}
+module.exports = {readDiagrams, check, report, finder, wayTo, proves, spotOf, nameIt, whyNot, writeDiagram, GUIDE, RULES, DIR, HOME, KINDS, OUT, ENTER};

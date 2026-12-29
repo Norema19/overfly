@@ -37,7 +37,10 @@ const HELP = `Usage: overfly [<folder> ...] [options]
       --diagram "<name>"  open the page on a drawn flow of the project: one process as a few parts, each open to its real code
       --check-diagrams  look up all drawn flows in the code and say what does not fit any more; no page is made
                         (the exit code is 1 when something has to be repaired)
-      --diagram-guide   how to write a drawn flow, made to be given to an AI
+      --mcp             let an AI look things up in the map and build flows from what it finds. An AI tool starts this by itself, as a
+                        local (stdio) MCP server. For Claude Code, in the folder of the project:
+                        claude mcp add overfly -- overfly --mcp
+      --diagram-guide   what makes a drawn flow, and how to write one by hand
       --compare         open the page on its last two runs side by side, to see where their paths split
       --python <path>   the Python that runs a single function from the page (default: python3)
       --node <path>     the Node that runs a single function from the page (default: the one running this command)
@@ -64,12 +67,12 @@ function options(argv, short) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], value = () => { if (argv[i + 1] === undefined) stop(`${a} needs a value.`); return argv[++i]; };
     if (a === '-h' || a === '--help') { process.stdout.write(HELP); process.exit(0); }
-    else if (a === '-o' || a === '--output') o.output = value(); else if (a === '--page') o.page = true; else if (a === '--json') o.json = value(); else if (a === '--name') o.name = value(); else if (a === '--no-open') o.open = false; else if (a === '--run') (o.runs = o.runs || []).push(value()); else if (a === '--flow') (o.flows = o.flows || []).push(value()); else if (a === '--flows') o.allFlows = true; else if (a === '--diagram') o.diagram = value(); else if (a === '--check-diagrams') o.checkDiagrams = true; else if (a === '--diagram-guide') { process.stdout.write(drawings.GUIDE); process.exit(0); } else if (a === '--live') o.live = true; else if (a === '--ai') o.ai = o.live = true; else if (a === '--no-ai') o.noAi = true; else if (a === '--ai-model') { o.aiModel = value(); o.ai = o.live = true; } else if (a === '--ai-url') { o.aiUrl = value(); o.ai = o.live = true; } else if (a === '--claude') { o.claude = value(); o.ai = o.live = true; } else if (a === '--fresh') o.fresh = true; else if (a === '--changes') o.changes = argv[i + 1] !== undefined && !argv[i + 1].startsWith('-') && (o.source || i + 2 < argv.length || /^(pr|mr)[:\/#!]?\d+$|^https?:\/\/|\.\./i.test(argv[i + 1])) ? argv[++i] : true; else if (a.startsWith('--changes=')) o.changes = a.slice(10); else if (a === '--compare') o.compare = true; else if (a === '--python') o.python = value(); else if (a === '--node') o.node = value(); else if (a === '--java') o.java = value(); else if (a === '--lldb') o.lldb = value();
+    else if (a === '-o' || a === '--output') o.output = value(); else if (a === '--page') o.page = true; else if (a === '--json') o.json = value(); else if (a === '--name') o.name = value(); else if (a === '--no-open') o.open = false; else if (a === '--run') (o.runs = o.runs || []).push(value()); else if (a === '--flow') (o.flows = o.flows || []).push(value()); else if (a === '--flows') o.allFlows = true; else if (a === '--diagram') o.diagram = value(); else if (a === '--check-diagrams') o.checkDiagrams = true; else if (a === '--mcp') o.mcp = true; else if (a === '--diagram-guide') { process.stdout.write(drawings.GUIDE); process.exit(0); } else if (a === '--live') o.live = true; else if (a === '--ai') o.ai = o.live = true; else if (a === '--no-ai') o.noAi = true; else if (a === '--ai-model') { o.aiModel = value(); o.ai = o.live = true; } else if (a === '--ai-url') { o.aiUrl = value(); o.ai = o.live = true; } else if (a === '--claude') { o.claude = value(); o.ai = o.live = true; } else if (a === '--fresh') o.fresh = true; else if (a === '--changes') o.changes = argv[i + 1] !== undefined && !argv[i + 1].startsWith('-') && (o.source || i + 2 < argv.length || /^(pr|mr)[:\/#!]?\d+$|^https?:\/\/|\.\./i.test(argv[i + 1])) ? argv[++i] : true; else if (a.startsWith('--changes=')) o.changes = a.slice(10); else if (a === '--compare') o.compare = true; else if (a === '--python') o.python = value(); else if (a === '--node') o.node = value(); else if (a === '--java') o.java = value(); else if (a === '--lldb') o.lldb = value();
     else if (a.startsWith('-')) stop(`Unknown option ${a}.\n\n${HELP}`); else { o.source = o.source || a; (o.sources = o.sources || []).push(a); }
   }
   if (short && !o.source) { const at = path.resolve('.'); if (at === os.homedir() || at === path.dirname(at)) stop('Go to the folder of a project first, or name one: overfly path/to/code\n(overfly --help lists what else it can do.)'); o.source = '.'; o.sources = ['.']; }
   if (o.page && o.live) stop('--page writes a file and stops, so it cannot go together with --live or --ai.');
-  if (short && !(o.live || o.page || o.output || o.json || o.flows || o.allFlows || o.checkDiagrams)) o.live = o.byItself = true;
+  if (short && !(o.live || o.page || o.output || o.json || o.flows || o.allFlows || o.checkDiagrams || o.mcp)) o.live = o.byItself = true;
   if (!o.source) stop(HELP); if (o.ai && o.noAi) stop('--no-ai switches the explanations off, so it cannot go together with --ai, --ai-url, --ai-model or --claude.'); if (o.ai && o.json) stop('--ai works in the page, so it cannot go together with --json.'); return o;
 }
 function stop(text) { process.stderr.write(text + '\n'); process.exit(1); }
@@ -222,6 +225,7 @@ function placed(o) {
 }
 async function main(short = false) {
   const o = options(process.argv.slice(2), short), {root, given} = placed(o);
+  if (o.mcp) { if (given.length || o.changes !== undefined) stop('--mcp works on one folder at a time, and not together with --changes.'); return require('./mcp.js').start(root, {map, list}); }
   let at = null; if (o.changes !== undefined) { try { at = require('./changes.js').resolve(root, o.changes); } catch (e) { stop(e.message); } if (at.head && o.byItself) o.live = false; if (at.head && (o.runs || o.flows || o.allFlows || o.live)) stop('A branch or pull request that is not what is in this folder cannot be run from here. Switch to it first, or leave out --run, --flow, --live and --ai.'); }
   const name = o.name || (given.length > 3 ? path.basename(root) : given.map(d => d.split('/').pop()).join(' + ')) || path.basename(root), {data: read, big, save, extra} = await map(root, name, {keep: true, fresh: o.fresh, at: at && at.head, given}), out = path.resolve(o.json || o.output || `${name.replace(/ \+ /g, '-')}-map.html`);
   /* The changes go into a copy: the map that is kept for next time stays that of the code alone. */
@@ -383,5 +387,5 @@ function serve(data, root, o, record, again) {
     if (o.open) { const [cmd, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]]; const child = spawn(cmd, args, {cwd: __dirname, stdio: 'ignore', detached: true}); child.on('error', () => {}); child.unref(); }
   });
 }
-module.exports = {main, map, page, freshFlow, flowSays, review, jsTests, foldersOf};
+module.exports = {main, map, list, page, freshFlow, flowSays, review, jsTests, foldersOf};
 if (require.main === module) main().catch(e => stop(String(e.stack || e)));

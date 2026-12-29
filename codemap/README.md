@@ -151,14 +151,35 @@ A flow shows one process, such as "A page view is counted", as a few parts with 
 
 - Pick one with "Flows" under "Explore", or start with it: `overfly path/to/your/code --diagram "A page view is counted"`. The parts rise from the places where their code is on the map, and the steps play one after another, with a dot that travels along.
 - Zoom into a part as you always do. What the flow uses is framed and has the numbers of its steps; the rest of the file is dimmed. In the code, the line that does a step is marked and says where it leads. Click those words to go there.
-- The sidebar has the steps, and under each what in the code does it, with the line. A step that was not seen in the code has a dashed line, on the map as well. It can still be right, for example when a web address is only put together while the program runs.
+- The sidebar has the steps, and under each the line of code that proves it. A step that the code does not prove is not drawn; the sidebar says which ones, and why.
 - "On the whole map", in the sidebar of a part, shows that code among everything else. Escape, or the cross at the top, goes back to where you were.
 
-A flow is a small file in the project, `.overfly/diagrams/<name>.json`, so it can go into git. It is made to be written by an AI: `overfly --diagram-guide` prints how. Ask for example: "Run `overfly --diagram-guide` and draw the flow of an order in this project." Each part names the code it stands for, and each step is looked up in the code:
+### Let your AI build a flow
+
+Overfly has a server for AI tools (MCP). With it, an AI can look up what the map knows and build a flow out of that, and out of nothing else. Add it once, in the folder of the project. For Claude Code:
+
+      claude mcp add overfly -- overfly --mcp
+
+In another tool, such as Cursor or VS Code, add a local (stdio) MCP server with the command `overfly` and the arguments `--mcp` and the full path of the project. Then describe the process, for example: "Use Overfly to draw what happens when an order is placed."
+
+The AI can search the code, read it, ask what a function calls and what calls it, and ask whether one piece of code leads to another. It can save a flow only when every part exists and every step is proven. What proves a step:
+
+- a call that Overfly followed, at once or over functions in between; a best guess is not enough, and neither is only naming something
+- a place where the code uses a table, a queue, a cache, a file or another service
+- a web address, a command or a schedule that the code answers to
+- for a step back, the step that asked
+
+A refused step comes with the reason, such as "it is only a best guess" or "the other way round there is one", so the AI can look again. Links that only exist while the program runs, such as an address that is put together from settings, cannot be proven this way, so flows can have gaps. The proof is about the links: the names and descriptions are the words of the AI, so read them next to the code.
+
+The server runs nothing of the project and writes only flows. What the AI asks for, which includes code, goes to the AI you use, as with any tool that you let read your project.
+
+### When the code changes
+
+A flow is a small file in the project, `.overfly/diagrams/<name>.json`, so it can go into git. It keeps the line behind each step, and they are looked up again each time:
 
       overfly path/to/your/code --check-diagrams
 
-This says which names do not exist, what was probably meant, and which line does each step. The exit code is 1 when something has to be repaired, so it can also warn you in CI when code has moved and a flow has become out of date. The map says so too. Overfly itself sends nothing to an AI for this.
+A step whose code is gone is no longer drawn, and has to be repaired. A step whose line reads differently is still drawn, with a word to look again. Code that only moved is no news. The exit code is 1 when something has to be repaired, so this can also warn you in CI. You can write or change the file by hand as well: `overfly --diagram-guide` tells how.
 
 These flows are not the scenarios of "Play a scenario", which are in `.overfly/flows.json` and can run your code. A flow is only a drawing, and nothing of the project runs.
 
@@ -449,7 +470,8 @@ What to know about it:
 | `members.js` | Lists the fields of a class or type in each language, with their types |
 | `datamodel.js` | Puts the tables together: their fields, what points to what, which code reads and writes them, and the database they are in |
 | `apex.js` | What the engine must know about Apex |
-| `diagrams.js` | Reads drawn flows and looks up their parts and steps in the code |
+| `diagrams.js` | Reads drawn flows, and draws only what the code proves |
+| `mcp.js` | The server for AI tools: looks things up in the map and saves flows |
 | `flows.js` | Reads Salesforce flows, rules and markup, which are XML |
 | `salesforce.js` | Says what each step of a flow does, links flows, triggers, rules and components, and finds the order of a save. `record/sample-salesforce/` is a project to try it on |
 | `record.js` | Runs a command with the recorder and collects what it wrote |

@@ -3,9 +3,8 @@
    the rest dimmed. The drawing itself is a file in the project, looked up in the code before the page is made: see diagrams.js. ---- */
 let mask = null;                                   /* {d, whole, was, old, parts, step, on, clock, laps, born, shot, lit, core, nos, marks} */
 let veil = null;                                   /* the picture of before, on its way out: {shot, t0} */
-Object.assign(DRAWN, {person: 'M8 1.8A2.7 2.7 0 1 0 8 7.2 2.7 2.7 0 1 0 8 1.8M2.6 14.2C2.6 10.9 4.9 9.4 8 9.4S13.4 10.9 13.4 14.2'});
 const RISE = 950, GOES = 900, stands = s => clamp(700 + 42 * s.say.length, 1500, 3400), flowsHere = () => M && M.diagrams || [], onMask = () => !!mask && !!root && root === mask.root;
-const partHue = p => p.kind === 'person' ? P.ink : SYS[p.kind] ? hueOf(p.kind) : P.hue;
+const partHue = p => SYS[p.kind] ? hueOf(p.kind) : P.hue;
 
 /* The map of one flow, in the form of any other map, so that all the rest works on it as it is. */
 function maskData(all, d) {
@@ -24,7 +23,7 @@ const madeUp = n => !!mask && (/^(part|table)$/.test(n.nativeKind) || !!n.part &
 const bare = id => id.split('#').pop().split('/').pop();
 function partSays(d, p, own) {
   const out = d.steps.map((s, i) => [s, i]).filter(([s]) => s.from === p.id || s.to === p.id).map(([s, i]) => ['Step ' + (i + 1), s.say + (s.from === s.to ? '' : s.from === p.id ? ' → ' + partOf1(d, s.to).name : ' ← ' + partOf1(d, s.from).name)]);
-  if (own.length) out.push(['Code', own.slice(0, 4).map(n => n.name || bare(n.id)).join(', ') + (own.length > 4 ? ' and more' : '')]); else if (p.kind) out.push(['Note', 'Not code of this project']); for (const g of p.gone) out.push(['Gone', g + ' is no longer in the code']); return out;
+  if (own.length) out.push(['Code', own.slice(0, 4).map(n => n.name || bare(n.id)).join(', ') + (own.length > 4 ? ' and more' : '')]); else if (p.system) out.push([p.kind === 'endpoint' ? 'Note' : 'Which', p.kind === 'endpoint' ? 'Comes from outside this project' : p.system]); for (const g of p.gone) out.push(['Gone', g + ' is no longer in the code']); return out;
 }
 const partOf1 = (d, id) => d.parts.find(p => p.id === id) || {name: id};
 const partHolding = n => { while (n && !n.part) n = n.parent; return n; };
@@ -56,7 +55,7 @@ function maskFind() {
   const {d} = mask; mask.parts = new Map(root.kids.map(n => [n.part.id, n])); mask.core = new Set(); mask.lit = new Set(); mask.nos = new Map(); mask.marks = new Map();
   const on = (id, no) => { const n = N.get(id); if (!n) return null; mask.core.add(n); for (let p = n; p; p = p.parent) { mask.lit.add(p); if (no && !p.part && p !== root) { if (!mask.nos.has(p)) mask.nos.set(p, []); if (!mask.nos.get(p).includes(no)) mask.nos.get(p).push(no); } } return n; };
   const mark = (n, line, i, into) => { if (!n || !line) return; if (!mask.marks.has(n.path)) mask.marks.set(n.path, new Map()); const by = mask.marks.get(n.path); if (!by.has(line)) by.set(line, []); by.get(line).push({i, into}); };
-  d.steps.forEach((s, i) => { if (!s.at) return; const a = on(s.at, i + 1), b = on(s.goal, i + 1); for (const v of s.via) on(v, 0); mark(a, s.line, i, false); if (b && b.code && b.range) mark(b, b.range.startLine, i, true); });
+  d.steps.forEach((s, i) => { if (!s.at) return; const a = on(s.at, i + 1), b = on(s.goal, i + 1); for (const v of s.via) on(v, 0); if (s.how === 'enter') return mark(b, s.line, i, true); mark(a, s.line, i, false); if (b && b.code && b.range) mark(b, b.range.startLine, i, true); });
 }
 /* How a part compares is said about the whole code, not about these few parts. */
 function maskMeasure() { for (const n of nodes) Object.assign(n, mask.old.get(n.id)); for (const n of nodes) if (n.part) n.hub = false; }
@@ -83,13 +82,15 @@ function restPart(n) {
   const w = n.w * k, h = n.h * k, q = {x: sx(n.x), y: sy(n.y), w, h, s: 1, t: ease(300, 430, w)}, e = onMask() ? ease(0, 1, risen()) : 1; if (e >= 1) return q; changing = true;
   const a = mask.from && mask.from.get(n.part.id) || {x: q.x + w * .4, y: q.y + h * .4, w: w * .2, h: h * .2}; return {...q, x: lerp(a.x, q.x, e), y: lerp(a.y, q.y, e), w: lerp(a.w, w, e), h: lerp(a.h, h, e)};
 }
+/* What comes in: the address, the command or the times, as the code has it. */
+const ENTER1 = {endpoint: 1, command: 1, schedule: 1, event: 1, screen: 1, record: 1}, entered = p => { const all = [...new Set(mask.d.steps.filter(s => s.how === 'enter' && s.from === p.id && s.detail).map(s => s.detail))]; return all.length > 1 ? words(all.length, p.kind) : all[0]; };
 /* A part of the flow: its name for people, what it does here, and which code that is. */
 function partTile(n, q, a) {
   const p = n.part, hue = p.gone.length && !p.ids.length ? P.red : partHue(p), z = clamp(Math.min(q.w / 172, q.h / 112), .3, 1.5), pad = 11 * z, x = q.x + pad, w = q.w - 2 * pad; g.globalAlpha = a; g.fillStyle = hue; g.fillRect(q.x, q.y, Math.max(1.5, 3 * z), q.h);
   if (q.w < 46) return; const px = 14.5 * z; let y = q.y + pad + px * .55; const small = px < 7.5, sign = p.kind ? 17 * z : 0; if (sign) mark3(p.kind, q.x + q.w - pad - sign * .5, y, sign, hue, Math.max(.9, 1.3 * z)); else if (n.kids.length || n.code) expand(q.x + q.w - pad - 4 * z, y, 4 * z, n === hot ? P.hue : P.dim);
   const lines = (s, face, size, wide, max) => { const out = []; let l = ''; for (const t of s.split(' ')) { const v = l ? l + ' ' + t : t; if (l && textW(v, face) * size > wide) { out.push(l); l = t; } else l = v; } if (l) out.push(l); if (out.length > max) { out.length = max; out[max - 1] = clip(out[max - 1] + ' ' + '…'.repeat(1), face, size, wide); } return out; };
   g.fillStyle = P.ink; const name = small ? [clip(p.name, BOLD, 7.5, q.w - 10)] : lines(p.name, BOLD, px, w - 20 * z, 2); for (const s of name) { put(s, x, y, small ? 7.5 : px, BOLD, w); y += px * 1.2; } if (small) return;
-  const code = p.gone.length ? 'no longer in the code' : p.tables.length === p.ids.length && p.ids.length ? words(p.ids.length, 'table') : p.ids.length > 1 ? words(p.ids.length, 'piece') + ' of code' : p.ids.length ? bare(p.ids[0]) + (n.kind === 'file' || n.kind === 'folder' ? '' : ' in ' + n.path.split('/').slice(-2).join('/')) : '', cp = 10 * z, sp = 11.8 * z, end = q.y + q.h - pad - (code ? cp * 1.5 : 0); y += 3 * z;
+  const code = p.gone.length ? 'no longer in the code' : p.tables.length === p.ids.length && p.ids.length ? words(p.ids.length, 'table') : p.ids.length > 1 ? words(p.ids.length, 'piece') + ' of code' : p.ids.length ? bare(p.ids[0]) + (n.kind === 'file' || n.kind === 'folder' ? '' : ' in ' + n.path.split('/').slice(-2).join('/')) : ENTER1[p.kind] ? (entered(p) || p.system) : p.system, cp = 10 * z, sp = 11.8 * z, end = q.y + q.h - pad - (code ? cp * 1.5 : 0); y += 3 * z;
   g.fillStyle = P.soft; for (const s of lines(p.say, TEXT, sp, w, Math.max(0, Math.floor((end - y + sp * .75) / (sp * 1.3))))) { put(s, x, y, sp, TEXT, w); y += sp * 1.3; }
   if (code) { g.fillStyle = p.gone.length ? P.red : P.dim; put(clipMid(code, CODE, cp, w), x, q.y + q.h - pad - cp * .35, cp, CODE); }
 }
@@ -110,12 +111,11 @@ function flowTracks(n) {
 }
 /* Which steps are bright: the one that plays, those of the part you point at, or all. */
 function stepOn(s, i) { const h = lit() && partHolding(lit()); return h ? s.from === h.part.id || s.to === h.part.id : mask.step < 0 || mask.step === i; }
-const unproven = s => s.how === 'unseen' || s.how === 'outside' || s.how === 'answer' && mask.d.steps[s.of].how === 'unseen';
 function drawFlow(n, a) {
   mask.lines = []; const up2 = risen(); if (up2 < 1) return; a *= mask.born ? ease(RISE, RISE + 450, performance.now() - mask.born) : 1; if (a < 1) changing = true; const {d} = mask;
   const all = flowTracks(n), far = all.filter(l => !l.pts), found = far.length ? ways(n, 'flow', () => far.map(l => ({...l, net: 'f' + l.i, first: true}))) : [];
   for (const l of all) { const pts = l.pts || (found.find(r => r.link.i === l.i) || {}).pts; if (pts) mask.lines.push({s: l.s, i: l.i, on: stepOn(l.s, l.i), way: curves(pts, formNow(l.a), formNow(l.b))}); }
-  for (const l of [...mask.lines].sort((x, y) => x.on - y.on)) { const now1 = mask.step === l.i; g.globalAlpha = a * (l.on ? 1 : .22); g.strokeStyle = g.fillStyle = l.s.how === 'answer' ? P.back : P.hue; g.lineWidth = now1 ? 3 : 1.7; g.setLineDash(unproven(l.s) ? [6, 5] : []); g.beginPath(); trace(l.way); g.stroke(); g.setLineDash([]); tip(l.way, now1 ? 5.5 : 4.5); }
+  for (const l of [...mask.lines].sort((x, y) => x.on - y.on)) { const now1 = mask.step === l.i; g.globalAlpha = a * (l.on ? 1 : .22); g.strokeStyle = g.fillStyle = l.s.how === 'answer' ? P.back : P.hue; g.lineWidth = now1 ? 3 : 1.7; g.beginPath(); trace(l.way); g.stroke(); tip(l.way, now1 ? 5.5 : 4.5); }
 }
 /* A number, as it stands on a wire, in the list and in the code. */
 function stepNo(i, x, y, r, hue) { g.fillStyle = hue; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#0a0806'; const s = String(i + 1), px = r * 1.15; put(s, x - textW(s, CODEB) * px / 2, y + .5, px, CODEB); }
@@ -160,24 +160,24 @@ function maskCode(n, rows, bx, y0, i0, lh, e, cw, a, near) {
 }
 
 /* ---- The sidebar ---- */
-const PLAIN = {calls: 'calls', asks: 'asks', sends: 'sends to', fires: 'sets off', next: 'goes on to', references: 'uses', uses: 'uses'};
+const PLAIN = {calls: 'calls', asks: 'asks', sends: 'sends to', fires: 'sets off', next: 'goes on to', uses: 'uses'};
 function stepProof(s) {
-  const d = mask.d; if (s.how === 'unseen') return ['not seen in the code', 'The links that were read from the code do not show this step. It can still be right, for example when an address is only put together while the program runs.'];
-  if (s.how === 'outside') return ['not checked', [s.from, s.to].some(id => { const p = partOf1(mask.d, id); return p.gone.length && !p.ids.length; }) ? 'The code of one of the two is gone.' : 'One of the two is not code of this project.']; if (s.how === 'own') return ['does this itself', '']; if (s.how === 'answer') return ['the answer to step ' + (s.of + 1), ''];
-  const goal = /^table /.test(s.goal) ? 'table ' + ((d.parts.flatMap(p => p.tables).find(t => t.id === s.goal) || {}).name || '') : /^kind /.test(s.goal) ? 'the ' + s.goal.slice(5) : bare(s.goal), does = PLAIN[s.does] || s.does;
-  return [does + ' ' + goal + (s.via.length ? ', through ' + s.via.map(bare).join(' and ') : ''), [s.sure ? '' : 'A best guess, from the name alone.', s.loose ? 'Which table is not clear from the code.' : ''].filter(Boolean).join(' ')];
+  const d = mask.d, more = s.changed ? 'Look again: this code has changed since the flow was saved.' : ''; if (s.how === 'answer') return ['the answer to step ' + (s.of + 1), '']; if (s.how === 'enter') return ['answers to ' + (s.detail || 'the ' + s.does), more];
+  const goal = /^table /.test(s.goal) ? 'table ' + ((d.parts.flatMap(p => p.tables).find(t => t.id === s.goal) || {}).name || '') : /^kind /.test(s.goal) ? s.goal.split(' ').slice(2).join(' ') + (s.detail ? ' ' + s.detail : '') : bare(s.goal), does = PLAIN[s.does] || s.does;
+  return [does + ' ' + goal + (s.via.length ? ', through ' + s.via.map(bare).join(' and ') : ''), more];
 }
 function maskPanel() {
   const {d} = mask, {top, body} = head(root, d.title, d.about, words(d.steps.length, 'step') + ', ' + words(d.parts.length, 'part')); routing = true; sideState(); sel = null; $('panel').classList.add('route', 'mask'); $('panel').setAttribute('aria-label', 'Flow'); top.querySelector('b').textContent = 'Flow';
   const b = (id, d1, title, go2) => { const e = el('button', {id, title, ariaLabel: title, onclick: go2}); e.append(glyph(d1)); return e; }, play1 = el('button', {id: 'play', onclick: maskPlay});
   $('panel').insertBefore(el('div', {className: 'deck'}, b('', GLYPH.prev, 'The step before', () => maskStep(mask.step < 0 ? d.steps.length - 1 : mask.step - 1)), play1, b('', GLYPH.next, 'The next step', () => maskStep(mask.step + 1)), el('span', {id: 'stepno'})), body);
-  if (d.problems.length) part(body, 'To repair', d.file, ...d.problems.map(t => el('p', {className: 'note warn1', textContent: upper(t) + (/\?$/.test(t) ? '' : '.')})));
+  const refused = d.refused || []; if (refused.length) part(body, 'Not drawn', 'no proof in the code', ...refused.map(s => el('p', {className: 'note warn1', textContent: s.say + ' (' + partOf1(d, s.from).name + (s.from === s.to ? '' : ' → ' + partOf1(d, s.to).name) + '): ' + s.why + '.'})));
+  if (d.problems.length > refused.length) part(body, 'To repair', d.file, ...d.problems.filter(t => !/^step \d+, ".*", is not proven/.test(t)).map(t => el('p', {className: 'note warn1', textContent: upper(t) + (/\?$/.test(t) ? '' : '.')})));
   const ol = el('ol', {className: 'way'}); d.steps.forEach((s, i) => {
-    const [how, more] = stepProof(s), to = s.at && N.get(s.at), li = el('li', {}, el('button', {className: 'stop', title: 'Show this step', onclick: () => maskStep(i)}, el('i', {textContent: i + 1}), el('b', {textContent: s.say}), el('span', {textContent: partOf1(d, s.from).name + (s.from === s.to ? '' : ' → ' + partOf1(d, s.to).name)}))), by = el('div', {className: 'by' + (unproven(s) ? ' far' : ''), title: more}, el('em', {textContent: how})); li.dataset.step = i;
-    if (to && s.line) by.append(el('button', {textContent: 'line ' + s.line, title: 'Go into the code of ' + title(to) + ', to the line that does this', onclick: () => { mask.on = false; mask.step = i; maskMark(); go(to, s.line); }})); if (more && s.how !== 'unseen') by.append(el('span', {textContent: more})); li.append(by); ol.append(li);
-  }); part(body, 'Steps', '', ol); const slot = el('div', {className: 'rows'}); for (const p of d.parts) { const n = mask.parts.get(p.id); if (n) slot.append(row(n, p.name, p.ids.length ? p.ids.map(id => /^table /.test(id) ? 'table ' + p.tables.find(t => t.id === id).name : id.replace('#', ', ')).slice(0, 3).join('; ') : p.gone.length ? 'No longer in the code' : 'Not code of this project')); } part(body, 'Parts', 'click to go in', slot);
-  const bad = d.steps.filter(s => s.how === 'unseen').length, others = flowsHere().filter(o => o.key !== d.key); if (others.length) flowRows(body, 'Other flows', others);
-  body.append(el('section', {className: 'fine'}, el('p', {className: 'note', textContent: (bad ? words(bad, 'step was', 'steps were') + ' not seen in the code, and ' + (bad === 1 ? 'has' : 'have') + ' a dashed line. ' : 'Every step was checked against the code. ') + 'This flow is written in ' + d.file + '.'}), el('div', {className: 'acts inset'}, el('button', {textContent: 'Back to the whole map', title: 'Close the flow (Escape)', onclick: () => { maskClose(); cv.focus({preventScroll: true}); }})))); maskMark(); dirty();
+    const [how, more] = stepProof(s), to = s.at && N.get(s.at), li = el('li', {}, el('button', {className: 'stop', title: 'Show this step', onclick: () => maskStep(i)}, el('i', {textContent: i + 1}), el('b', {textContent: s.say}), el('span', {textContent: partOf1(d, s.from).name + (s.from === s.to ? '' : ' → ' + partOf1(d, s.to).name)}))), by = el('div', {className: 'by', title: s.text || ''}, el('em', {textContent: how})); li.dataset.step = i;
+    if (to && s.line) by.append(el('button', {textContent: 'line ' + s.line, title: 'Go into the code of ' + title(to) + ', to the line that does this', onclick: () => { mask.on = false; mask.step = i; maskMark(); go(to, s.line); }})); if (more) by.append(el('span', {textContent: more})); li.append(by); ol.append(li);
+  }); part(body, 'Steps', '', ol); const slot = el('div', {className: 'rows'}); for (const p of d.parts) { const n = mask.parts.get(p.id); if (n) slot.append(row(n, p.name, p.ids.length ? p.ids.map(id => /^table /.test(id) ? 'table ' + p.tables.find(t => t.id === id).name : id.replace('#', ', ')).slice(0, 3).join('; ') : p.gone.length ? 'No longer in the code' : entered(p) || p.system || 'Not found in the code')); } part(body, 'Parts', 'click to go in', slot);
+  const others = flowsHere().filter(o => o.key !== d.key); if (others.length) flowRows(body, 'Other flows', others);
+  body.append(el('section', {className: 'fine'}, el('p', {className: 'note', textContent: (d.steps.length ? 'Every step you see is proven by the line of code beside it. The words are those of whoever wrote the flow. ' : '') + 'This flow is written in ' + d.file + '.'}), el('div', {className: 'acts inset'}, el('button', {textContent: 'Back to the whole map', title: 'Close the flow (Escape)', onclick: () => { maskClose(); cv.focus({preventScroll: true}); }})))); maskMark(); dirty();
 }
 function maskMark() {
   const p = $('panel'); if (!p.classList.contains('mask')) return; for (const li of p.querySelectorAll('.way li')) { const on = +li.dataset.step === mask.step; if (on && !li.classList.contains('now')) { const box = p.querySelector('.body'), t = li.offsetTop - box.offsetTop; if (t < box.scrollTop || t + li.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTo({top: Math.max(0, t - 60), behavior: calm.matches ? 'auto' : 'smooth'}); } li.classList.toggle('now', on); }
@@ -187,7 +187,7 @@ const toFlow = () => { hot = null; if (current() !== root || live()) { remember(
 function maskPlay() { mask.on = !mask.on; if (mask.on) { if (mask.step < 0) { mask.step = 0; mask.clock = 0; } toFlow(); } maskMark(); dirty(); }
 function maskStep(i) { const m = mask.d.steps.length; if (!m) return; mask.on = false; mask.step = (i + m) % m; mask.clock = 0; toFlow(); maskMark(); dirty(); }
 /* All drawn flows of the project. */
-function flowRows(body, name, list) { const slot = el('div', {className: 'rows'}); for (const d of list) { const bad = d.problems.length; slot.append(el('button', {className: 'row', disabled: !d.parts.length, onclick: () => { maskOpen(d); cv.focus({preventScroll: true}); }}, el('b', {textContent: d.title}), el('span', {textContent: !d.parts.length ? upper(d.problems[0]) : (d.about || words(d.steps.length, 'step') + '.') + (bad ? ' ' + upper(words(bad, 'thing')) + ' to repair.' : '')}))); } part(body, name, String(list.length), slot); }
+function flowRows(body, name, list) { const slot = el('div', {className: 'rows'}); for (const d of list) { const bad = d.problems.length; slot.append(el('button', {className: 'row', disabled: !d.parts.length, onclick: () => { maskOpen(d); cv.focus({preventScroll: true}); }}, el('b', {textContent: d.title}), el('span', {textContent: !d.parts.length ? upper(d.problems[0]) : (d.about || words(d.steps.length, 'step') + '.') + (bad ? ' ' + upper(words(bad, 'thing')) + ' to repair.' : d.steps.some(s => s.changed) ? ' Code has changed, look again.' : '')}))); } part(body, name, String(list.length), slot); }
 function flowsShow() {
   if (mask) return $('panel').classList.contains('mask') && !$('panel').hidden ? shutSide() : maskPanel(); const all = flowsHere(); if (all.length === 1 && all[0].parts.length) return maskOpen(all[0]);
   const {top, body} = head(root, 'Flows', 'One process at a time, as a few parts and the steps between them. Each part opens into its real code.', ''); top.querySelector('.kind').remove(); routing = true; sideState(); flowRows(body, 'Drawn for this project', all); dirty();
