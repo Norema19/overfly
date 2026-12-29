@@ -34,7 +34,7 @@ function load(root, name, key, files, commit) {
 }
 /* Saving is a courtesy: when it does not work, the next start only takes longer. */
 function save(root, name, key, data, state) {
-  const file = fileOf(root, name), part = file + '.' + process.pid + '.part', {sources, runs, compare, ...map} = data;
+  const file = fileOf(root, name), part = file + '.' + process.pid + '.part', {sources, runs, compare, history, ...map} = data;
   try {
     fs.mkdirSync(folder(), {recursive: true, mode: 0o700}); fs.writeFileSync(part, key + JSON.stringify(map), {mode: 0o600}); fs.renameSync(part, file); if (state) state.mapper.plainly(() => saveParts(root, name, state));
     for (const f of fs.readdirSync(folder())) if (/^[0-9a-f]{24}\.(json|parts)(\.\d+\.part)?$/.test(f)) { const p = path.join(folder(), f); if (Date.now() - fs.statSync(p).mtimeMs > KEEP) fs.unlinkSync(p); }

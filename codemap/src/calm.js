@@ -11,7 +11,8 @@ const MENUS = [
     {icon: 'M6 20V4M6 5h12l-3 4 3 4H6', name: 'Where to start', says: 'What this code is, and where it begins', there: () => !alone(), go: () => { listing = routing = false; hot = null; overview(); aside(); }},
     {icon: 'list', name: 'List', says: 'All files, types and functions, to sort', key: 'L', there: () => phrase('list') && !alone(), go: press('list'), on: () => listing && !reviewing()},
     {icon: 'side', name: 'Details', says: 'All about the part you are at, in a sidebar', key: 'D', go: press('side'), on: () => !$('panel').hidden && !listing && !routing}, '-',
-    {icon: 'route', name: 'Route', says: 'Pick two parts and see how one reaches the other', key: 'R', there: () => !alone(), go: press('route'), on: () => !!route},
+    {icon: 'route', name: 'Route', says: 'Pick two parts and see how one reaches the other', key: 'R', there: () => !alone(), go: press('route'), on: () => !!route && !route.of},
+    {icon: 'M4.500 9a8 8 0 0114-2.500M19 3v4h-4M19.500 15a8 8 0 01-14 2.500M5 21v-4h4', name: 'Cycles and hotspots', says: 'Files that go round in a cycle, and files to be careful with', there: () => !alone(), go: () => reportOpen(), on: () => reportOn()},
     {icon: 'runbtn', name: 'Play a scenario', says: 'Watch what happens in the code, step by step', there: () => phrase('runbtn') && !alone(), go: press('runbtn')},
     {icon: 'M3 5h6v5H3zM15 5h6v5h-6zM9 14h6v5H9zM9 7.500h6M18 10v6.500h-3', name: 'Flows', says: 'One process as a few parts, each open to its real code', there: () => flowsHere().length > 0, go: () => flowsShow(), on: () => !!mask && !onSketch()},
     {icon: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8', name: 'Sketches', says: 'Ideas that have no code yet, drawn from a description and not proven', there: () => sketchesHere().length > 0, go: () => sketchesShow(), on: () => onSketch()},
@@ -72,7 +73,7 @@ function showOns() {
     if (hiddenParts.length) list.push(['Tests hidden', 'Show the tests again (T)', toggleTests]);
     if (only) list.push([upper(((SYS[only] || {}).many || (ROLE[only] || [])[1] || 'one kind')) + ' lit up', 'Show everything again', () => setOnly(only)]);
     if (mask && !alone()) list.push([(isSeq(mask.d) ? 'Sequence: ' : onSketch() ? 'Sketch, not proven: ' : 'Flow: ') + (mask.d.title.length > 34 ? mask.d.title.slice(0, 33) + '…' : mask.d.title), 'Back to the whole map (Escape)', () => maskClose()]);
-    if (route) list.push(['Route', 'Take the route off the map (Escape)', routeOff]);
+    if (route && route.of) list.push([route.marks ? 'Hotspots' : 'A cycle', 'Take the marks off the map (Escape)', reportOff]); else if (route) list.push(['Route', 'Take the route off the map (Escape)', routeOff]);
   }
   const key = list.map(v => v[0]).join(); if (key === onsKey) return; onsKey = key;
   $('ons').replaceChildren(...list.map(([name, why, off]) => el('button', {className: 'ison', title: why, ariaLabel: name + '. ' + why, onclick: () => { off(); showOns(); cv.focus({preventScroll: true}); }}, el('span', {textContent: name}), el('i', {textContent: '×'}))));

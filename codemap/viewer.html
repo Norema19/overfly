@@ -161,6 +161,7 @@ details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:1
 #panel.route .top{padding-bottom:10px}.ends{position:relative;display:grid;gap:6px;margin:8px -32px 0 0;padding-right:36px}.end{position:relative;display:grid;grid-template-columns:42px 1fr;align-items:center}.end label{font-size:13px;color:var(--dim)}.end input{width:100%;height:32px;padding:0 9px;background:var(--bg);border:1px solid var(--line);font-size:14px;outline:none;text-overflow:ellipsis}.end.now input{border-color:var(--hue)}.end input::placeholder{color:var(--dim)}.offer{position:absolute;top:34px;left:42px;right:0;max-height:46vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--hue);z-index:5}.swap{position:absolute;right:0;top:19px;width:32px;height:32px;display:grid;place-items:center;color:var(--soft)}.swap:hover{color:var(--hue)}
 #panel.route .rnote{padding:10px 14px 4px;font-size:13.5px}.which{display:flex;align-items:center;gap:2px;padding:6px 14px 2px;font-size:13px;color:var(--dim)}.which span{margin-right:8px}.which button{min-width:28px;height:28px;text-align:center;font:400 13px var(--mono);color:var(--dim);border-bottom:2px solid transparent}.which button:hover{color:var(--ink)}.which [aria-pressed=true]{color:var(--hue);border-color:var(--hue)}#panel.route .body>.acts{padding:0 14px 8px}
 .way{list-style:none;margin:6px 0 4px;padding:0}.way .stop{display:grid;grid-template-columns:24px 1fr;column-gap:9px;width:100%;padding:5px 12px 5px 14px}.way .stop:hover{background:var(--lift)}.way .stop i{grid-row:span 2;height:21px;font:600 11.5px/21px var(--mono);text-align:center;background:var(--hue);color:var(--on)}.way .stop u{display:inline-block;margin-right:7px;padding:0 5px;border:1px solid var(--turn);border-radius:3px;font:600 11.5px/17px var(--mono);text-decoration:none;color:var(--ink)}.way .stop b{font-weight:500;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.way .stop span{font-size:12.5px;line-height:1.35;color:var(--dim);overflow-wrap:anywhere}.way .now .stop{background:var(--lift);box-shadow:inset 3px 0 var(--hue)}
+#panel.report .top{padding-bottom:0}#panel.report .top .outer{padding-bottom:4px}#panel.report .top h2{overflow-wrap:anywhere;padding-bottom:8px}.report .tabs{margin:0 -8px}.report .note{padding:10px 14px 4px}.report section .note{padding-top:2px}.report .by code{flex-basis:100%;font:400 12px/1.45 var(--mono);color:var(--soft);overflow-wrap:anywhere}.report .by.far{border-left-style:dashed}.hotrow{padding-bottom:7px;box-shadow:inset 0 -1px var(--line)}.hotrow .row{padding-bottom:2px;box-shadow:none;border:0}.report .which{flex-wrap:wrap}.hotrow .row span span{display:inline;font-size:inherit}.hotrow .row span strong{font-weight:500;color:var(--ink)}.hotrow .inner{padding:0 10px 2px;font-size:12.5px;color:var(--dim);text-align:left;overflow-wrap:anywhere}.hotrow .inner:hover{color:var(--hue)}
 .outer{display:block;font-size:12.5px;color:var(--soft);padding:2px 0 6px;max-width:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.outer:hover{color:var(--hue)}
 .left1{margin-left:14px;margin-bottom:10px}.left1 .note{flex-basis:100%;margin:2px 0 0;padding:0}
 .by{margin:0 12px 0 25px;padding:4px 0 5px 22px;border-left:2px solid var(--hue);display:flex;flex-wrap:wrap;gap:1px 10px;align-items:baseline;font-size:12.5px}.by em{font:400 12px var(--mono);color:var(--hue);overflow-wrap:anywhere}.by button{font:400 12px var(--mono);color:var(--soft);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding:2px 0}.by button:hover{color:var(--ink)}.by span{flex-basis:100%;color:var(--dim);overflow-wrap:anywhere}.mask .way .stop b{font-size:14.5px}.mask .by{margin-bottom:3px}.mask .warn1{color:var(--red);padding:0 14px 4px;font-size:13.5px;overflow-wrap:anywhere}.acts.inset{padding:0 18px}#panel.mask .deck #play{min-width:92px}.row:disabled{opacity:.6;cursor:default}.apart{padding:9px 14px 5px;color:var(--soft);font-size:13px}
@@ -2035,7 +2036,7 @@ function overview() {
   for (const e of document.querySelectorAll('#key .sf')) e.hidden = !nodes.some(n => n.flow); for (const e of document.querySelectorAll('#key .sv')) e.hidden = !nodes.some(n => n.svc);
   if (listing) { sel = null; listMark(); return dirty(); } if (routing) { sel = null; return dirty(); }
   sel = null; const langs = Object.entries(languagesNow()), sum = langs.reduce((s, l) => s + l[1], 0) || 1, {body} = head(root, root.name, root.summary ? root.about : '', root.stats + (hiddenParts.length ? ', without tests' : ''));
-  explainPart(body, root); waysIn(body, 4); savesPart(body);
+  explainPart(body, root); waysIn(body, 4); savesPart(body); reportPart(body);
   const first = starts(); if (first.length) part(body, 'Try starting here', '', el('div', {className: 'rows'}, ...first.map(f => row(f, f.name, f.path + ', ' + words(f.loc, 'line')))));
   const used = nodes.filter(n => !['project', 'folder', 'file', 'block', 'docs', 'variable'].includes(n.kind) && !isTest(n) && n.fanin > 1).sort((a, b) => b.fanin - a.fanin).slice(0, 6);
   if (used.length) part(body, 'Used the most', 'files', ...used.map(n => { const m = meter(exactName(n), n.fanin / used[0].fanin, n.fanin, 'hot'), b = el('button', {className: m.className, onclick: () => go(n)}, ...m.childNodes); b.style.cssText = m.style.cssText + ';width:100%;min-height:27px'; if (n.hub) b.style.setProperty('--mark', 'var(--red)'); return b; }));
@@ -5026,6 +5027,7 @@ function routeFind(still) { route.found = findRoute(route.from, route.to); route
 function routeSwap() { [route.from, route.to] = [route.to, route.from]; if (route.pick) route.pick = route.from ? 'to' : 'from'; if (route.from && route.to) routeFind(); else routePanel(); dirty(); }
 /* The button at the top and the R key: on, back to the sidebar of the route, off. */
 function routeKey() {
+  if (route && route.of) routeOff();
   if (route) return routing ? routeOff() : routePanel(); const g2 = glance && performance.now() - glance.t < 4000 ? glance.n : null, c = current(); routeStart(live() ? live().n : lens && hot === lens ? lens : g2 || sel || (c.code || c.ent ? c : null));
 }
 const routeButton = n => { const to = n.ent || n.fld || isSys(n) && n.side === 'out'; return el('button', {textContent: to ? 'Route to here' : 'Route from here', title: 'Pick another part, and see how one reaches the other (R)', onclick: () => { routeStart(n); cv.focus({preventScroll: true}); }}); };
@@ -5085,12 +5087,12 @@ function routeFrame(steps) {
 function routeShow() { const w = routeWay(); if (!w) return; route.t0 = 0; remember(); hot = null; marked = null; moveTo(fit(routeFrame(w.steps))); }
 function routeStep(i) { const w = routeWay(); route.step = i; route.t0 = 0; routeMark(); remember(); hot = null; marked = null; const f = routeFrame([w.steps[i]]); moveTo(fit(f, 0, mid(w.steps[i].b.ent || isSys(w.steps[i].b) ? w.steps[i].a : w.steps[i].b))); }
 /* Which parts are on the route: these stay bright, and so does what they are in. */
-const routeLit = () => !!route && !act && (!!routeWay() || !!(route.from || route.to));
+const routeLit = () => !!route && !act && (!!routeWay() || !!(route.from || route.to || route.marks));
 const offRoute = n => !!mask && maskDims(n) || !!routeWay() && !act && !(route.now && route.now.has(n));
 function drawRoute() {
-  const w = routeWay(), now1 = route.now = new Map(), put1 = (n, no) => { if (!now1.has(n)) now1.set(n, []); if (!now1.get(n).includes(no)) now1.get(n).push(no); }; route.lines = []; if (!w) { for (const [n, t] of [[route.from, 'From'], [route.to, 'To']]) if (n) put1(shown(n), t); return; }
+  const w = routeWay(), now1 = route.now = new Map(), put1 = (n, no) => { if (!now1.has(n)) now1.set(n, []); if (!now1.get(n).includes(no)) now1.get(n).push(no); }; route.lines = []; if (!w) { for (const [n, t] of route.marks || [[route.from, 'From'], [route.to, 'To']]) if (n) put1(shown(n), t); return; }
   route.here = current(); let no = 0; w.steps.forEach((l, i) => {
-    if (!i || i === w.cut) no++; const [a, b] = routeStands(l), A = shown(a), B = shown(b); put1(A, no); put1(B, ++no); if (A === B) return; const v = wayOf({up: {n: a}, n: b}); if (!v) return;
+    if (!i || i === w.cut) no++; const [a, b] = routeStands(l), A = shown(a), B = shown(b); put1(A, no); if (!route.of || i < w.steps.length - 1) put1(B, ++no); if (A === B) return; const v = wayOf({up: {n: a}, n: b}); if (!v) return;
     const on = route.step < 0 || route.step === i; g.globalAlpha = on ? 1 : .5; g.strokeStyle = g.fillStyle = P.hue; g.lineWidth = route.step === i ? 3 : 2.2; g.setLineDash(l.sure === false ? [5, 5] : []); g.beginPath(); trace(v.way); g.stroke(); g.setLineDash([]); tip(v.way, 5); route.lines.push({l, i, way: v.way, on});
   });
   if (route.lines.length && !calm.matches && routeLap() < LAPS) moving = true;
@@ -5120,10 +5122,205 @@ function routeFor(a, b) { const at = s => N.get(s) || [...nodes, ...tables].find
 $('route').onclick = () => { routeKey(); if (route && route.pick) cv.focus({preventScroll: true}); };
 addEventListener('keydown', e => {
   if (!M || $('dlg').open || edBox.open || sceneOn() || picking || document.body.classList.contains('running') || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === 'Escape' && route && e.target !== $('q') && $('key').hidden) { e.stopImmediatePropagation(); routeOff(); cv.focus({preventScroll: true}); return; }
+  if (e.key === 'Escape' && (route || reportOn()) && e.target !== $('q') && $('key').hidden) { e.stopImmediatePropagation(); !route || route.of ? reportBack() : routeOff(); cv.focus({preventScroll: true}); return; }
   if (/^r$/i.test(e.key) && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); routeKey(); }
 }, true);
 
+/*
+ * What to know about a project before changing it: files that go round in a cycle, and files to be careful with.
+ *
+ * A circle: a file uses another one, and over one or more steps that one uses the first again. In Python, JavaScript and TypeScript a step
+ * is an import, exactly as it is written, and in C and C++ an #include. In other languages files also reach each other without one, so
+ * there any use counts that the map is sure of. A link that is only a best guess never makes a circle: what would be one with it is told apart, as `maybe`.
+ *
+ * This text also goes into the page (src/build.sh), so that the page, the command and the AI all say the same.
+ */
+const REPORT = (() => {
+  const USES = new Set(['imports', 'calls', 'references', 'extends']), BYIMPORT = /^(python|javascript|typescript|tsx|jsx|c|cpp)$/, HEADERS = /^(c|cpp)$/;
+  const SIDE = /(^|[\/_.-])(tests?|specs?|__tests__|testing|examples?|benchmarks?|docs?|samples?|e2e|fixtures?|mocks?)([\/_.-]|$)|Tests?(\/|\.\w+$)|(^|\/)conftest\.py$/;
+  /* How firm a step is. At the top: it runs when the file is loaded. Further down: only when that code runs. Only types: gone when it runs. */
+  const TOP = 3, LATER = 2, TYPES = 1;
+  function firmness(lines, line, language, inside) {
+    if (HEADERS.test(language)) return TOP; const at = lines[line - 1] || '';
+    if (language === 'python') {
+      let far = at.search(/\S/); for (let i = line - 2; i >= 0 && far > 0; i--) { const t = lines[i], n = t.search(/\S/); if (n < 0 || n >= far || t[n] === '#') continue; far = n; if (/^\s*if\s+(\w+\.)?TYPE_CHECKING\s*:/.test(t)) return TYPES; if (/^\s*(async\s+)?def\s/.test(t)) return LATER; }
+      return inside ? LATER : TOP;
+    }
+    let i = line - 1; while (i > 0 && line - i < 200 && !/^\s*(import|export)\b/.test(lines[i])) { if (/^\s*(const|let|var|return|if|function)\b|;\s*$/.test(lines[i]) && i < line - 1) break; i--; }
+    const said = lines.slice(i, line).join(' ');
+    if (/^\s*(import|export)\b(?!\s*\()/.test(said)) { if (/^\s*(import|export)\s+type\s+(?!from\b|,)/.test(said)) return TYPES; const m = said.match(/^\s*(?:import|export)\s*\{([^}]*)\}/), names = m ? m[1].replace(/\/\*.*?\*\//g, '').split(',').map(s => s.trim()).filter(Boolean) : []; return names.length && names.every(s => /^type\s+\w/.test(s)) ? TYPES : TOP; }
+    return inside || /^\s/.test(at) || /\bimport\s*\(/.test(at) ? LATER : TOP;
+  }
+
+  /* Python: `from . import tools` names a file beside this one. It needs nothing of the package that both are in, only that file.
+   * The package must be the one after "from": in `from shop import tools` a folder tools is what is loaded. */
+  function onlyFiles(lines, line, pack, has, own) {
+    let i = line - 1; while (i > 0 && line - i < 60 && !/^\s*(from|import)\s/.test(lines[i])) i--; let t = ''; for (let j = i; j < lines.length && j < i + 200; j++) { t += lines[j].replace(/#.*/, '').replace(/\\$/, '') + ' '; if (!/\\$/.test(lines[j]) && (!t.includes('(') || t.includes(')'))) break; }
+    const m = t.match(/^\s*from\s+(\.*)(\S*)\s+import\s+\(?([^)]*)/), dir = pack.replace(/__init__\.pyi?$/, ''); if (!m) return false;
+    const under = m[1] ? own.split('/').slice(0, -m[1].length) : [], base = [...under, ...m[2].split('.').filter(Boolean)].join('/') + '/'; if (m[1] ? dir !== base && dir + '/' !== base : !('/' + dir).endsWith('/' + base)) return false;
+    return m[3].split(',').map(s => s.trim().split(/\s+/)[0]).filter(Boolean).every(n => has(dir + n + '.py') || has(dir + n + '/__init__.py'));
+  }
+
+  /* Groups in which every one reaches every other (Tarjan), without calling itself, so a long chain does no harm. */
+  function groups(next) {
+    const no = new Map(), low = new Map(), on = new Set(), stack = [], out = []; let count = 0;
+    for (const start of next.keys()) {
+      if (no.has(start)) continue; const work = [[start, null]];
+      while (work.length) {
+        const top = work[work.length - 1], v = top[0]; if (!top[1]) { no.set(v, count); low.set(v, count++); stack.push(v); on.add(v); top[1] = [...(next.get(v) || new Map()).keys()][Symbol.iterator](); }
+        const s = top[1].next();
+        if (!s.done) { const w = s.value; if (!no.has(w)) work.push([w, null]); else if (on.has(w)) low.set(v, Math.min(low.get(v), no.get(w))); continue; }
+        work.pop(); if (work.length) { const u = work[work.length - 1][0]; low.set(u, Math.min(low.get(u), low.get(v))); }
+        if (low.get(v) === no.get(v)) { const g = []; let w; do { w = stack.pop(); on.delete(w); g.push(w); } while (w !== v); if (g.length > 1) out.push(g.sort()); }
+      }
+    }
+    return out;
+  }
+  /* The shortest way from one to another, over links that `ok` lets through. */
+  function way(next, from, to, ok) {
+    const by = new Map([[from, null]]), row = [from];
+    for (let i = 0; i < row.length; i++) for (const [w, l] of next.get(row[i]) || []) { if (by.has(w) || !ok(l, w)) continue; by.set(w, row[i]); if (w === to) { const out = [w]; for (let p = row[i]; p !== null; p = by.get(p)) out.unshift(p); return out; } row.push(w); }
+    return null;
+  }
+  const turned = ring => { let i = 0; ring.forEach((v, j) => { if (v < ring[i]) i = j; }); return [...ring.slice(i), ...ring.slice(0, i)]; };
+  /* The short circles in one group: for each link, the shortest way back. The firmest first, then the shortest. */
+  function rings(group, next) {
+    const own = new Set(group), links = []; for (const a of group) for (const [b, l] of next.get(a)) if (own.has(b)) links.push([a, b, l]);
+    const back = ([a, b]) => next.get(b).has(a) ? 0 : 1, most = Math.max(60, Math.floor(6e6 / links.length)); links.sort((x, y) => back(x) - back(y) || y[2].firm - x[2].firm);
+    const seen = new Map(), take = ring => { ring = turned(ring); const key = ring.join('\n'); if (!seen.has(key)) seen.set(key, {files: ring, steps: ring.map((a, i) => next.get(a).get(ring[(i + 1) % ring.length]))}); };
+    for (const [a, b, l] of links.slice(0, most)) for (const firm of l.firm > TYPES ? [l.firm, TYPES] : [TYPES]) { const w = way(next, b, a, (l, w) => own.has(w) && l.firm >= firm); if (w) { take(w); break; } }
+    return [...seen.values()].map(r => ({...r, firm: Math.min(...r.steps.map(s => s.firm)), least: Math.min(...r.steps.map(s => s.count))})).sort((x, y) => y.firm - x.firm || x.files.length - y.files.length || x.least - y.least || (x.files.join() < y.files.join() ? -1 : 1));
+  }
+
+  /* data: nodes and edges of the map. text(path): the code. test(path): left out. history: {files: {path: changes}} or nothing. */
+  function make({nodes, edges, text, test = p => SIDE.test(p), history = null}) {
+    const byId = new Map(nodes.map(n => [n.id, n])), files = new Map(), fileOf = id => { const i = id.indexOf('#'); return i < 0 ? id : id.slice(0, i); }, held = new Map(), linesOf = p => { if (!held.has(p)) held.set(p, (text(p) || '').split('\n')); return held.get(p); };
+    for (const n of nodes) if (n.kind === 'file' && !(n.change && (n.change === 'removed' || n.change.s === 'removed')) && !test(n.path)) files.set(n.id, {id: n.id, path: n.path, loc: n.loc || 0, language: n.language, users: new Set(), long: null});
+    for (const n of nodes) { const f = /^(function|method)$/.test(n.kind) && files.get(fileOf(n.id)); if (f && n.loc && (!f.long || n.loc > f.long.loc)) f.long = {id: n.id, name: n.name, loc: n.loc}; }
+    const inTests = id => { for (let n = byId.get(id); n && n.kind !== 'file'; n = byId.get(n.parent && n.parent.id || n.parent)) if (n.kind === 'module' && /^tests?$/.test(n.name)) return true; return false; };
+    const sure = new Map([...files.keys()].map(id => [id, new Map()])), all = new Map([...files.keys()].map(id => [id, new Map()])), firm = new Map();
+    const put = (net, a, b, step, f, isSure) => { let l = net.get(a).get(b); if (!l) net.get(a).set(b, l = {from: a, to: b, count: 0, firm: f, sure: isSure, at: step}); l.count++; if (isSure && !l.sure) { l.sure = true; l.at = step; } else if (f > l.firm && isSure === l.sure) l.at = step; l.firm = Math.max(l.firm, f); };
+    for (const e of edges) {
+      if (!USES.has(e.kind) || e.change === 'removed') continue; const a = fileOf(e.from), b = fileOf(e.to), A = files.get(a); if (a === b || !A || !files.has(b)) continue; const rust = A.language === 'rust'; if (rust && inTests(e.from)) continue;
+      const exact = BYIMPORT.test(A.language), from = byId.get(e.from), inside = !!from && /^(function|method)$/.test(from.kind);
+      for (const s of e.sites || []) {
+        const line = linesOf(a)[s.line - 1] || ''; if (rust && /^\s*(pub(\([^)]*\))?\s+)?mod\s+\w+\s*;/.test(line)) continue;
+        /* A header between < and > is looked for in the system first, so it need not be the one of this project. */
+        const isSure = e.confidence === 'resolved' && !s.guessed && !/^\s*#\s*include\s*<[^\/>]*>/.test(line); if (A.language === 'python' && e.kind === 'imports' && e.to === b && /(^|\/)__init__\.pyi?$/.test(b) && onlyFiles(linesOf(a), s.line, b, p => byId.has(p), a)) continue;
+        /* In C a header names what another file makes: that is a promise, not a use. */
+        if (isSure && !(HEADERS.test(A.language) && e.kind === 'references')) files.get(b).users.add(a);
+        if (exact && (e.kind !== 'imports' || e.to !== b)) continue; const f = exact ? firmness(linesOf(a), s.line, A.language, inside) : TOP, step = {id: e.from, to: e.to, kind: e.kind, line: s.line};
+        if (isSure) put(sure, a, b, step, f, true); put(all, a, b, step, f, isSure);
+      }
+    }
+    const lang = g => g.every(id => BYIMPORT.test(files.get(id).language)), heads = g => g.every(id => HEADERS.test(files.get(id).language)), crosses = ring => new Set(ring.map(id => id.split('/').slice(0, -1).join('/'))).size > 1;
+    const firmest = g => { const own = new Set(g); for (const f of [TOP, LATER]) if (groups(new Map(g.map(a => [a, new Map([...sure.get(a)].filter(([b, l]) => own.has(b) && l.firm >= f))]))).length) return f; return TYPES; };
+    const found = groups(sure).map(g => { const r = rings(g, sure); return {files: g, rings: r, firm: firmest(g), byImport: lang(g), headers: heads(g), crosses: crosses(g)}; }).sort((x, y) => y.byImport - x.byImport || y.firm - x.firm || y.files.length - x.files.length || (x.files[0] < y.files[0] ? -1 : 1));
+    /* Only with a best guess: a link that would tie together what no sure circle does. */
+    const home = new Map(); found.forEach((c, i) => c.files.forEach(id => home.set(id, i))); const maybe = new Map();
+    for (const g of groups(all)) { const own = new Set(g); for (const a of g) for (const [b, l] of all.get(a)) { if (l.sure || !own.has(b) || home.has(a) && home.get(a) === home.get(b) || maybe.size >= 50) continue; const w = way(sure, b, a, () => true); if (!w || w.length > 6) continue; const ring = turned(w); maybe.set(ring.join('\n'), {files: ring, steps: ring.map((x, i) => all.get(x).get(ring[(i + 1) % ring.length])), firm: TOP}); } }
+    const guessed = [...maybe.values()].sort((x, y) => x.files.length - y.files.length || (x.files.join() < y.files.join() ? -1 : 1));
+
+    /* Folders side by side that use each other. */
+    const inFolder = new Map(); for (const [a, to] of sure) for (const [b, l] of to) {
+      const p = a.split('/'), q = b.split('/'); let i = 0; while (p[i] === q[i]) i++; if (i >= p.length - 1 || i >= q.length - 1) continue;
+      const at = p.slice(0, i).join('/'), x = p.slice(0, i + 1).join('/'), y = q.slice(0, i + 1).join('/'); if (!inFolder.has(at)) inFolder.set(at, new Map()); const net = inFolder.get(at); for (const f of [x, y]) if (!net.has(f)) net.set(f, new Map());
+      const old = net.get(x).get(y); if (!old) net.get(x).set(y, {from: x, to: y, count: l.count, links: 1, firm: l.firm, sure: true, at: l.at, best: l}); else { old.count += l.count; old.links++; if (l.firm > old.firm || l.firm === old.firm && l.count > old.best.count) { old.at = l.at; old.best = l; } old.firm = Math.max(old.firm, l.firm); }
+    }
+    const folders = [...inFolder].flatMap(([at, net]) => groups(net).map(g => { const r = rings(g, net); return {at, files: g, rings: r, firm: r[0].firm}; })).sort((x, y) => x.at.split('/').length - y.at.split('/').length || y.files.length - x.files.length || (x.at < y.at ? -1 : 1));
+
+    /* Files that stand out: among the first of the project in at least two of three ways. The first are a tenth of the files, but no more than 30. Nothing is added up into a mark that nobody can check. */
+    const list = [...files.values()].map(f => ({id: f.id, path: f.path, loc: f.loc, users: f.users.size, changes: history ? history.files[f.path] || 0 : null, long: f.long, circle: home.has(f.id)})), WAYS = [['users', 3], ['loc', 100], ...(history ? [['changes', 3]] : [])], cut = {}, first = Math.max(3, Math.min(30, Math.ceil(files.size / 10)));
+    for (const [k, least] of WAYS) { const v = list.map(f => f[k]).sort((a, b) => b - a); cut[k] = Math.max(least, v[Math.min(v.length, first) - 1] || 0); }
+    const rank = {}; for (const [k] of WAYS) { const v = list.map(f => f[k]).sort((a, b) => a - b); rank[k] = x => { let lo = 0, hi = v.length; while (lo < hi) { const m = lo + hi >> 1; if (v[m] < x) lo = m + 1; else hi = m; } return lo / v.length; }; }
+    const hot = list.map(f => ({...f, why: WAYS.filter(([k]) => f[k] >= cut[k]).map(([k]) => k)})).filter(f => f.why.length > 1).map(f => ({...f, sum: WAYS.reduce((s, [k]) => s + rank[k](f[k]), 0)})).sort((a, b) => b.why.length - a.why.length || b.sum - a.sum || (a.path < b.path ? -1 : 1));
+    return {files: files.size, cycles: found, folders, maybe: guessed, hot, cut, first, history: history ? {commits: history.commits, since: history.since, until: history.until, part: history.part} : null};
+  }
+
+  const several = (n, one, many = one + 's') => n.toLocaleString('en') + ' ' + (n === 1 ? one : many);
+  /* What a circle means, in one sentence. */
+  function means(c) {
+    if (!c.byImport) return 'These languages allow this. It means that none of these files can be understood, or moved elsewhere, without the others.';
+    if (c.headers) return 'These files include each other. Which one comes first decides what is known by then.';
+    return c.firm === TOP ? 'Each import stands at the top of its file, so the files load each other. Which one is loaded first can matter.' : c.firm === LATER ? 'It closes only over an import that stands further down, which runs when that code runs. That is often done on purpose, to get round a cycle.' : 'It closes only over an import of types, which is gone when the code runs. It ties the files together for the reader, not for the program.';
+  }
+  const whyHot = (f, h) => [`${several(f.users, 'other file uses', 'other files use')} it`, several(f.loc, 'line'), ...(h ? [`changed ${several(f.changes, 'time')}`] : [])];
+  const span = h => h.since.slice(0, 7) === h.until.slice(0, 7) ? `in ${h.until.slice(0, 7)}` : `from ${h.since.slice(0, 10)} to ${h.until.slice(0, 10)}`;
+  /* All of it as text, for a terminal, a file or an AI. */
+  function told(r, name, text, unknown) {
+    const out = [`# Cycles and hotspots of ${name}`, '', `Read from the code of ${several(r.files, 'file')}, without tests and examples.${unknown ? ` ${several(unknown, 'call')} could not be followed, so a cycle can be missing.` : ''}`], code = s => ((text(s.at.id.split('#')[0]) || '').split('\n')[s.at.line - 1] || '').trim().slice(0, 140);
+    const ring = x => x.steps.flatMap(s => [`- ${s.from} -> ${s.to}${s.sure ? '' : '  [only a best guess]'}`, `  ${s.at.id.split('#')[0]}:${s.at.line}  \`${code(s).replace(/`/g, "'")}\`${s.count > 1 ? `  and ${several(s.count - 1, 'more place')}` : ''}`]), most = (list, n) => list.length > n ? ['', `... and ${list.length - n} more of these`] : [];
+    out.push('', `## Files in a cycle: ${r.cycles.length || 'none'}`); r.cycles.slice(0, 15).forEach((c, i) => out.push('', `### ${i + 1}. ${several(c.files.length, 'file')}`, '', means(c), '', ...(c.files.length > c.rings[0].files.length ? [`All of them lead to each other. The first of ${several(c.rings.length, 'short cycle')} in it:`, ''] : []), ...ring(c.rings[0]))); out.push(...most(r.cycles, 15));
+    out.push('', `## Folders in a cycle: ${r.folders.length || 'none'}`); r.folders.slice(0, 15).forEach((c, i) => out.push('', `### ${i + 1}. ${several(c.files.length, 'folder')} in ${c.at || name}`, '', ...ring(c.rings[0]))); out.push(...most(r.folders, 15));
+    if (r.maybe.length) { out.push('', `## Perhaps a cycle: ${r.maybe.length}`, '', 'Each has a step that is only a best guess. Read that line before you believe it.'); r.maybe.slice(0, 5).forEach(m => out.push('', ...ring(m))); out.push(...most(r.maybe, 5)); }
+    out.push('', `## Hotspots: ${r.hot.length || 'none'}`, '', `Files that are among the first ${r.first} here in at least two ways: used by many files${r.history ? ', long, or changed often' : ', and long'}. It says where to look, not that the code is bad.`, ...(r.hot.length ? [''] : []));
+    r.hot.slice(0, 20).forEach((f, i) => out.push(`${i + 1}. ${f.path}: ${whyHot(f, r.history).join(', ')}${f.long ? `. Longest function: ${f.long.name}, ${several(f.long.loc, 'line')}` : ''}`)); out.push(...most(r.hot, 20)); out.push('', r.history ? `Changes are counted in ${several(r.history.commits, 'commit')} ${span(r.history)}${r.history.part ? ', because this copy of the project has no older ones' : ''}.` : 'How often files change is not known, because git could not tell.');
+    return out.join('\n') + '\n';
+  }
+  const ofMap = data => { const text = p => data.sources[p]; return told(make({nodes: data.nodes, edges: data.edges, text, history: data.history}), data.project.name, text, data.project.calls.unknown); };
+  return {make, ofMap, means, whyHot, span, several, TOP, LATER, TYPES, SIDE};
+})();
+/* ---- Cycles and hotspots: what report.js one folder up finds, in the sidebar, each with its place on the map. A cycle is shown as a route
+   that ends where it begins, and hotspots as numbers on the parts they are in: `route.of` says that a route is one of these. ---- */
+let reported = null, reportAt = {tab: '', cycle: null, ring: 0};
+function report() {
+  if (reported && reported.root === root) return reported; const r = REPORT.make({nodes: M.nodes, edges: M.edges, text: p => M.sources[p], test: p => REPORT.SIDE.test(p) || !N.has(p), history: M.history || null});
+  reportAt = {tab: '', cycle: null, ring: 0}; return reported = Object.assign(r, {root});
+}
+const reportOn = () => routing && $('panel').classList.contains('report'), lastOf = id => id.split('/').pop() || root.name;
+/* Many files are called index.js or __init__.py: those bring their folder along. */
+const fileSay = id => N.get(id) && N.get(id).kind === 'file' ? called(N.get(id)) : lastOf(id), ringSay = files => files.length > 4 ? [...files.slice(0, 3).map(fileSay), '…', fileSay(files[files.length - 1])].join(' → ') : files.map(fileSay).join(' → ');
+function reportMarks(marks, steps) { if (route) route = null; $('route').setAttribute('aria-pressed', false); if (marks || steps) route = {of: 'report', from: null, to: null, pick: null, marks: marks || null, found: steps ? {ways: [{steps}]} : null, at: 0, step: -1, t0: 0}; dirty(); }
+function reportOpen() { if (reportOn()) return reportOff(); if (mask) maskClose(); if (act) stopFollow(); const r = report(); reportAt.cycle = null; reportAt.tab ||= r.cycles.length || r.folders.length || !r.hot.length ? 'cycles' : 'hot'; reportList(); aside(); }
+function reportOff() { const on = reportOn(); reportMarks(); if (on) shutSide(); }
+/* Escape: from one cycle back to all of them, and from there back to the map. */
+function reportBack() { if (reportOn() && reportAt.cycle) { reportAt.cycle = null; reportList(); } else reportOff(); }
+function reportHead(name, about) { sel = null; const h = head(root, name, about, ''); h.top.querySelector('.kind').remove(); routing = true; sideState(); $('panel').classList.add('route', 'report'); $('panel').setAttribute('aria-label', 'Cycles and hotspots'); return h; }
+/* Pointing at a row brings up what it is about on the map. */
+const pointing = (b, n) => { b.onpointerenter = e => { if (e.pointerType === 'touch' || !n) return; const s = shown(n); if (s !== root) { hot = s; dirty(); } }; b.onpointerleave = () => { if (hot) { hot = null; dirty(); } }; return b; };
+function reportRows(list, make, most = 12) {
+  const slot = el('div', {className: 'rows'}); slot.append(...list.slice(0, most).map(make)); if (list.length <= most) return [slot]; const b = el('button', {className: 'more', textContent: 'Show ' + (list.length - most).toLocaleString('en') + ' more', onclick: () => { slot.append(...list.slice(most).map((v, i) => make(v, i + most))); b.remove(); }}); return [slot, b];
+}
+function reportList() {
+  const r = report(), {top, body} = reportHead('Cycles and hotspots', ''), cycles = r.cycles.length + r.folders.length, note = text => el('p', {className: 'note', textContent: text}), fine = text => body.append(el('section', {className: 'fine'}, note(text)));
+  top.append(el('div', {className: 'tabs'}, ...[['cycles', 'Cycles', cycles], ['hot', 'Hotspots', r.hot.length]].map(([key, name, n]) => { const b = el('button', {textContent: name + ' ' + n.toLocaleString('en'), onclick: () => { reportAt.tab = key; reportList(); if (key === 'hot' && current() !== root) whole(); $('panel').querySelector('.tabs [aria-pressed=true]').focus(); }}); b.setAttribute('aria-pressed', reportAt.tab === key); return b; })));
+  if (reportAt.tab === 'hot') {
+    const h = r.history, list = r.hot; reportMarks(list.slice(0, 20).map((f, i) => [N.get(f.id), i + 1]).filter(m => m[0]));
+    body.append(note(list.length ? 'Read these first, and be careful when you change them. Each is among the first ' + r.first + ' here in at least two ways' + (h ? ': used by many files, long, or changed often.' : ': used by many files, and long.') : 'No file stands out in more than one way.'));
+    if (list.length) body.append(...reportRows(list, (f, i) => {
+      const say = REPORT.whyHot(f, h), keys = ['users', 'loc', 'changes'], b = row(N.get(f.id), plainPath(f.path).split('/').slice(-2).join('/'), '', i + 1), box = el('div', {className: 'hotrow'}, pointing(b, N.get(f.id))); b.title = f.path; b.lastChild.append(...say.flatMap((t, j) => [...(j ? [', '] : []), el(f.why.includes(keys[j]) ? 'strong' : 'span', {textContent: t})]));
+      if (f.long && N.get(f.long.id)) box.append(el('button', {className: 'inner', textContent: 'Its longest function: ' + f.long.name + ', ' + words(f.long.loc, 'line'), onclick: () => go(N.get(f.long.id))})); return box;
+    }));
+    fine('Bright is what a file stands out in: used by ' + words(r.cut.users, 'other file') + ' or more, ' + words(r.cut.loc, 'line') + ' or more' + (h ? ', changed ' + words(r.cut.changes, 'time') + ' or more. Changes are counted in ' + words(h.commits, 'commit') + ' ' + REPORT.span(h) + (h.part ? ', because the copy of the project here has no older ones' : '') + '.' : '. How often files change is not known here, because git could not tell.') + ' Best guesses, tests and examples do not count. It says where to look, not that the code is bad.');
+    return void dirty();
+  }
+  reportMarks(); const open = c => () => { reportAt.cycle = c; reportAt.ring = 0; reportCycle(true); }, line = (c, name, about) => { const b = el('button', {className: 'row', title: c.files.join('\n'), onclick: open(c)}, el('b', {textContent: name}), el('span', {textContent: about})); return pointing(b, N.get(c.files[0])); };
+  if (!cycles) body.append(note('No cycle was found among ' + words(r.files, 'file') + '. Each file can be read after those it uses.')); else body.append(note('In a cycle, a file uses another one that, over one or more steps, uses it again. None of them can be understood without the others.'));
+  if (r.cycles.length) part(body, 'Files', r.cycles.length + '', ...reportRows(r.cycles, c => line(c, ringSay(c.rings[0].files), (c.files.length > c.rings[0].files.length ? words(c.files.length, 'file') + ' that all lead to each other' : words(c.files.length, 'file')) + (!c.byImport || c.firm === REPORT.TOP ? '' : c.firm === REPORT.TYPES ? ', only by types' : ', not while loading'))));
+  if (r.folders.length) part(body, 'Folders', r.folders.length + '', ...reportRows(r.folders, c => line(c, c.files.length > 4 ? words(c.files.length, 'folder') + ', such as ' + ringSay(c.rings[0].files) : ringSay(c.rings[0].files), 'in ' + (c.at ? plainPath(c.at) : root.name))));
+  if (r.maybe.length) part(body, 'Perhaps', r.maybe.length + '', note('Only a cycle if a best guess is right.'), ...reportRows(r.maybe.map(m => ({files: m.files, rings: [m], guess: true})), c => line(c, ringSay(c.files), words(c.files.length, 'file')), 5));
+  const c = M.project.calls || {}; fine('Read from the code of ' + words(r.files, 'file') + ', without tests and examples. ' + (c.unknown ? 'This project has ' + words(c.unknown, 'call') + ' that could not be followed, and what is only tied together while the code runs does not show either.' : 'What is only tied together while the code runs does not show.')); dirty();
+}
+/* One group: its short cycles, one at a time, each step with the line that proves it. */
+function reportCycle(move) {
+  const c = reportAt.cycle, folder = c.at !== undefined, ring = c.rings[reportAt.ring], unit = folder ? 'folder' : 'file', steps = ring.steps.map(s => ({a: N.get(s.from), b: N.get(s.to), kind: s.at.kind, sure: s.sure, line: s.at.line, s})).filter(l => l.a && l.b), {top, body} = reportHead(c.files.length > ring.files.length ? words(c.files.length, unit) + ' in a cycle' : ringSay(ring.files), '');
+  top.prepend(el('button', {className: 'outer', textContent: '← All cycles', onclick: reportBack})); reportMarks(null, steps.length === ring.steps.length ? steps : null);
+  const say = t => body.append(el('p', {className: 'note rnote', textContent: t}));
+  say(folder ? 'These folders use each other, so none of them can be read, moved or tested as a whole without the others.' + (ring.files.length > 1 ? ' It need not be one file that goes round.' : '') : c.guess ? 'One step here is only a best guess, drawn as a broken line. Look at that line of code to know whether this is a cycle.' : REPORT.means({...c, firm: ring.firm}));
+  const shownRings = c.rings.slice(0, 12); if (shownRings.length > 1) { say('Every one of them leads to every other. ' + (c.rings.length > 12 ? 'The first 12 cycles, the shortest of each kind first:' : 'These are the short cycles in it:')); body.append(el('div', {className: 'which', role: 'group', ariaLabel: 'Cycles'}, ...shownRings.map((x, i) => { const b = el('button', {textContent: i + 1, title: ringSay(x.files), onclick: () => { reportAt.ring = i; reportCycle(true); $('panel').querySelector('.which [aria-pressed=true]').focus(); }}); b.setAttribute('aria-pressed', i === reportAt.ring); return b; }))); }
+  const ol = el('ol', {className: 'way'}), stop = (n, id, no, i) => { const li = el('li', {}, el('button', {className: 'stop', title: id + '\nSee this step on the map', onclick: () => route && routeStep(i)}, el('i', {textContent: no}), el('b', {}, ...fileSay(id).split(/(?<=[._\/])/).flatMap(t => [t, el('wbr')])), el('span', {textContent: plainPath(id)}))); li.dataset.step = i; return li; };
+  const few = Math.min(...ring.steps.map(s => s.count)), one = ring.steps.filter(s => s.count === few).length === 1;
+  ring.steps.forEach((s, i) => {
+    const li = stop(N.get(s.from), s.from, i + 1, i), code = (fileText(s.at.id.split('#')[0]).split('\n')[s.at.line - 1] || '').trim(), by = el('div', {className: 'by' + (s.sure ? '' : ' far')}, el('em', {textContent: stepSay({kind: s.at.kind, a: N.get(s.at.id) || root, b: N.get(s.at.to) || root}) + (folder ? ', in ' + fileSay(s.at.id.split('#')[0]) : '')})), at = N.get(s.at.id) || N.get(s.at.id.split('#')[0]);
+    if (at) by.append(el('button', {textContent: 'line ' + s.at.line, title: 'See it in the code', onclick: () => go(at, s.at.line)})); by.append(el('code', {textContent: code.length > 160 ? code.slice(0, 159) + '…' : code}));
+    const more = [s.count > 1 ? 'and ' + words(s.count - 1, 'more place') + (folder && s.links > 1 ? ', from ' + s.links + ' pairs of files' : '') : '', one && ring.steps.length > 1 && s.count === few ? 'the fewest places of all steps, so the easiest to look at if you want to undo the cycle' : '', c.byImport && s.firm === REPORT.LATER ? 'runs only when that code runs' : c.byImport && s.firm === REPORT.TYPES ? 'only types, gone when the code runs' : '', s.sure ? '' : 'best guess'].filter(Boolean).join('; '); if (more) by.append(el('span', {textContent: upper(more)})); li.append(by); ol.append(li);
+  });
+  ol.append(el('li', {className: 'apart', textContent: 'and so back to ' + fileSay(ring.files[0])})); body.append(ol);
+  if (c.files.length > ring.files.length) part(body, 'All of them', c.files.length + '', ...reportRows(c.files, id => { const n = N.get(id); return n ? pointing(row(n, fileSay(id), plainPath(id)), n) : el('div', {className: 'row', textContent: id}); }, 8));
+  if (move && route) routeShow(); dirty();
+}
+/* In the sidebar of someone who is new here. */
+function reportPart(body) { if (alone() || nodes.filter(n => n.kind === 'file').length < 4) return; part(body, 'Before you change something', '', el('div', {className: 'rows'}, el('button', {className: 'row', onclick: () => reportOpen()}, el('b', {textContent: 'Cycles and hotspots'}), el('span', {textContent: 'Files that need each other, and files to be careful with'})))); }
 /* ---- Only the code: the map without its tests. The tests are left out before the map is laid out, so the code gets all the room,
    and "used by" and the other numbers count only code. What runs them still knows them: see everyPart() and hiddenBy. ---- */
 let testsOff = false, hiddenParts = [], testCount = 0; try { testsOff = localStorage.getItem('codemap-tests') === 'off'; } catch {}
@@ -6518,7 +6715,8 @@ const MENUS = [
     {icon: 'M6 20V4M6 5h12l-3 4 3 4H6', name: 'Where to start', says: 'What this code is, and where it begins', there: () => !alone(), go: () => { listing = routing = false; hot = null; overview(); aside(); }},
     {icon: 'list', name: 'List', says: 'All files, types and functions, to sort', key: 'L', there: () => phrase('list') && !alone(), go: press('list'), on: () => listing && !reviewing()},
     {icon: 'side', name: 'Details', says: 'All about the part you are at, in a sidebar', key: 'D', go: press('side'), on: () => !$('panel').hidden && !listing && !routing}, '-',
-    {icon: 'route', name: 'Route', says: 'Pick two parts and see how one reaches the other', key: 'R', there: () => !alone(), go: press('route'), on: () => !!route},
+    {icon: 'route', name: 'Route', says: 'Pick two parts and see how one reaches the other', key: 'R', there: () => !alone(), go: press('route'), on: () => !!route && !route.of},
+    {icon: 'M4.500 9a8 8 0 0114-2.500M19 3v4h-4M19.500 15a8 8 0 01-14 2.500M5 21v-4h4', name: 'Cycles and hotspots', says: 'Files that go round in a cycle, and files to be careful with', there: () => !alone(), go: () => reportOpen(), on: () => reportOn()},
     {icon: 'runbtn', name: 'Play a scenario', says: 'Watch what happens in the code, step by step', there: () => phrase('runbtn') && !alone(), go: press('runbtn')},
     {icon: 'M3 5h6v5H3zM15 5h6v5h-6zM9 14h6v5H9zM9 7.500h6M18 10v6.500h-3', name: 'Flows', says: 'One process as a few parts, each open to its real code', there: () => flowsHere().length > 0, go: () => flowsShow(), on: () => !!mask && !onSketch()},
     {icon: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8', name: 'Sketches', says: 'Ideas that have no code yet, drawn from a description and not proven', there: () => sketchesHere().length > 0, go: () => sketchesShow(), on: () => onSketch()},
@@ -6579,7 +6777,7 @@ function showOns() {
     if (hiddenParts.length) list.push(['Tests hidden', 'Show the tests again (T)', toggleTests]);
     if (only) list.push([upper(((SYS[only] || {}).many || (ROLE[only] || [])[1] || 'one kind')) + ' lit up', 'Show everything again', () => setOnly(only)]);
     if (mask && !alone()) list.push([(isSeq(mask.d) ? 'Sequence: ' : onSketch() ? 'Sketch, not proven: ' : 'Flow: ') + (mask.d.title.length > 34 ? mask.d.title.slice(0, 33) + '…' : mask.d.title), 'Back to the whole map (Escape)', () => maskClose()]);
-    if (route) list.push(['Route', 'Take the route off the map (Escape)', routeOff]);
+    if (route && route.of) list.push([route.marks ? 'Hotspots' : 'A cycle', 'Take the marks off the map (Escape)', reportOff]); else if (route) list.push(['Route', 'Take the route off the map (Escape)', routeOff]);
   }
   const key = list.map(v => v[0]).join(); if (key === onsKey) return; onsKey = key;
   $('ons').replaceChildren(...list.map(([name, why, off]) => el('button', {className: 'ison', title: why, ariaLabel: name + '. ' + why, onclick: () => { off(); showOns(); cv.focus({preventScroll: true}); }}, el('span', {textContent: name}), el('i', {textContent: '×'}))));

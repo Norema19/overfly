@@ -105,6 +105,7 @@ function routeFind(still) { route.found = findRoute(route.from, route.to); route
 function routeSwap() { [route.from, route.to] = [route.to, route.from]; if (route.pick) route.pick = route.from ? 'to' : 'from'; if (route.from && route.to) routeFind(); else routePanel(); dirty(); }
 /* The button at the top and the R key: on, back to the sidebar of the route, off. */
 function routeKey() {
+  if (route && route.of) routeOff();
   if (route) return routing ? routeOff() : routePanel(); const g2 = glance && performance.now() - glance.t < 4000 ? glance.n : null, c = current(); routeStart(live() ? live().n : lens && hot === lens ? lens : g2 || sel || (c.code || c.ent ? c : null));
 }
 const routeButton = n => { const to = n.ent || n.fld || isSys(n) && n.side === 'out'; return el('button', {textContent: to ? 'Route to here' : 'Route from here', title: 'Pick another part, and see how one reaches the other (R)', onclick: () => { routeStart(n); cv.focus({preventScroll: true}); }}); };
@@ -164,12 +165,12 @@ function routeFrame(steps) {
 function routeShow() { const w = routeWay(); if (!w) return; route.t0 = 0; remember(); hot = null; marked = null; moveTo(fit(routeFrame(w.steps))); }
 function routeStep(i) { const w = routeWay(); route.step = i; route.t0 = 0; routeMark(); remember(); hot = null; marked = null; const f = routeFrame([w.steps[i]]); moveTo(fit(f, 0, mid(w.steps[i].b.ent || isSys(w.steps[i].b) ? w.steps[i].a : w.steps[i].b))); }
 /* Which parts are on the route: these stay bright, and so does what they are in. */
-const routeLit = () => !!route && !act && (!!routeWay() || !!(route.from || route.to));
+const routeLit = () => !!route && !act && (!!routeWay() || !!(route.from || route.to || route.marks));
 const offRoute = n => !!mask && maskDims(n) || !!routeWay() && !act && !(route.now && route.now.has(n));
 function drawRoute() {
-  const w = routeWay(), now1 = route.now = new Map(), put1 = (n, no) => { if (!now1.has(n)) now1.set(n, []); if (!now1.get(n).includes(no)) now1.get(n).push(no); }; route.lines = []; if (!w) { for (const [n, t] of [[route.from, 'From'], [route.to, 'To']]) if (n) put1(shown(n), t); return; }
+  const w = routeWay(), now1 = route.now = new Map(), put1 = (n, no) => { if (!now1.has(n)) now1.set(n, []); if (!now1.get(n).includes(no)) now1.get(n).push(no); }; route.lines = []; if (!w) { for (const [n, t] of route.marks || [[route.from, 'From'], [route.to, 'To']]) if (n) put1(shown(n), t); return; }
   route.here = current(); let no = 0; w.steps.forEach((l, i) => {
-    if (!i || i === w.cut) no++; const [a, b] = routeStands(l), A = shown(a), B = shown(b); put1(A, no); put1(B, ++no); if (A === B) return; const v = wayOf({up: {n: a}, n: b}); if (!v) return;
+    if (!i || i === w.cut) no++; const [a, b] = routeStands(l), A = shown(a), B = shown(b); put1(A, no); if (!route.of || i < w.steps.length - 1) put1(B, ++no); if (A === B) return; const v = wayOf({up: {n: a}, n: b}); if (!v) return;
     const on = route.step < 0 || route.step === i; g.globalAlpha = on ? 1 : .5; g.strokeStyle = g.fillStyle = P.hue; g.lineWidth = route.step === i ? 3 : 2.2; g.setLineDash(l.sure === false ? [5, 5] : []); g.beginPath(); trace(v.way); g.stroke(); g.setLineDash([]); tip(v.way, 5); route.lines.push({l, i, way: v.way, on});
   });
   if (route.lines.length && !calm.matches && routeLap() < LAPS) moving = true;
@@ -199,7 +200,7 @@ function routeFor(a, b) { const at = s => N.get(s) || [...nodes, ...tables].find
 $('route').onclick = () => { routeKey(); if (route && route.pick) cv.focus({preventScroll: true}); };
 addEventListener('keydown', e => {
   if (!M || $('dlg').open || edBox.open || sceneOn() || picking || document.body.classList.contains('running') || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === 'Escape' && route && e.target !== $('q') && $('key').hidden) { e.stopImmediatePropagation(); routeOff(); cv.focus({preventScroll: true}); return; }
+  if (e.key === 'Escape' && (route || reportOn()) && e.target !== $('q') && $('key').hidden) { e.stopImmediatePropagation(); !route || route.of ? reportBack() : routeOff(); cv.focus({preventScroll: true}); return; }
   if (/^r$/i.test(e.key) && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); routeKey(); }
 }, true);
 
