@@ -67,7 +67,7 @@ class Types {
   origin(x, k, ctx, d = 0) {
     if (!x || d > 14) return null; const m = this.m;
     switch (x.t) {
-      case 'name': return this.ofName(x.id, k, ctx, d + 1);
+      case 'name': return this.ofName(x.id, k, x.route ? {...ctx, env: new Map()} : ctx, d + 1, x.node);
       case 'this': case 'super': return ctx.cls ? this.ofClass(ctx.cls, d + 1) : null;
       case 'new': case 'as': return this.ofType(x.type, k, ctx, d + 1);
       case 'other': return this.ofValue(x.node, k, ctx, d + 1);
@@ -90,9 +90,9 @@ class Types {
     }
     return null;
   }
-  ofName(id, k, ctx, d) {
-    const m = this.m, L = k.L, path = k.path;
-    if (ctx.env.has(id)) return this.ofDecl(ctx.env.get(id), k, ctx, d);
+  ofName(id, k, ctx, d, node) {
+    const m = this.m, L = k.L, path = k.path, own = ctx.env.get(id), v = own && own.all && node ? k.declared(own, node) : own;
+    if (v) return this.ofDecl(v, k, ctx, d);
     if (ctx.self && id === ctx.self) return ctx.cls ? this.ofClass(ctx.cls, d) : null;
     if (L.implicitThis && ctx.cls) { const f = m.walkUp(ctx.cls, L.fieldName ? L.fieldName(id) : id, m.fields); if (f) return this.ofField(f, d); }
     for (const im of m.imports.get(path) || []) {

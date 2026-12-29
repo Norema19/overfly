@@ -208,6 +208,7 @@ const pageParts = () => ['run.js', 'compare.js', 'own.js', 'both.js'].map(f => f
   if (!process.argv[2] || /^(code|safe)$/.test(process.argv[2])) await require('./test-safe.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|ai)$/.test(process.argv[2])) await require('./test-ai.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|access)$/.test(process.argv[2])) failed += await require('./test-access.js')() + await require('./test-overloads.js')();
+  if (!process.argv[2] || /^(code|rust)$/.test(process.argv[2])) failed += await require('./test-rust.js')();
   if (!process.argv[2] || /^(code|model)$/.test(process.argv[2])) await require('./test-model.js')(map, (what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   /* A real run of the sample shop: the recording has the calls in order, with their real values. Both ways of listening must agree. */
   if (!process.argv[2] || process.argv[2] === 'code') {

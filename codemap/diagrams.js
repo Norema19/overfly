@@ -24,8 +24,9 @@ parts   Three to nine read best. "id" is a short word for the steps, "name" is f
         used by the code: ${OUT.join(', ')}. With "system" when there are several, such as "Kafka";
         setting the code off: ${ENTER.join(', ')}. A step from such a part to code is a request that comes in, a command, and so on.
         "flow" is the name of another flow, which you see when you zoom into this part. Its code is then the code of that flow, so "code" can be
-        left out. Give "code" as well when the part is more than that flow, such as the folder of a service. Code that two such parts share counts
-        for neither of them.
+        left out. Give "code" as well when the part is more than that flow, such as the folder of a service. Code that two such
+        flows have belongs to the one in which it does something, and not to one that only leads to it. When both do something with it, it
+        counts for neither.
         What the code decides can be a part too. Its "code" is one function, its "line" the line in it, and that function may also belong to
         another part. Use them where the process really splits, not for every "if":
         decision  an if, a switch or a try. Name it as a short question that fits the condition in the code, so that "yes" is when that is true.
@@ -101,7 +102,7 @@ function finder(data) {
   const byId = new Map(data.nodes.map(n => [n.id, n])), kids = new Map(), byName = new Map(), out = new Map(), named = new Map(), tables = new Map(), enters = new Map(), lines = l => [...new Set(l.filter(Boolean))].sort((a, b) => a - b);
   for (const n of data.nodes) { if (n.parent) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n.id); } if (/block|docs|project/.test(n.kind)) continue; for (const s of new Set([n.name, n.id.split('#')[1]])) if (s) { if (!byName.has(s)) byName.set(s, []); byName.get(s).push(n); } }
   const put = (from, l) => { if (!out.has(from)) out.set(from, []); out.get(from).push(l); };
-  for (const e of data.edges) if (LEADS.has(e.kind) && e.change !== 'removed') put(e.from, {to: e.to, kind: e.kind, lines: lines((e.sites || []).map(s => s.line)), sure: e.confidence === 'resolved'}); else if (e.kind === 'references' && e.change !== 'removed') { if (!named.has(e.from)) named.set(e.from, []); named.get(e.from).push({to: e.to, lines: lines((e.sites || []).map(s => s.line))}); }
+  for (const e of data.edges) if (LEADS.has(e.kind) && e.change !== 'removed') put(e.from, {to: e.to, kind: e.kind, lines: lines((e.sites || []).map(s => s.line)), sure: e.confidence === 'resolved', toLine: ((e.sites || []).find(s => s.toLine) || {}).toLine}); else if (e.kind === 'references' && e.change !== 'removed') { if (!named.has(e.from)) named.set(e.from, []); named.get(e.from).push({to: e.to, lines: lines((e.sites || []).map(s => s.line))}); }
   const stored = data.model ? data.model.stored : [];
   for (const e of stored) for (const s of new Set([e.name, e.table, e.asName])) if (s && !(tables.get(s.toLowerCase()) || []).includes(e)) tables.set(s.toLowerCase(), [...tables.get(s.toLowerCase()) || [], e]);
   /* Two parts of a project can each have a table of the same name. Then the file says which is meant. */
@@ -176,8 +177,10 @@ const places = ways => [...new Map([...ways].reverse().map(w => [w[0].id + '\0' 
 const stepsNo = l => (l.length > 1 ? 'steps ' : 'step ') + l.map(i => i + 1).join(', ').replace(/, (\d+)$/, ' and $1');
 /* One drawing, looked up in the code. `more` gives the other drawings by their names, for the parts that hold one. `steps` are the steps that are proven, `refused` the others. `problems` have to be repaired, `notes`
    are to look at again. With `choose`, a step that several places could prove is refused until it says which one. */
+/* The functions that do something in a flow, or in one of the flows inside it: not those that a step only leads to. */
+const actsOf = (f, more, deep = 0) => new Set([...many(f.steps).flatMap(s => s.at ? [s.at, ...s.via || []] : []), ...many(f.parts).flatMap(q => q.logic ? [q.logic.at] : q.flow && more && deep < LEVELS ? [...actsOf(more(q.flow), more, deep + 1)] : [])]);
 function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
-  const problems = [], notes = [], bad = s => problems.push(s), out = {title: text(d.title, 120), about: text(d.about), areas: many(d.areas).map(a => text(a, 40)).filter(Boolean), parts: [], steps: [], refused: [], problems, notes};
+  const problems = [], notes = [], bad = s => problems.push(s), out = {title: text(d.title, 120), about: text(d.about), areas: many(d.areas).map(a => text(a, 40)).filter(Boolean), parts: [], steps: [], refused: [], problems, notes, acts: new Set()};
   if (!out.title) { bad('it has no "title"'); out.title = 'Flow without a name'; } if (!Array.isArray(d.parts) || !d.parts.length) { bad('it has no "parts"'); return out; } if (!Array.isArray(d.steps) || !d.steps.length) bad('it has no "steps"');
   if (d.parts.length > MOSTPARTS) bad(`it has ${d.parts.length} parts; more than ${MOSTPARTS} cannot be read`); if (many(d.steps).length > MOSTSTEPS) bad(`it has ${d.steps.length} steps; more than ${MOSTSTEPS} cannot be read`); const parts = new Map(), taken = new Map(), sets = new Map(), within = new Map(); let deep = 0, all = d.parts.length;
   for (const [i, p] of d.parts.slice(0, MOSTPARTS).entries()) {
@@ -197,9 +200,11 @@ function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
     const own = `part "${q.id}"`, f = more ? more(q.flow) : {no: 'other flows cannot be looked up here'}; if (f.no) { bad(`${own}: ${f.no}`); continue; } within.set(q.id, f); deep = Math.max(deep, f.deep || 1); all += f.all || f.parts.length; q.holds = {title: f.title, parts: f.parts.length, steps: f.steps.length, deep: f.deep || 1};
     if (f.problems.length) bad(`${own}: the flow in it, "${q.flow}", has ${f.problems.length} thing${f.problems.length > 1 ? 's' : ''} to repair first`);
     const ids = [...new Set(f.parts.flatMap(x => x.ids))].filter(id => F.byId.has(id)), codes = new Set(ids.flatMap(F.all)); if (q.given) { const S = sets.get(q.id); if (S.size && ![...codes].some(id => S.has(id))) bad(`${own}: nothing of the flow "${q.flow}" is in the code of this part`); }
-    else { q.ids = ids; sets.set(q.id, codes); for (const id of codes) share.set(id, (share.get(id) || 0) + 1); }
+    else { q.ids = ids; sets.set(q.id, codes); for (const id of codes) share.set(id, [...share.get(id) || [], q.id]); }
   }
-  for (const q of out.parts) if (q.flow && !q.given && within.has(q.id)) { const S = new Set([...sets.get(q.id)].filter(id => share.get(id) === 1 && !taken.has(id))); sets.set(q.id, S); q.ids = q.ids.filter(id => F.all(id).some(x => S.has(x))); if (!S.size) bad(`part "${q.id}": all code of the flow "${q.flow}" is in other parts as well, so it is no part of its own`); }
+  /* What two of them have belongs to the one in which it does something. The other only leads to it. */
+  const doing = new Map(), acts = x => { if (!doing.has(x)) doing.set(x, actsOf(within.get(x), more)); return doing.get(x); }, ofOne = id => { const l = share.get(id); if (l.length < 2) return l[0]; const does = l.filter(x => acts(x).has(id)); return does.length === 1 ? does[0] : null; };
+  for (const q of out.parts) if (q.flow && !q.given && within.has(q.id)) { const S = new Set([...sets.get(q.id)].filter(id => ofOne(id) === q.id && !taken.has(id))); sets.set(q.id, S); q.ids = q.ids.filter(id => F.all(id).some(x => S.has(x))); if (!S.size) bad(`part "${q.id}": all code of the flow "${q.flow}" is in other parts as well, so it is no part of its own`); }
   for (const q of out.parts) if (q.flow && !q.given) for (const id of sets.get(q.id)) taken.set(id, q.id);
   out.deep = deep + 1; out.all = all; if (out.deep > LEVELS) bad(`it has ${out.deep} flows inside each other; more than ${LEVELS} cannot be followed`); if (all > MOSTALL) bad(`it has ${all} parts with those of the flows inside; more than ${MOSTALL} are too many for one map`);
   if (out.areas.length) for (const q of out.parts) if (!q.area) q.area = out.areas[0];
@@ -254,7 +259,7 @@ function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
     function saw() {
       /* The same step as the flows inside have it: there it leads out of the one part, and here into the other. */
       const has = (q, test) => within.has(q.id) ? within.get(q.id).steps.flatMap((x, j) => x.how !== 'answer' && test(x) ? [j] : []) : [], out1 = a === b ? [] : has(a, x => T.has(x.goal)), in1 = a === b ? [] : has(b, x => x.goal === t.goal);
-      if (out1.length || in1.length) t.inside = {...(out1.length ? {from: out1} : {}), ...(in1.length ? {to: in1} : {})}; if (a !== b && within.has(a.id) && !out1.length) notes.push(`${no} leads out of "${a.id}", but the flow in it, "${a.flow}", does not show that`);
+      if (out1.length || in1.length) t.inside = {...(out1.length ? {from: out1} : {}), ...(in1.length ? {to: in1} : {})}; if (a !== b && within.has(a.id) && !out1.length) notes.push(`${no} leads out of "${a.id}", but the flow in it, "${a.flow}", does not show that. Add ${bare(t.goal)} there as a part, with a step to it. Its code still belongs to ${b.flow ? `"${b.id}", where it does something` : `"${b.id}"`} in this flow`);
       t.text = F.text(t.at, t.line); if (t.line) last.set(t.at, t.line); if (out.steps.length && !reached.has(t.from) && t.how !== 'enter') notes.push(`no step before ${no} leads to "${t.from}"`); reached.add(t.from).add(t.to); out.steps.push(t);
       if (proof && typeof proof.text === 'string' && proof.text !== t.text) t.changed = `line ${t.line} was: ${text(proof.text, 160)}`; if (t.changed) notes.push(`the code of ${no} has changed since the flow was saved. ${t.changed}`);
     }
@@ -332,8 +337,10 @@ function leftOut(F, d, within) {
   const shown = new Set(steps.filter(s => lasting({to: s.goal || '', op: s.does, sure: true})).map(s => s.goal)), doing = new Set(steps.filter(s => shown.has(s.goal)).map(s => [s.at, ...s.via || []].pop())), covered = (f, l) => steps.some(s => (s.at === f || (s.via || []).includes(f)) && (s.goal === l.to || (s.via || []).includes(l.to)));
   const out = [], told = new Set(shown), sites = [];
   for (const f of walked) for (const l of F.out.get(f) || []) if (l.sure && !l.idle && !covered(f, l) && l.to !== f && !twice(f, l)) sites.push({f, l});
+  /* Reading back what another step of the flow wrote ties the two together: such as a queue that is a table. */
+  const wrote = new Map(steps.filter(s => /^table /.test(s.goal || '') && /write/.test(s.does || '')).map(s => [s.goal, [s.at, ...s.via || []].pop()])), back = (f, l) => wrote.has(l.to) && wrote.get(l.to) !== f && l.op === 'reads' && !steps.some(s => s.goal === l.to && /read/.test(s.does || ''));
   /* What one call comes to, not over what the flow goes through itself. */
-  const comes = ({f, l}) => { if (lasting(l)) return [{deep: 0, l, in: f}]; const got = [], seen = new Set([f, l.to]); let row = walked.has(l.to) || !F.byId.has(l.to) ? [] : [l.to]; for (let deep = 1; deep < DEEP && row.length; deep++) { const next = []; for (const id of row) for (const m of F.out.get(id) || []) { if (!m.sure || m.idle) continue; if (lasting(m)) { if (!twice(id, m)) got.push({deep, l: m, in: id}); } else if (walked.has(m.to)) { if (m.to !== f) got.push({deep, on: m.to, in: id}); } else if (!seen.has(m.to) && F.byId.has(m.to)) { seen.add(m.to); next.push(m.to); } } row = next; } if (walked.has(l.to)) got.push({deep: 0, on: l.to, in: f}); return got; };
+  const comes = ({f, l}) => { if (lasting(l) || back(f, l)) return [{deep: 0, l, in: f}]; const got = [], seen = new Set([f, l.to]); let row = walked.has(l.to) || !F.byId.has(l.to) ? [] : [l.to]; for (let deep = 1; deep < DEEP && row.length; deep++) { const next = []; for (const id of row) for (const m of F.out.get(id) || []) { if (!m.sure || m.idle) continue; if (lasting(m)) { if (!twice(id, m)) got.push({deep, l: m, in: id}); } else if (walked.has(m.to)) { if (m.to !== f) got.push({deep, on: m.to, in: id}); } else if (!seen.has(m.to) && F.byId.has(m.to)) { seen.add(m.to); next.push(m.to); } } row = next; } if (walked.has(l.to)) got.push({deep: 0, on: l.to, in: f}); return got; };
   /* The functions of the flow from which a step that lasts is reached. */
   const leads = new Set(doing); for (let i = 0, n = -1; n !== leads.size && i < 12; i++) { n = leads.size; for (const id of walked) if (!leads.has(id) && (F.out.get(id) || []).some(l => l.sure && leads.has(l.to))) leads.add(id); }
   /* Whether it is the other side of a decision, one side of which the flow does show. */
@@ -344,9 +351,9 @@ function leftOut(F, d, within) {
   };
   const all = sites.map(x => ({...x, got: comes(x)})).filter(x => x.got.length).sort((x, y) => Math.min(...x.got.map(g => g.deep)) - Math.min(...y.got.map(g => g.deep)));
   for (const x of all) {
-    const fresh = x.got.filter(g => g.l && !told.has(key(g.l))), when = other(x), again = x.got.filter(g => g.l ? true : leads.has(g.on)); if (!fresh.length && !(when && again.length)) continue;
+    const fresh = x.got.filter(g => g.l && (!told.has(key(g.l)) || back(x.f, g.l))), when = other(x), again = x.got.filter(g => g.l ? true : leads.has(g.on)); if (!fresh.length && !(when && again.length)) continue;
     const list = (fresh.length ? fresh : again).sort((a, b) => a.deep - b.deep); for (const g of fresh) told.add(key(g.l)); const says = [...new Set(list.map(g => g.l ? does(g.l) + (g.deep ? ` (${spotOf(F, g.in, g.l.lines[0])})` : '') : g.deep ? `gets to ${bare(g.on)}, which is in the flow, by another way` : 'is in the flow, but not by this way'))];
-    const direct = lasting(x.l), what = `${x.f} > ${direct ? does(x.l).replace(/^\w+( and \w+)* /, '') : bare(x.l.to)}`; if (out.some(o => o.what === what)) continue; out.push({what, at: x.f, line: x.l.lines[0] || 0, when, name: direct ? '' : bare(x.l.to), does: [...new Set(list.map(g => g.l ? does(g.l) : `${g.deep ? 'gets to' : 'calls'} ${bare(g.on)} in another way`))].slice(0, 3).join(', '), says: `${when ? when + ', ' : ''}${direct ? '' : `${calls(x.l)} ${bare(x.l.to)}, which `}${says.slice(0, 4).join(', ')}${says.length > 4 ? ' and more' : ''}`});
+    const direct = lasting(x.l) || back(x.f, x.l), what = `${x.f} > ${direct ? does(x.l).replace(/^\w+( and \w+)* /, '') : bare(x.l.to)}`; if (out.some(o => o.what === what)) continue; out.push({what, at: x.f, line: x.l.lines[0] || 0, when, name: direct ? '' : bare(x.l.to), does: [...new Set(list.map(g => g.l ? does(g.l) : `${g.deep ? 'gets to' : 'calls'} ${bare(g.on)} in another way`))].slice(0, 3).join(', '), says: `${when ? when + ', ' : ''}${direct && back(x.f, x.l) ? 'what the flow wrote is read here: ' : ''}${direct ? '' : `${calls(x.l)} ${bare(x.l.to)}, which `}${says.slice(0, 4).join(', ')}${says.length > 4 ? ' and more' : ''}`});
   }
   return out;
 }
