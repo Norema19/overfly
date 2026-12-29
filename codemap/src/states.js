@@ -17,7 +17,7 @@ function stateFit(d, size) {
     let c = 0; P0.forEach((p, i) => { if (p.kind === 'start') c += at[i][0] * 4; else if (rank[i] <= 1) c += at[i][0] * .4; if (p.last) c += (C - 1 - at[i][0]) * .7; });
     E.forEach(([a, b], i) => { const [ac, ar] = at[a], [bc, br] = at[b], x = bc - ac, y = Math.abs(br - ar); c += x === 1 ? y * .8 : x === 0 ? 1.2 + (y - 1) * 2 : x > 1 ? (x - 1) * 2 + y * .5 : 1.6 - x * .8 + y * .5;
       for (let j = 0; j < N0; j++) if (j !== a && j !== b) { const [px, py] = at[j], l = Math.hypot(bc - ac, br - ar), t = ((px - ac) * (bc - ac) + (py - ar) * (br - ar)) / (l * l); if (t > 0 && t < 1 && Math.abs((bc - ac) * (ar - py) - (ac - px) * (br - ar)) / l < .3) c += 4; }
-      for (let j = 0; j < i; j++) { const [u, v] = E[j]; if (u === a || u === b || v === a || v === b) continue; const [uc, ur] = at[u], [vc, vr] = at[v]; if (side(ac, ar, bc, br, uc, ur) * side(ac, ar, bc, br, vc, vr) < 0 && side(uc, ur, vc, vr, ac, ar) * side(uc, ur, vc, vr, bc, br) < 0) c += 3; } }); return c;
+      for (let j = 0; j < i; j++) { const [u, v] = E[j]; if (u === a || u === b || v === a || v === b) continue; const [uc, ur] = at[u], [vc, vr] = at[v]; if (side(ac, ar, bc, br, uc, ur) * side(ac, ar, bc, br, vc, vr) < 0 && side(uc, ur, vc, vr, ac, ar) * side(uc, ur, vc, vr, bc, br) < 0) c += Math.abs(bc - ac) === 1 && Math.abs(vc - uc) === 1 ? 6 : 4; } }); return c;
   };
   const grids = []; for (let C = 1; C <= 9; C++) for (let R = 1; R <= 7; R++) if (C * R >= N0 && C * R <= N0 * 2 + 3) grids.push([C, R, size(C, R)]); grids.sort((a, b) => b[2] - a[2]); const top = grids[0][2]; let best = null;
   for (const [C, R, w] of grids.slice(0, N0 > 12 ? 3 : 12)) {
