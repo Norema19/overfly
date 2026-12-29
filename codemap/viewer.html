@@ -6374,7 +6374,10 @@ addEventListener('keydown', e => { if (!alone() || e.metaKey || e.ctrlKey || e.a
 let shot = null;                                       /* while a picture is made: the room it has. room() asks for it */
 /* Paper is white, so all colours are darker there. They have the names of TONES. */
 const PAPER = {bg: '#ffffff', field: '#ffffff', tile: '#ffffff', card: '#ffffff', line: '#d8d0c6', ink: '#1d1712', soft: '#5a5047', dim: '#71675d', faint: '#cfc7bd', hue: '#a05c00', red: '#c02638', k: '#7a4a12', s: '#4f5a24', c: '#6b6157', n: '#94452a', d: '#000000', p: '#3a332c', l: '#7a4600', back: '#3d6b4a', turn: '#ad3568', sIn: '#0f66b3', sKeep: '#6a3fc4', sQueue: '#5c6b00', sOut: '#00766a'};
-/* The answers of a decision are words, such as "yes" or "paid". A case can also be a piece of code, and then it only gets a number. */
+/* The answers of a decision in a flow. Overfly gives some of them itself, such as "yes" or "each". The names of cases are always taken from the code,
+   also when they read like a word, such as `Allow`, and only get a number. The conditions of other drawings are words of the writer, and there only
+   what looks like a piece of code gets one. */
+const OWNWHEN = {if: /^(yes|no)$/i, cases: /^else$/, try: /^(works|fails)$/, loop: /^(each|done)$/, call: /^done$/};
 const plainWord = s => /^["'`]?[\p{L}\p{N}][\p{L}\p{N} ,?!%+-]*["'`]?$/u.test(s);
 /* The frames of a sequence without what stands in the code: which ones belong together is kept as numbers, and of a condition only that there is one,
    or the words that the writer gave it. */
@@ -6384,7 +6387,9 @@ function framesOnly(steps) {
 }
 /* The flow with only the words of its writer. Each field is named here, so what is added to a flow later stays out until someone puts it in. */
 function wordsOnly(d) {
-  const cases = new Map(), when = s => { if (!s.when || plainWord(s.when)) return (s.when || '').replace(/["'`]/g, ''); const n = (cases.get(s.from) || 0) + 1; cases.set(s.from, n); return 'case ' + n; }, all = new Map((d.type === 'sketch' ? M.sketches || [] : flowsHere()).map(o => [o.key, o]));
+  const cases = new Map(), told = /^(states|sequence|sketch)$/.test(d.type), hows = new Map(d.parts.map(p => [p.id, p.logic && p.logic.how])), own = s => told ? plainWord(s.when) : Object.hasOwn(OWNWHEN, hows.get(s.from)) && OWNWHEN[hows.get(s.from)].test(s.when);
+  /* The same case has the same number on every step that leaves for it. */
+  const when = s => { if (!s.when) return ''; if (own(s)) return s.when.replace(/["'`]/g, ''); if (!cases.has(s.from)) cases.set(s.from, []); const l = cases.get(s.from); if (!l.includes(s.when)) l.push(s.when); return 'case ' + (l.indexOf(s.when) + 1); }, all = new Map((d.type === 'sketch' ? M.sketches || [] : flowsHere()).map(o => [o.key, o]));
   const parts = d.parts.map(p => { const sub = p.flow && all.get(p.flow); return {id: p.id, name: p.name, say: p.say || '', area: p.area || '', kind: p.kind || '', last: !!p.last, idea: !!p.idea, ids: [], tables: [], gone: p.gone.length ? [''] : [], ...(p.logic ? {logic: {how: p.logic.how === 'fails' ? 'fails' : ''}} : {}), ...(sub && sub.parts.length ? {sub: {type: sub.type, parts: sub.parts.map(q => ({kind: q.kind})), steps: sub.steps.map(() => 0)}} : {})}; });
   const seq = isSeq(d) ? framesOnly(d.steps) : null; if (seq) d.parts.forEach((p, i) => { parts[i].busy = !!p.ids.length && !p.ids.every(id => /^table /.test(id)); });
   return {type: d.type, title: d.title, about: d.about || '', areas: [...d.areas || []], parts, ...(seq ? {bare: true} : {}), steps: d.steps.map((s, i) => ({...(seq ? seq[i] : {}), from: s.from, to: s.to, say: s.say || '', when: when(s), later: !!s.later, refused: !!s.refused, how: /^(answer|round|enter)$/.test(s.how) ? s.how : ''}))};
@@ -6494,7 +6499,7 @@ function pictureOpen() {
   const b = (text, title1, go, main) => el('button', {type: 'button', textContent: text, title: title1, className: main ? 'go' : '', onclick: () => Promise.resolve().then(go).catch(() => { say.textContent = 'That did not work in this browser. Try another of the three.'; })});
   const tones = el('select', {ariaLabel: 'Background', onchange: () => { picSet.light = tones.value === 'light'; draw(); }}, ...[['light', 'Light'], ['dark', 'Dark']].map(([value, textContent]) => el('option', {value, textContent, selected: (value === 'light') === picSet.light}))), titled = el('input', {type: 'checkbox', checked: picSet.titled, onchange: () => { picSet.titled = titled.checked; draw(); }});
   box.replaceChildren(el('button', {className: 'x', ariaLabel: 'Close', title: 'Close (Escape)', textContent: '×', onclick: () => box.close()}), el('h2', {id: 'pich', textContent: 'Save as a picture'}),
-    el('p', {textContent: `No code is in it, and no names of files or functions. All words in it are those of whoever wrote the ${what}, so read them before you share it.` + (isSeq(d) ? ' A condition that nobody gave words is only shown as a condition.' : '') + (left ? ` ${upper(words(left, stepWord(d)))} without proof in the code ${left > 1 ? 'are' : 'is'} not drawn.` : '')}),
+    el('p', {textContent: `No code is in it, and no names of files or functions. All words in it are those of whoever wrote the ${what}, so read them before you share it.` + (isSeq(d) ? ' A condition that nobody gave words is only shown as a condition.' : wordsOnly(d).steps.some(s => /^case \d+$/.test(s.when)) ? ' Answers that are taken from the code only have a number, such as "case 1".' : '') + (left ? ` ${upper(words(left, stepWord(d)))} without proof in the code ${left > 1 ? 'are' : 'is'} not drawn.` : '')}),
     el('div', {className: 'view'}, view), el('div', {className: 'set'}, el('label', {}, 'Background', tones), el('label', {}, titled, 'With title')), say,
     el('div', {className: 'end'}, b('Save PNG', 'For documents, slides and pull requests', async () => save(await png(), name('.png')), true), b('Save SVG', 'Stays sharp at any size', () => save(new Blob([svgInk(pic)], {type: 'image/svg+xml'}), name('.svg'))), b('Copy', 'Copy the PNG, to paste it somewhere', async () => { await navigator.clipboard.write([new ClipboardItem({'image/png': png()})]); say.textContent = 'Copied.'; })));
   box.showModal(); draw(); box.querySelector('.go').focus(); if (document.fonts) document.fonts.ready.then(() => { if (box.open) draw(); });
