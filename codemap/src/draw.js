@@ -32,10 +32,10 @@ function settle(n, key, want, ms) {
   if (v === undefined || n[at] < turn - 2 || calm.matches) n[key] = want; else if (n[at] !== turn && v !== want) { n[key] = want > v ? Math.min(1, v + step / ms) : Math.max(0, v - step / ms); if (n[key] !== want) changing = true; }
   n[at] = turn; return n[key];
 }
-const opened = n => { const e = dives.find(e => e.n === n && !e.done); return !e ? openness(n) : held(e) ? settle(n, 'open', e.wide || e.t > .7 ? 1 : 0, 260) : 0; };
+const opened = n => { const e = dives.find(e => e.n === n && !e.done); return !e ? openness(n) : held(e) ? settle(n, 'open', e.wide || e.t > (n.inflow ? .3 : .7) ? 1 : 0, 260) : 0; };
 /* Behind a dive, the card it came from is still closed. */
 const held = e => Math.abs(k - diveRect(e).w / e.n.w) < 1e-9 * k + 1e-12;
-const openness = n => n === root ? 1 : n.kids.length || n.code ? settle(n, 'open', n.w * k > openAt() * .92 && (n.kind !== 'system' || nearest(n)) ? 1 : 0, 340) : 0;
+const openness = n => n === root ? 1 : n.kids.length || n.code ? settle(n, 'open', n.w * k > openAt() * (n.inflow ? .66 : .92) && (n.kind !== 'system' || nearest(n)) ? 1 : 0, 340) : 0;
 /* The places of two databases can lie over each other, so only the one you are closest to is open. The parts beside it are out of sight then. */
 const nearest = n => !n.parent.sys.some(t => t !== n && t.kids.length && Math.abs(t.x + t.w / 2 - cx) + Math.abs(t.y + t.h / 2 - cy) < Math.abs(n.x + n.w / 2 - cx) + Math.abs(n.y + n.h / 2 - cy));
 const doors = n => n.sys && n.sys.some(t => t.kids.length) ? n.kids.concat(n.sys.filter(t => t.kids.length)) : n.kids, within1 = n => n.sys && n.sys.find(t => t.kids.length && opened(t) > .5) || null;
@@ -123,7 +123,7 @@ function untangle(n, links, list) {
 /* The links drawn while nothing is pointed at. Where many parts use one, their wires join on the way to it;
    otherwise what one part uses leaves it as one wire that branches. */
 function resting(n) {
-  if (n === root && M.mask) return [];
+  if (n.inflow) return [];
   if (n.chart) return chartWays(n);
   return ways(n, 'rest', () => {
     /* The fuller a place is, the fewer faint links it shows: a crowded class keeps only its main ones. */
@@ -198,7 +198,7 @@ function open(n, a, closed) {
   const dim = act && !hot ? .4 : routeWay() && !hot ? .2 : lit() && !inside(n, lit()) ? .5 : 1; g.strokeStyle = P.soft; g.lineWidth = 1;
   /* At rest only the main links are bright; pointing at a part brings up all of its own. Wires that share a way are drawn as one. */
   const groups = new Map(), busy = (lit() && lit().parent === n ? .55 : 1) * (asideIn === n ? clamp(1 - shove / 16, 0, 1) : 1);
-  if (n === root && onMask()) drawFlow(n, near); else if (n.chart) drawChart(n, near * dim * busy, ground); else for (const r of resting(n)) { if (!r.pts) continue; const p = r.link.p, key = r.link.net + (p.main ? 'm' : 'f') + (p.back ? 'b' : '') + (p.gone ? 'g' : p.isNew ? 'n' : '') + (p.unsure ? 'u' : '') + (p.over || ''); let q = groups.get(key); if (!q) groups.set(key, q = {list: [], p, count: 0}); q.count = Math.max(q.count, p.count); const way = curves(r.pts, formNow(r.link.a), formNow(r.link.b)); if (p.feet) { way.feet = [p.feet[r.link.a.seq], p.feet[r.link.b.seq]]; way.wide = Math.min(r.link.a.w, r.link.b.w) * k; } q.list.push(way); if (r.link.flip) q.flip = true; }
+  if (n.inflow && onMask()) drawFlow(n, near); else if (n.chart) drawChart(n, near * dim * busy, ground); else for (const r of resting(n)) { if (!r.pts) continue; const p = r.link.p, key = r.link.net + (p.main ? 'm' : 'f') + (p.back ? 'b' : '') + (p.gone ? 'g' : p.isNew ? 'n' : '') + (p.unsure ? 'u' : '') + (p.over || ''); let q = groups.get(key); if (!q) groups.set(key, q = {list: [], p, count: 0}); q.count = Math.max(q.count, p.count); const way = curves(r.pts, formNow(r.link.a), formNow(r.link.b)); if (p.feet) { way.feet = [p.feet[r.link.a.seq], p.feet[r.link.b.seq]]; way.wide = Math.min(r.link.a.w, r.link.b.w) * k; } q.list.push(way); if (r.link.flip) q.flip = true; }
   for (const main of [false, true]) for (const q of groups.values()) {
     const T = q.p.type, pick = only && T === only, ch = !T && pairHue(q.p); if (!(q.p.main || ch) !== !main) continue; g.strokeStyle = g.fillStyle = T ? hueOf(T) : ch || (q.p.back ? P.turn : P.soft); g.setLineDash(q.p.gone ? [2, 4] : q.p.unsure ? [4, 5] : []); g.globalAlpha = near * dim * busy * (pick ? 1 : only ? .3 : 1) * (T ? pick ? .9 : main ? q.p.via ? .5 : .8 : .3 : main ? clamp(.42 + Math.log2(q.count) * .06, .42, .75) : q.p.flow ? .15 : .22); g.lineWidth = main ? clamp(.9 + Math.log2(q.count) * .16, .9, 1.9) : 1; if (ch) { g.globalAlpha = near * (routeWay() && !hot ? .25 : 1) * (lit() && lit().parent === n ? .6 : .95); g.lineWidth = 1.5; } g.beginPath(); q.list.forEach(trace); g.stroke(); g.setLineDash([]);
     if (main || pick) for (const c of q.list) if (c.feet) feet(c, ground); else tip(q.flip ? back(c) : c);
@@ -279,7 +279,7 @@ function expand(x, y, r, colour) { g.strokeStyle = colour; g.lineWidth = Math.ma
 /* Functions first inside a type, then types and variables; overloads are listed once. */
 function insides(n) {
   if (n.inner) return n.inner; const seen = new Set(), t = group(n) === 'type', rank = c => group(c) === 'function' ? (t ? 0 : 1) : group(c) === 'type' ? (t ? 1 : 0) : c.kind === 'variable' ? 2 : 0;
-  if (n.chart) { const C = n.chart; return n.inner = [...C.line, ...C.lost, ...n.kids.filter(c => !c.step)]; }
+  if (n.inflow) return n.inner = n.kids; if (n.chart) { const C = n.chart; return n.inner = [...C.line, ...C.lost, ...n.kids.filter(c => !c.step)]; }
   return n.inner = biggest(n).sort((a, b) => touched(b) - touched(a) || rank(a) - rank(b) || b.loc - a.loc).filter(c => { const s = group(c) + c.name; return !seen.has(s) && seen.add(s); });
 }
 
@@ -299,7 +299,7 @@ function steps(n, w) {
   for (let i = 0; i < Math.min(12, told.length); i++) add('say', i, 17, i < (small ? 3 : 5));
   const ai = aiLines(n, fit * 12.5 / 11.5 - 2); for (let i = 0; i < Math.min(ai.length, 3); i++) add('ai', i, 15, i < 2);
   if (seen && !madeUp(n)) add('bars', 0, 49, true);
-  const all = n.kids.length ? insides(n) : [], rows = Math.ceil(all.length / 2), links = docs ? [] : strongest(n), code = n.code && !docs && !small && !isXml(n) ? n.range.endLine - n.range.startLine + 1 : 0;
+  const all = n.kids.length ? insides(n) : [], rows = Math.ceil(all.length / 2), links = docs || n.inflow ? [] : strongest(n), code = n.code && !docs && !small && !isXml(n) ? n.range.endLine - n.range.startLine + 1 : 0;
   let r = 0, l = 0, c = 0; const inside = to => { if (!r && rows && to) add('insidehead', 0, 24, true); for (; r < Math.min(to, rows); r++) add('inside', r, 28, !r); }, link = to => { if (!l && links.length && to) add('linkhead', 0, 24, small); for (; l < Math.min(to, links.length); l++) add('link', l, 17.5, small && l < 2); }, body = to => { if (!c && code && to) add('codehead', 0, 26); for (; c < Math.min(to, code); c++) add('code', c, 15); };
   inside(3); for (let i = docs ? 3 : 1; i < lines; i++) add('about', i, 16.5);
   for (let i = 12; i < told.length; i++) add('say', i, 17);
@@ -345,7 +345,7 @@ function card(n, a, q, p) {
       const c = all[i], tx = x + (i % 2) * (tw + gap), ty = y - 8 * u; if (!c) continue;
       if (i === whole - 1 && all.length > whole) { g.fillStyle = P.dim; put('and ' + (all.length - whole + 1) + ' more', tx + 8 * u, ty + th / 2, 11.5 * u, TEXT, tw, p); continue; }
       const on = overRow === c; g.fillStyle = on ? P.line : P.tile; g.fillRect(tx, ty, tw, th); const pk = picking && picking.near.has(c); g.strokeStyle = on ? tint(c) : pk ? P.hue : P.faint; g.lineWidth = pk ? 1.6 : 1; g.strokeRect(tx, ty, tw, th); g.lineWidth = 1;
-      icon(c, tx + 12 * u, ty + th / 2, 4 * u, on || c.hub ? tint(c) : P.soft); g.fillStyle = P.ink; const nw = put(c.name, tx + 22 * u, ty + th / 2 + .5, 11.5 * u, BOLD, tw - ((touched(c) ? 64 : 42) + (c.access && NARROW[c.access.to] ? 13 : 0)) * u, p), rest = tw - nw - 58 * u; expand(tx + tw - 11 * u, ty + th / 2, 3.6 * u, on ? tint(c) : P.dim);
+      icon(c, tx + 12 * u, ty + th / 2, 4 * u, on || c.hub ? tint(c) : P.soft); g.fillStyle = P.ink; const nw = put(c.part ? c.part.name : c.name, tx + 22 * u, ty + th / 2 + .5, 11.5 * u, BOLD, tw - ((touched(c) ? 64 : 42) + (c.access && NARROW[c.access.to] ? 13 : 0)) * u, p), rest = tw - nw - 58 * u; expand(tx + tw - 11 * u, ty + th / 2, 3.6 * u, on ? tint(c) : P.dim);
       const lock = lockMark(c, tx + tw - 25 * u, ty + th / 2, 3.7 * u, P.soft) ? 13 * u : 0, chip = lock + (touched(c) ? changeChip(c, tx + tw - 22 * u - lock, ty + th / 2, u) : 0), note = group(c) === 'function' ? inputs(c) : c.kind === 'variable' ? (c.raw[3] ? 'used by ' + c.raw[3] : '') : sizeOf(c), k0 = ease(190, 230, tw / u); if (k0 > 0 && rest - chip > 40 * u && note) { const o = g.globalAlpha; g.globalAlpha = o * k0; g.fillStyle = P.dim; right(note, tx + tw - 22 * u - chip, ty + th / 2 + .5, 10 * u, CODE, rest - chip, p); g.globalAlpha = o; }
       if (p > .8) spots.push({x: tx, y: ty, w: tw, h: th, n: c, of: n, dive: own});
     } });
@@ -591,7 +591,7 @@ function drawDive(d) {
   within(d, q => {
     const n = d.n, o = opened(n); g.globalAlpha = 1; g.shadowColor = '#000'; g.shadowBlur = 40; g.fillStyle = o > .5 ? P.field : P.card; g.fillRect(q.x, q.y, q.w, q.h); g.shadowBlur = 0;
     if (o <= .5) { g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h); g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, 2); corners(q.x, q.y, q.w, q.h, tint(n)); isSys(n) ? sysOpen(n, 1, q, 1 - ease(0, .5, o)) : card(n, 1, q, 1 - ease(0, .5, o)); changeTag(n, q, 1); return; }
-    const closed = []; open(n, 1, closed); paint(closed, null); g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h);
+    const closed = []; open(n, 1, closed); paint(closed, null); if (n.inflow && onMask()) flowTop(n); g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h);
   });
 }
 
@@ -742,7 +742,7 @@ function waysIn(body, most) { const ways = entries().slice(0, most); if (ways.le
 function showWays() { sel = hot = null; const {top, body} = head(root, 'Follow an action', 'Pick a start and the steps it sets off play on the map, one after another.', ''); top.querySelector('.kind').remove(); waysIn(body, 5); body.querySelector('h3').textContent = 'Good places to start'; body.append(el('section', {}, el('p', {className: 'note', textContent: 'Or find any other function, open it and choose "Follow it".'}))); body.querySelector('.row').focus({preventScroll: true}); dirty(); }
 /* For someone who has never seen this code: what it is, where to begin, what everything leans on. */
 function overview() {
-  if (mask && !listing) return maskPanel();
+  if (mask && !listing) return maskPanel(root);
   for (const e of document.querySelectorAll('#key .sf')) e.hidden = !nodes.some(n => n.flow); for (const e of document.querySelectorAll('#key .sv')) e.hidden = !nodes.some(n => n.svc);
   if (listing) { sel = null; listMark(); return dirty(); } if (routing) { sel = null; return dirty(); }
   sel = null; const langs = Object.entries(languagesNow()), sum = langs.reduce((s, l) => s + l[1], 0) || 1, {body} = head(root, root.name, root.summary ? root.about : '', root.stats + (hiddenParts.length ? ', without tests' : ''));
@@ -762,7 +762,7 @@ function radar(n) {
 const branch = (n, t, dir) => (dir ? n.ins : n.outs).filter(e => e.kind === 'next' && (dir ? e.a : e.b) === t).flatMap(e => e.sites.map(s => s.label)).filter(Boolean).join(', ') || t.nativeKind;
 function choose(n) {
   if (n === root) n = null; sel = n; act = null; dirty(); if (routing) { sel = null; return; } if (listing && !(n && n.kind === 'system')) return listMark(); if (!n) { $('panel').hidden = true; document.body.classList.remove('open'); return; }
-  if (n.kind === 'system') return chooseSys(n); if (n.twin) { const keep = n; if (!N.has(n.twin.id)) return; n = n.twin; sel = keep; } else if (n.store) return chooseModel(n);
+  if (n.inflow && mask) return maskPanel(n); if (n.kind === 'system') return chooseSys(n); if (n.twin) { const keep = n; if (!N.has(n.twin.id)) return; n = n.twin; sel = keep; } else if (n.store) return chooseModel(n);
   const {top, body} = head(n, title(n), n.about, n.kind === 'folder' ? n.path : where(n)), acts = el('div', {className: 'acts'}, el('button', {textContent: 'Go to it', onclick: () => go(n)})); if (!isGone(n) && follows(n)) acts.prepend(el('button', {textContent: 'Read its steps', title: 'Play the steps this sets off, one after another, read from the code: nothing runs', onclick: () => follow(n)})); if (!isGone(n) && runnable(n) && runLive()) acts.append(el('button', {textContent: 'Build a scenario', title: 'A scenario for this function alone: fill in its values in a form, run it for real, and replay what it did', onclick: () => ownFor(n)})); if (canEdit(n)) acts.append(el('button', {textContent: 'Edit', title: 'Change this code in its card (E). You see the change before it is saved', onclick: () => editOpen(n)})); if (!isGone(n)) acts.append(routeButton(n)); if (mask) acts.append(el('button', {textContent: 'On the whole map', title: 'Close the flow and go to this code among all the rest', onclick: () => maskClose(n)}), el('button', {textContent: 'Back to the flow', onclick: () => { maskPanel(); toFlow(); }}));
   if (n.flow && n.kids.some(c => c.step) && !isGone(n)) acts.prepend(el('button', {textContent: 'Read its steps', title: 'Play the steps of this flow, one after another: nothing runs', onclick: () => follow(chartOf(n).start)}));
   if (n.range) { const b = el('button', {textContent: 'Copy code'}); b.onclick = () => navigator.clipboard.writeText(lineSet(n.path).slice(n.range.startLine - 1, n.range.endLine).join('\n')).then(() => b.textContent = 'Copied', () => b.textContent = 'Copying was blocked'); acts.append(b); }
