@@ -202,7 +202,8 @@ const guard = html => { const s = [...html.matchAll(/<script>([^]*?)<\/script>/g
 const page = (data, root, diagram) => { data = {...forPage(data), ...drawn(root, data), ...(diagram ? {diagram} : {})}; const t = fs.readFileSync(path.join(__dirname, 'viewer.html'), 'utf8'), [a, b] = t.split('__MAP_DATA__'); return a + embed(data) + b; };
 
 /* With keep, the map of a large project is saved for the next time, and used again when nothing has changed. save() does the saving, once there is time for it. */
-async function map(root, name, {keep = false, fresh = false, at = null, given = []} = {}) {
+async function map(...args) { const m = await readMap(...args); await drawings.ready(m.data); return m; }
+async function readMap(root, name, {keep = false, fresh = false, at = null, given = []} = {}) {
   const got = read(root, at, given), kept = root + given.map(d => '\0' + d).join(''); if (at) keep = false; if (!Object.keys(got.files).length) stop(`No source files that this tool can read in ${root}.\nIt reads: ${Object.keys(BY_EXT).map(e => '.' + e).join(' ')}, and Salesforce flows`);
   const key = keep ? saved.keyOf(name, got.files, got.extra) : null, same = keep && !fresh ? saved.load(kept, name, key, got.files, got.extra.commit) : null; if (same) return {data: same, followed: 0, ...got, save() {}};
   /* Something has changed: files that are the same as last time are not parsed again. */

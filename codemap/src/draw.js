@@ -73,7 +73,7 @@ function spot(n) {
 
 function icon(n, x, y, r, colour) {
   g.strokeStyle = g.fillStyle = colour; g.lineWidth = Math.max(1, r * .22); g.beginPath();
-  if (n.fld) return fieldMark(n.fld, x, y, r * 1.1, colour); if (n.kind === 'system') return mark3(n.type, x, y, r * 2.6, colour); if (n.ent) return tableMark(x, y, r * 1.1);
+  if (n.nativeKind === 'logic') return mark3(partSign(n.part), x, y, r * 2.6, colour); if (n.inflow && n.part) return mark3('flow', x, y, r * 2.8, colour); if (n.fld) return fieldMark(n.fld, x, y, r * 1.1, colour); if (n.kind === 'system') return mark3(n.type, x, y, r * 2.6, colour); if (n.ent) return tableMark(x, y, r * 1.1);
   const K = group(n); if (n.svc) return mark3(n.svc.kind === 'app' ? 'screen' : 'service', x, y, r * 2.4, colour, Math.max(1, r * .22)); if (n.step && DRAWN[n.step.type]) return mark3(n.step.type, x, y, r * 2.5, colour, Math.max(1, r * .24));
   if (K === 'folder' || K === 'project') { g.moveTo(x - r * .45, y - r); g.lineTo(x - r, y - r); g.lineTo(x - r, y + r); g.lineTo(x - r * .45, y + r); g.moveTo(x + r * .45, y - r); g.lineTo(x + r, y - r); g.lineTo(x + r, y + r); g.lineTo(x + r * .45, y + r); g.moveTo(x - r * .3, y); g.lineTo(x + r * .3, y); g.stroke(); }
   else if (K === 'file') { g.arc(x, y, r, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, r * .36, 0, 7); g.fill(); }
@@ -235,10 +235,10 @@ function shut(n, a, joined) {
   const on = n === sel || n === hot || overRow === n, tied = joined && joined.has(n), quiet = joined && !tied && !on && !q.lens && !inside(n, lit());
   g.globalAlpha = a; if (q.w < 14) { g.fillStyle = n.delta && n.delta.n ? changeHue(n) : n.hub ? P.red : P.soft; g.globalAlpha = a * .7; g.fillRect(q.x, q.y, Math.max(1.5, q.w), Math.max(1.5, q.h)); return; }
   if (q.lens) { g.shadowColor = '#000'; g.shadowBlur = 30 * q.lens; }
-  g.globalAlpha = whole; g.fillStyle = q.t > .5 ? P.card : P.tile; g.fillRect(q.x, q.y, q.w, q.h); g.shadowBlur = 0;
+  const own = !!n.part && ownShape(n.part) && Math.max(q.lens || 0, q.t) < .5; g.globalAlpha = whole; g.fillStyle = q.t > .5 ? P.card : P.tile; if (own) partGround(n, q, on || tied); else g.fillRect(q.x, q.y, q.w, q.h); g.shadowBlur = 0; if (!own) {
   g.globalAlpha = a * (quiet ? .6 : 1); g.lineWidth = 1; g.strokeStyle = on || tied ? tint(n) : n.hub ? P.red + '99' : P.line; if (isGone(n)) { g.setLineDash([5, 4]); if (!on && !tied) g.strokeStyle = CHANGE.removed + 'aa'; } g.strokeRect(q.x, q.y, q.w, q.h); g.setLineDash([]);
   if (n.hub || on || q.t > .5) { g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, q.t > .5 || on ? 2 : 1.5); }
-  if (tied) { g.fillStyle = tint(n); g.fillRect(q.x - 1, q.y, 2.5, q.h); }
+  if (tied) { g.fillStyle = tint(n); g.fillRect(q.x - 1, q.y, 2.5, q.h); } }
   if (on && q.t > .5) corners(q.x, q.y, q.w, q.h, tint(n)); if (act && act.real && act.real.pair) pairTag(n, q); if (act && act.real) ownTag(n, q); if (picking) pickTag(n, q); if (routeLit()) routeTag(n, q); if (mask) maskTag(n, q);
   g.globalAlpha = a * (quiet ? .72 : 1);
   const c = settle(n, 'full', q.t > .62 ? 1 : 0, 260);
@@ -710,7 +710,7 @@ function whole(from) { remember(); hot = null; if (wide() && !$('panel').hidden)
 /* ---- Details ---- */
 const KIND = {folder: 'Folder', file: 'File', class: 'Class', interface: 'Interface', enum: 'Enum', module: 'Module', type: 'Type', function: 'Function', method: 'Method', block: 'Code', variable: 'Variable', docs: 'Docs', project: 'Project'};
 const kindName = n => n.kind === 'system' ? SYS[n.type].one : kindOf(n);
-const kindOf = n => n.part && n.part.ids.length === 1 && n.kind !== 'folder' ? (n.nativeKind === 'table' ? 'Table' : KIND[n.kind] || 'Item') + ' · ' + n.name : n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
+const kindOf = n => n.nativeKind === 'logic' ? LOGIC[n.part.kind][0] : n.part && n.part.ids.length === 1 && n.kind !== 'folder' ? (n.nativeKind === 'table' ? 'Table' : KIND[n.kind] || 'Item') + ' · ' + n.name : n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
 /* Of several methods with one name, which: area(int). */
 const withTakes = n => n.takes === undefined ? n.name : n.name + '(' + n.takes + ')', exactName = n => n.takes === undefined ? title(n) : title(n) + '(' + n.takes + ')';
 const title = n => n.part ? n.part.name : n.twin ? title(n.twin) : n.lib ? n.name : n.step ? n.step.type === 'start' ? n.parent.name : n.name : (n.kind === 'method' || n.kind === 'variable') && n.parent && !/file|module/.test(n.parent.kind) ? n.parent.name.replace(/^(impl|extension) (.* for )?/, '') + '.' + n.name : n.name;

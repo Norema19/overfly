@@ -114,4 +114,6 @@ async function faults(g, text) {
   (function walk(n) { if (n.isError || n.isMissing) out.push({line: n.startPosition.row + 1, missing: n.isMissing ? n.type : null}); else if (n.hasError) for (const c of n.children) if (c && (c.hasError || c.isError || c.isMissing)) walk(c); })(tree.rootNode);
   tree.delete(); return out;
 }
-module.exports = {parseAll, Table, read, faults};
+/* The parser of one language, for a look into a single function. */
+const parserOf = async g => (await grammar(g)).parser || null;
+module.exports = {parseAll, Table, read, faults, parserOf};

@@ -25,7 +25,7 @@ const spot = x => `${x.path}:${x.line}`, words = s => s.replace(/([a-z0-9])([A-Z
 /* A line that does not look at what the state was: from anywhere. */
 const open = (m, x) => !ruled(m, x) && (!x.from || x.from[0] !== FIRST && m.states.every(s => s.name === x.to || x.from.includes(s.name)));
 /* It does not look either, but the code has a list of what is allowed, and that list says it for this new state. */
-const ruled = (m, x) => !x.from && m.moves.some(y => y.how === 'allows' && y.to === x.to), before = (m, x) => ruled(m, x) ? [] : x.from || [];
+const ruled = (m, x) => x.how !== 'allows' && (!x.from || x.from[0] !== FIRST && m.states.every(s => s.name === x.to || x.from.includes(s.name))) && m.moves.some(y => y.how === 'allows' && y.to === x.to), before = (m, x) => ruled(m, x) ? [] : x.from || [];
 const begins = x => !!x.from && x.from[0] === FIRST;
 
 /* The state machine of the code that a name stands for. */
