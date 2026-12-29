@@ -173,12 +173,24 @@ A flow can also show how a process turns. These elements each stand for one line
 | `decision` | a card with points at its sides | an `if`, a `switch`, a `try`, `a ? b : c` | `yes`, `no`, a case or `else`, `works`, `fails` |
 | `loop` | a card with a turning arrow | a `for`, a `while`, a `forEach` | `each`, `done` |
 | `parallel` | a card with three lines | a `Promise.all`, a `go`, tasks that start together | nothing for what runs at once, `done` for what comes after |
-| `wait` | a card with an hourglass | a sleep or a timer | nothing |
+| `wait` | a card with an hourglass | a sleep, a timer, waiting for a message | nothing |
 | `end` | a round card | a `return`, a `throw`, the last line | nothing leaves it |
+| `outcome` | a round card with a flag | a value that only one answer gives, such as `state = 'failed'` | nothing |
 
 Everything else looks as it does on the map: code as a card with a thin border, and what is outside, such as an endpoint, a database or a queue, in its own color.
 
-In the file such a part has `"code"`, the function it is in, and `"line"`. A step from it is drawn only when it runs after that answer, so a "yes" cannot lead to what the code does for "no". When the name of a decision asks the opposite of the condition, such as "Website known?" for `if (!website)`, add `"opposite": true`. What a `try` tries comes before its decision.
+In the file such a part has `"code"`, the function it is in, and `"line"`. A step from it is drawn only when it runs after that answer, so a "yes" cannot lead to what the code does for "no". When the name of a decision asks the opposite of the condition, such as "Website known?" for `if (!website)`, add `"opposite": true`. What a `try` tries comes before its decision. When a line has several outcomes, `"value"` is a word of the one that is meant.
+
+A step from the last part in a loop back to the loop shows that it goes round again. It is drawn in the color of the loop, and only when nothing on that way leaves the loop first.
+
+### People, waiting, and what happens later
+
+- **A person who acts** is a part with `"kind": "person"`. A step from it is proven by the line that takes in what they do: a button, a form, a key, a command or a question in a terminal. A step to it is the answer, or a line that asks for something, such as the button itself. A web address alone does not prove a person, because a program can call it too.
+- **Work that is put aside** is a step to a table, a queue, a cache or a file, and a step from there to the code that reads it again.
+- **A wait that ends** has a step from the code that sends the message to the line that waits for it.
+- **At another time** is `"later": true` on a step, such as the merge that a person asks for days after the start. The step gets a dashed line with the word "later". Overfly refuses it when the code of an earlier step leads there by itself.
+
+Overfly also points out what looks unfinished: a decision or a loop that leads nowhere, a loop that never goes round, a decision that asks about the result of a part it is not connected to, and a step that nothing before it leads to.
 
 ### Let your AI build a flow
 
@@ -195,6 +207,7 @@ The AI can search the code, read it, ask what a function calls and what calls it
 - what an interface promises leads on to the code that carries it out, when there is only one in the project; with several, the flow has to name the one it means
 - a place where the code uses a table, a queue, a cache, a file or another service
 - a web address, a command or a schedule that the code answers to
+- a button, a form or a question in a terminal, for what a person does
 - for a step back, the step that asked
 
 When several places could prove a step, the AI has to say which function and line it means. Overfly checks that this line leads there. Whether the words of the step fit the line is up to the AI, and you can read the line in the sidebar. A step that is only an answer has `"answer": true`. When two parts of a project each have a table `plans`, a flow says which: `table plans in core/schema.sql`.

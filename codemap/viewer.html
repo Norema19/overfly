@@ -27,7 +27,7 @@ svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 header,footer{z-index:3;position:fixed;left:0;right:0;display:flex;align-items:center;background:var(--bg);border:0 solid var(--line)}
 header{top:0;height:40px;border-bottom-width:1px}
 footer{bottom:0;min-height:32px;border-top-width:1px}
-#trail{display:flex;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;min-width:0;padding-left:8px}
+#trail{display:flex;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;min-width:0;padding-left:8px}#ons{min-width:0;flex:0 1 auto}#ons button{min-width:0}#ons button span{overflow:hidden;text-overflow:ellipsis}#menus{flex:none}
 #trail button{flex:none;padding:0 8px;height:39px;white-space:nowrap;color:var(--dim);font:400 13px var(--mono);position:relative}
 #trail button+button::before{content:"/";position:absolute;left:-3px;color:var(--line)}
 #trail button:last-child{color:var(--ink)}
@@ -2054,7 +2054,7 @@ function choose(n) {
    Colour says the direction, the icon says the type; the roles inside the code stay grey. ---- */
 const SYS = {
   endpoint: {side: 'in', hue: 'sIn', one: 'Endpoint', many: 'Endpoints', say: 'An address this code answers.'}, command: {side: 'in', hue: 'sIn', one: 'Command', many: 'Commands', say: 'Started by typing a command.'}, schedule: {side: 'in', hue: 'sIn', one: 'Schedule', many: 'Schedules', say: 'Started by the clock.'},
-  record: {side: 'in', hue: 'sIn', one: 'Saved record', many: 'Saved records', say: 'Salesforce starts these when such a record is saved.'}, event: {side: 'in', hue: 'sIn', one: 'Platform event', many: 'Platform events', say: 'Salesforce starts these when the event is published.'}, screen: {side: 'in', hue: 'sIn', one: 'Screen', many: 'Screens', say: 'A person opens it.'},
+  record: {side: 'in', hue: 'sIn', one: 'Saved record', many: 'Saved records', say: 'Salesforce starts these when such a record is saved.'}, event: {side: 'in', hue: 'sIn', one: 'Platform event', many: 'Platform events', say: 'Salesforce starts these when the event is published.'}, screen: {side: 'in', hue: 'sIn', one: 'Screen', many: 'Screens', say: 'A person opens it.'}, person: {side: 'in', hue: 'sIn', one: 'Person', many: 'People', say: 'Someone who presses, types or answers.'},
   database: {side: 'out', hue: 'sKeep', one: 'Database', many: 'Database', say: 'Stored outside this code.'}, cache: {side: 'out', hue: 'sKeep', one: 'Cache', many: 'Cache', say: 'Kept for a short time outside this code.'}, files: {side: 'out', hue: 'sKeep', one: 'Files', many: 'Files', say: 'Files on the disk.'},
   queue: {side: 'out', hue: 'sQueue', one: 'Queue', many: 'Queue', say: 'Work handed over to be done later.'}, request: {side: 'out', hue: 'sOut', one: 'HTTP request', many: 'HTTP requests', say: 'Another service, reached over the network.'}, email: {side: 'out', hue: 'sOut', one: 'Email', many: 'Email', say: 'Messages sent to people.'},
 };
@@ -2063,6 +2063,7 @@ const DRAWN = {
   endpoint: 'M1.5 8H10M6.8 4.6 10.2 8 6.8 11.4M9.5 2H14V14H9.5', command: 'M2 4 6.2 8 2 12M8 12.5H14', schedule: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M8 4.6V8.2L10.6 9.8',
   database: 'M2.5 4C2.5 1.6 13.5 1.6 13.5 4V12C13.5 14.4 2.5 14.4 2.5 12ZM2.5 4C2.5 6.4 13.5 6.4 13.5 4M2.5 8C2.5 10.4 13.5 10.4 13.5 8', cache: 'M9 1.5 3.5 9H7.8L7 14.5 12.5 7H8.2Z', files: 'M3.5 1.8H9.5L12.8 5V14.2H3.5ZM9.3 1.8V5.2H12.8',
   record: 'M3 1.8H13V14.2H3ZM5.5 8 7.3 9.8 10.7 6.2', event: 'M8 6.5A1.5 1.5 0 1 0 8 9.5 1.5 1.5 0 1 0 8 6.5M4.5 4.5A5 5 0 0 0 4.5 11.5M11.5 4.5A5 5 0 0 1 11.5 11.5M2.3 2.3A8 8 0 0 0 2.3 13.7M13.7 2.3A8 8 0 0 1 13.7 13.7', screen: 'M1.8 2.5H14.2V13.5H1.8ZM1.8 5.6H14.2M4.5 10.5H8',
+  person: 'M8 2A2.7 2.7 0 1 0 8 7.4 2.7 2.7 0 1 0 8 2M2.6 14.2C2.6 10.8 5 9.4 8 9.4S13.4 10.8 13.4 14.2',
   request: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M1.8 8H14.2M8 1.8C4.6 5 4.6 11 8 14.2M8 1.8C11.4 5 11.4 11 8 14.2', email: 'M1.8 3.5H14.2V12.5H1.8ZM1.8 4 8 9 14.2 4', queue: 'M1.8 3H5V13H1.8ZM6.6 3H9.8V13H6.6ZM11.4 3H14.4V13H11.4Z',
   controller: 'M2 8H6M6 8 10 3.5H14M6 8H14M6 8 10 12.5H14', service: 'M8 1.6 13.6 4.8V11.2L8 14.4 2.4 11.2V4.8ZM8 6A2 2 0 1 0 8 10 2 2 0 1 0 8 6', model: 'M2 2.5H14V13.5H2ZM2 6H14M6.5 6V13.5', ui: 'M1.8 2.5H14.2V13.5H1.8ZM1.8 5.6H14.2M4.5 8.5H9M4.5 11H7', config: 'M2 4.5H14M2 11.5H14M5 2.7V6.3M11 9.7V13.3', test: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M5 8.2 7.2 10.4 11 5.8',
 };
@@ -5822,15 +5823,15 @@ let mask = null;                                   /* {d, lv, whole, was, old, s
 let veil = null;                                   /* the picture of before, on its way out: {shot, t0} */
 const RISE = 950, GOES = 900, stands = s => clamp(700 + 42 * stepSays(s).length, 1500, 3400), flowsHere = () => M && M.diagrams || [], onMask = () => !!mask && !!root && root === mask.root;
 /* The logic of a process: where it splits, repeats, waits and ends. Each has a shape and a sign of its own, so that it is known before it is read. */
-const LOGIC = {decision: ['Decision', 'M8 1.5 14.5 8 8 14.5 1.5 8Z'], loop: ['Loop', 'M13 8A5 5 0 1 1 11.2 4.2M11.4 1.6V4.6H8.4'], parallel: ['At the same time', 'M2 8H5M5 2.5V13.5M5 4H13.5M5 8H13.5M5 12H13.5'], wait: ['Wait', 'M4 2H12M4 14H12M5 2C5 6 11 10 11 14M11 2C11 6 5 10 5 14'], end: ['End', 'M4.5 4.5H11.5V11.5H4.5Z'], stop: ['End', 'M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5']};
+const LOGIC = {decision: ['Decision', 'M8 1.5 14.5 8 8 14.5 1.5 8Z'], loop: ['Loop', 'M13 8A5 5 0 1 1 11.2 4.2M11.4 1.6V4.6H8.4'], parallel: ['At the same time', 'M2 8H5M5 2.5V13.5M5 4H13.5M5 8H13.5M5 12H13.5'], wait: ['Wait', 'M4 2H12M4 14H12M5 2C5 6 11 10 11 14M11 2C11 6 5 10 5 14'], end: ['End', 'M4.5 4.5H11.5V11.5H4.5Z'], outcome: ['Outcome', 'M3.5 14.5V2H13L10.4 5.4 13 8.8H3.5'], stop: ['End', 'M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5']};
 for (const t in LOGIC) DRAWN['logic ' + t] = LOGIC[t][1]; DRAWN.flow = 'M1.5 3H6V7H1.5ZM10 9H14.5V13H10ZM6 5H8.5V11H10';
 const levelOf = n => { while (n && !n.inflow) n = n.parent; return n || root; }, levelOver = n => levelOf(n.parent), realId = n => n.real || n.id;
-const partHue = p => p.logic ? p.kind === 'end' ? p.logic.how === 'fails' ? P.red : P.back : P.turn : SYS[p.kind] ? hueOf(p.kind) : P.hue, stepSays = s => s.say || (s.when ? upper(s.when) : '');
+const atEnd = p => p.kind === 'end' || p.kind === 'outcome', partHue = p => p.logic ? atEnd(p) ? p.logic.how === 'fails' ? P.red : P.back : P.turn : SYS[p.kind] ? hueOf(p.kind) : P.hue, stepSays = s => s.say || (s.when ? upper(s.when) : '');
 const partSign = p => p.logic ? 'logic ' + (p.kind === 'end' && p.logic.how === 'fails' ? 'stop' : p.kind) : p.kind;
 /* The condition as the code has it, or the line of the loop, the wait or the end. */
 const logicText = l => { const t = (l.text || '').replace(/[\s([{,;:…]+$/, ''); return l.how === 'try' ? 'try … ' + t : (l.opposite ? 'not ' : '') + (t || (l.how === 'cases' ? 'the first that fits' : 'line ' + l.line)); };
 /* How large a part is next to the others: what is only a turn in the road is smaller than a place where work is done. */
-const partSize = p => p.kind === 'end' ? [.82, .4] : /^(loop|wait|parallel)$/.test(p.kind) ? [1, .54] : p.kind === 'decision' ? [1, .66] : [1, .8];
+const partSize = p => /^(end|outcome)$/.test(p.kind) ? [.82, .4] : /^(loop|wait|parallel)$/.test(p.kind) ? [1, .54] : p.kind === 'decision' ? [1, .66] : [1, .8];
 
 /* The map of one flow, in the form of any other map, so that all the rest works on it as it is. */
 function maskData(all, d) {
@@ -5892,7 +5893,7 @@ function maskFind() {
     const on = (n, no) => { if (!n) return; mask.core.add(n); for (let p = n; p && p !== L; p = p.parent) { mask.lit.add(p); if (no && !p.part && levelOf(p) === L) { if (!mask.nos.has(p)) mask.nos.set(p, []); if (!mask.nos.get(p).includes(no)) mask.nos.get(p).push(no); } } };
     const mark = (n, line, i, into) => { if (!n || !line) return; if (!mask.marks.has(n.path)) mask.marks.set(n.path, new Map()); const by = mask.marks.get(n.path); if (!by.has(line)) by.set(line, []); by.get(line).push({L, i, into}); };
     for (const p of L.inflow.parts) if (p.logic) { const n = L.lvl.parts.get(p.id); if (n) { mask.core.add(n); for (let q = n; q; q = q.parent) mask.lit.add(q); } }
-    L.inflow.steps.forEach((s, i) => { if (!s.at) return; const enter = s.how === 'enter', a = find(s.at, enter ? s.to : s.from), b = find(s.goal, s.to); L.lvl.at[i] = a; on(a, i + 1); on(b, i + 1); for (const v of s.via) on(find(v), 0); if (enter) return mark(b, s.line, i, true); if (/^(holds|reach|on|answer)$/.test(s.how)) return mark(a, s.line, i, false); mark(a, s.line, i, false); if (b && b.code && b.range) mark(b, b.range.startLine, i, true); });
+    L.inflow.steps.forEach((s, i) => { if (!s.at) return; const enter = /^(enter|picks)$/.test(s.how), a = find(s.at, enter ? s.to : s.from), b = find(s.goal, s.to); L.lvl.at[i] = a; on(a, i + 1); on(b, i + 1); for (const v of s.via) on(find(v), 0); if (enter) return mark(a, s.line, i, true); if (/^(holds|reach|on|answer|round|asks)$/.test(s.how)) return mark(a, s.line, i, false); mark(a, s.line, i, false); if (b && b.code && b.range) mark(b, b.range.startLine, i, true); });
   }
 }
 /* Another level is the one you are in: its steps play from the start. */
@@ -5935,7 +5936,12 @@ function flowLanes(d, P0, names, area, size) {
     for (const s of d.steps) if (!from.has(s.from)) put(s.from, 0, 0, true); for (const p of P0) put(p.id, 0, 0, true); const low = Math.min(...[...at.values()].map(v => v[2])), cols = [], sets = names.map(a => ({a, cols: []}));
     for (const p of P0) { const [a, c] = at.get(p.id); (sets[a].cols[c] ||= []).push(p); } cols.rows = new Map([...at].map(([id, v]) => [id, v[2] - low])); for (const s of sets) { s.cols = s.cols.filter(Boolean); for (const list of s.cols) cols.push({s, list: list.sort((x, y) => cols.rows.get(x.id) - cols.rows.get(y.id))}); } cols.high = Math.max(...cols.rows.values()) + 1; return cols;
   };
-  const one = lay(false), two = lay(true); return size(two.length, two.high) > size(one.length, one.high) * 1.08 ? two : one;
+  /* A long road goes on at the top of the next column, like text. */
+  const fold = (cols, most) => {
+    const row = p => cols.rows.get(p.id), s = cols[0].s, next = [], rows = new Map(); for (const {list} of cols) for (const p of list) { const f = Math.floor(row(p) / most), c = f * cols.length + cols.findIndex(x => x.list.includes(p)); (next[c] ||= []).push(p); rows.set(p.id, row(p) % most); }
+    s.cols = next.filter(Boolean); const out = s.cols.map(list => ({s, list: list.sort((x, y) => rows.get(x.id) - rows.get(y.id))})); out.rows = rows; out.high = Math.max(...rows.values()) + 1; return out; };
+  const all = [() => lay(false), () => lay(true)]; if (names.length === 1) for (const most of [4, 5, 6, 7, 8, 9]) all.push(() => { const c = lay(true); return c.high > most ? fold(c, most) : c; });
+  let best = null; for (const make of all) { const c = make(), v = size(c.length, c.high); if (!best || v > best.v * 1.08) best = {c, v}; } return best.c;
 }
 
 /* ---- Drawing ---- */
@@ -5945,13 +5951,13 @@ function restPart(n) {
   const a = mask.from && mask.from.get(n.part.id) || {x: q.x + w * .4, y: q.y + h * .4, w: w * .2, h: h * .2}; return {...q, x: lerp(a.x, q.x, e), y: lerp(a.y, q.y, e), w: lerp(a.w, w, e), h: lerp(a.h, h, e)};
 }
 /* What comes in: the address, the command or the times, as the code has it. */
-const ENTER1 = {endpoint: 1, command: 1, schedule: 1, event: 1, screen: 1, record: 1}, entered = (p, L) => { const all = [...new Set(L.inflow.steps.filter(s => s.how === 'enter' && s.from === p.id && s.detail).map(s => s.detail))]; return all.length > 1 ? words(all.length, p.kind) : all[0]; };
+const ENTER1 = {person: 1, endpoint: 1, command: 1, schedule: 1, event: 1, screen: 1, record: 1}, entered = (p, L) => { const all = [...new Set(L.inflow.steps.filter(s => (s.how === 'enter' && s.from === p.id || s.how === 'asks' && s.to === p.id) && s.detail).map(s => s.detail))]; return all.length > 1 ? words(all.length, p.kind === 'person' ? 'action' : p.kind) : all[0]; };
 /* The outline of a part. `m` is 1 for its own shape and goes to 0 as it grows into a card, which is a plain box. What is outside looks as it does on
    the map of the code. Code is a box there and here; a decision, which is one line of it, has points at its sides, and an end is round. */
 const POINT = .3;
 function partShape(p, {x, y, w, h, s}, m) {
   if (p.kind === 'decision' && m > .02) { const e = h * POINT * m; g.beginPath(); g.moveTo(x + e, y); g.lineTo(x + w - e, y); g.lineTo(x + w, y + h / 2); g.lineTo(x + w - e, y + h); g.lineTo(x + e, y + h); g.lineTo(x, y + h / 2); return g.closePath(); }
-  pill(x, y, w, h, (p.kind === 'end' ? h / 2 : SYS[p.kind] ? Math.min(7, h * .16) : 0) * m);
+  pill(x, y, w, h, (atEnd(p) ? h / 2 : SYS[p.kind] ? Math.min(7, h * .16) : 0) * m);
 }
 const ownShape = p => !!p.logic || !!SYS[p.kind];
 /* The ground of a part in its own shape. */
@@ -5961,13 +5967,13 @@ function partGround(n, q, on) {
 /* A wire ends at the shape and not at the box around it. `v` is where it comes in, `side` whether that is at the left or right. */
 function meets(n, q, [x, y], side) {
   const p = n.part; if (!p || opened(n) > .5) return q; const mx = q.x + q.w / 2, my = q.y + q.h / 2, dx = Math.min(1, Math.abs(x - mx) / (q.w / 2)), dy = Math.min(1, Math.abs(y - my) / (q.h / 2)); let a = 1;
-  if (p.kind === 'decision') a = side ? 1 - dy * q.h * POINT / (q.w / 2) : Math.min(1, (1 - dx) * q.w / 2 / (q.h * POINT)); else if (p.kind === 'end') { const r = q.h / 2, u = side ? dy * r : Math.max(0, Math.abs(x - mx) - (q.w / 2 - r)), c = r - Math.sqrt(Math.max(0, r * r - u * u)); a = 1 - c / (side ? q.w / 2 : r); }
+  if (p.kind === 'decision') a = side ? 1 - dy * q.h * POINT / (q.w / 2) : Math.min(1, (1 - dx) * q.w / 2 / (q.h * POINT)); else if (atEnd(p)) { const r = q.h / 2, u = side ? dy * r : Math.max(0, Math.abs(x - mx) - (q.w / 2 - r)), c = r - Math.sqrt(Math.max(0, r * r - u * u)); a = 1 - c / (side ? q.w / 2 : r); }
   return side ? {x: mx - q.w / 2 * a, y: q.y, w: q.w * a, h: q.h} : {x: q.x, y: my - q.h / 2 * a, w: q.w, h: q.h * a};
 }
 function flowWay(l, pts) { const end = (n, e, m) => { const q = formNow(n); return meets(n, q, [sx(e[0]), sy(e[1])], Math.abs(e[1] - m[1]) < 1e-6 * n.h + 1e-9 || Math.abs(sy(e[1]) - sy(m[1])) < .05); }; return curves(pts, end(l.a, pts[0], pts[1]), end(l.b, pts[pts.length - 1], pts[pts.length - 2])); }
 /* What stands in a decision, a loop, a wait or an end: its sign and its question or name, and under it how the code says it. Set as on any tile. */
 function logicTile(n, q, a) {
-  const p = n.part, hue = partHue(p), s = clamp(q.w / (172 * partSize(p)[0]), .3, 1.5), px = 13 * s, sign = partSign(p), D = p.kind === 'decision', E = p.kind === 'end', in1 = D ? q.h * POINT * .62 : E ? 5 * s : 0, mid = q.y + q.h / 2; g.globalAlpha = a;
+  const p = n.part, hue = partHue(p), s = clamp(q.w / (172 * partSize(p)[0]), .3, 1.5), px = 13 * s, sign = partSign(p), D = p.kind === 'decision', E = atEnd(p), in1 = D ? q.h * POINT * .62 : E ? 5 * s : 0, mid = q.y + q.h / 2; g.globalAlpha = a;
   if (px < 7.4) return smallName(p.name, q, s1 => mark3(sign, q.x + q.w / 2, mid, clamp(q.h * .55, 5, s1), hue)); const x = q.x + in1 + 28 * s, w = q.w - 2 * in1 - 28 * s - (D ? 4 : 9) * s, name = onLines(p.name, BOLD, px, w, 2), cp = 10 * s, code = cp >= 6.4 && !(E && name.length > 1) ? logicText(p.logic) : '', high = name.length * px * 1.2 + (code ? cp * 1.5 : 0); let y = mid - high / 2 + px * .6;
   mark3(sign, q.x + in1 + 15 * s, y, 13 * s, hue, Math.max(.9, 1.3 * s)); g.fillStyle = P.ink; for (const t of name) { put(t, x, y + .5, px, BOLD, w); y += px * 1.2; } if (code) { g.fillStyle = p.gone.length ? P.red : P.dim; put(clip(code, CODE, cp, w), x, y + cp * .2, cp, CODE); }
 }
@@ -6000,19 +6006,39 @@ function flowTracks(n) {
   /* A step that can go straight does. */
   for (const l of L) if (l.by === 'side') { const fits = (c, y) => { const e = c.part && c.part.kind === 'decision' ? .42 : .14; return y > c.y + c.h * e && y < c.y + c.h * (1 - e); }; if (l.qn === 1 && fits(l.b, l.p[1])) l.q[1] = l.p[1]; else if (l.pn === 1 && fits(l.a, l.q[1])) l.p[1] = l.q[1]; }
   const lanes = new Map(); for (const l of L) if (l.by === 'side' && Math.abs(l.p[1] - l.q[1]) > .01) { const right1 = l.p[0] < l.q[0], [A, B] = right1 ? [l.p, l.q] : [l.q, l.p], up1 = B[1] < A[1], id = Math.min(col(l.a), col(l.b)) + (up1 ? 'u' : 'd'); if (!lanes.has(id)) lanes.set(id, []); { const c0 = Math.min(col(l.a), col(l.b)); lanes.get(id).push({l, y: up1 ? A[1] : -A[1], x0: xs[c0] + broad[c0] / 2, x1: xs[c0 + 1] - broad[c0 + 1] / 2}); } }
-  for (const list of lanes.values()) { list.sort((a, b) => a.y - b.y); list.forEach((e, j) => e.l.x = lerp(e.x0, e.x1, list.length === 1 ? .5 : .34 + .32 * j / (list.length - 1))); }
-  const unit = Math.max(...broad), gap = xs.length > 1 ? xs[1] - xs[0] - unit : unit * .5; for (const l of L) l.pts = l.by === 'side' ? l.x === undefined ? [l.p, l.q] : [l.p, [l.x, l.p[1]], [l.x, l.q[1]], l.q] : l.by === 'loop' ? [l.p, [l.p[0] + gap * .3, l.p[1]], [l.p[0] + gap * .3, l.q[1]], l.q] : l.by === 'down' ? Math.abs(l.p[0] - l.q[0]) < .01 ? [l.p, l.q] : [l.p, [l.p[0], (l.p[1] + l.q[1]) / 2], [l.q[0], (l.p[1] + l.q[1]) / 2], l.q] : null;
+  /* Steps up and steps down between the same columns each have their own half, so that two never lie on one line. */
+  for (const [id, list] of lanes) { list.sort((a, b) => a.y - b.y); const other = lanes.has(id.slice(0, -1) + (/u$/.test(id) ? 'd' : 'u')), [f, t] = !other ? [.34, .66] : /u$/.test(id) ? [.3, .46] : [.54, .7]; list.forEach((e, j) => e.l.x = lerp(e.x0, e.x1, list.length === 1 ? (f + t) / 2 : f + (t - f) * j / (list.length - 1))); }
+  const unit = Math.max(...broad), gap = xs.length > 1 ? xs[1] - xs[0] - unit : unit * .5; { const by = new Map(); for (const l of L) if (l.by === 'loop') { if (!by.has(col(l.a))) by.set(col(l.a), []); by.get(col(l.a)).push(l); } for (const list of by.values()) list.sort((a, b) => Math.abs(a.p[1] - a.q[1]) - Math.abs(b.p[1] - b.q[1]) || a.i - b.i).forEach((l, j) => l.out = gap * (list.length === 1 ? .2 : .1 + .18 * j / (list.length - 1))); } for (const l of L) l.pts = l.by === 'side' ? l.x === undefined ? [l.p, l.q] : [l.p, [l.x, l.p[1]], [l.x, l.q[1]], l.q] : l.by === 'loop' ? (x => [l.p, [x, l.p[1]], [x, l.q[1]], l.q])(Math.max(l.p[0], l.q[0]) + l.out) : l.by === 'down' ? Math.abs(l.p[0] - l.q[0]) < .01 ? [l.p, l.q] : [l.p, [l.p[0], (l.p[1] + l.q[1]) / 2], [l.q[0], (l.p[1] + l.q[1]) / 2], l.q] : null;
   /* A step inside one part is a small loop on top of it. */
   for (const c of n.kids) { const own = L.filter(l => l.by === 'own' && l.a === c), wide1 = Math.min(c.w * .2, c.w * .8 / (own.length || 1) * .6), up1 = Math.min(c.h * .2, gap * .3); own.forEach((l, j) => { const x = c.x + c.w * (.9 - .8 * (own.length - j - .5) / Math.max(own.length, 3)); l.pts = [[x - wide1 / 2, c.y], [x - wide1 / 2, c.y - up1], [x + wide1 / 2, c.y - up1], [x + wide1 / 2, c.y]]; }); }
   L.key = key; L.gap = gap; L.unit = unit; return n.lvl.tracks = L;
 }
+/* Two steps on one line read as one. A way that was found round the parts moves aside where it would lie on another, as long as it stays clear of the parts. */
+function flowApart(all, kids, tol) {
+  const segs = pts => pts.slice(1).map((q, i) => { const p = pts[i], v = Math.abs(p[0] - q[0]) < Math.abs(p[1] - q[1]) ? 0 : 1; return {i, v, at: (p[v] + q[v]) / 2, a: Math.min(p[1 - v], q[1 - v]), b: Math.max(p[1 - v], q[1 - v])}; }), on = (s, t) => s.v === t.v && Math.abs(s.at - t.at) < tol * .8 && Math.min(s.b, t.b) - Math.max(s.a, t.a) > tol * .5;
+  const clear = (l, pts) => segs(pts).every((s, i, list) => kids.every(c => { const own = c === l.a && i === 0 || c === l.b && i === list.length - 1, x = s.v ? [s.a, s.b] : [s.at, s.at], y = s.v ? [s.at, s.at] : [s.a, s.b]; return own || x[1] <= c.x || x[0] >= c.x + c.w || y[1] <= c.y || y[0] >= c.y + c.h; })), fits = (c, s) => { const lo = s.v ? c.y : c.x, len = s.v ? c.h : c.w; return s.at > lo + len * .05 && s.at < lo + len * .95; };
+  const laid = all.filter(l => !l.far).flatMap(l => segs(l.pts)), out = new Map(); for (const l of all) if (l.far) {
+    let pts = l.pts.map(p => [...p]); for (let turn = 0; turn < 6; turn++) {
+      const hits = segs(pts).filter(s => laid.some(t => on(s, t))); if (!hits.length) break; const end = pts.length - 2, clash = next => segs(next).reduce((c, x) => c + laid.filter(t => on(x, t)).length, 0), ok = next => clear(l, next) && segs(next).every((x, i, list) => (i || fits(l.a, x)) && (i < list.length - 1 || fits(l.b, x))); let moved = null, least = clash(pts);
+      for (const s of hits) {
+        const shift = (o1, o2) => { const next = pts.map(p => [...p]); next[s.i][s.v] += o1 * tol; next[s.i + 1][s.v] += o2 * tol; return next; }, offer = next => { const c = next && ok(next) ? clash(next) : Infinity; if (c < least) { least = c; moved = next; } }, STEPS = [1, -1, 2, -2, 3, -3, 4, -4], first = s.i === 0; for (const o of STEPS) offer(shift(o, o));
+        /* Next to a part it can also leave at one height and go on at another. */
+        if (least && first !== (s.i === end)) for (const o of [0, ...STEPS]) for (const o1 of [0, ...STEPS]) if (o1 !== o) {
+          const next = first ? shift(o1, o) : shift(o, o1), [p, q] = first ? [next[s.i], next[s.i + 1]] : [next[s.i + 1], next[s.i]], w = 1 - s.v; if (Math.abs(q[w] - p[w]) < tol * 6) continue; const a = [0, 0], b = [0, 0]; a[w] = b[w] = p[w] + Math.sign(q[w] - p[w]) * tol * 2; a[s.v] = p[s.v]; b[s.v] = q[s.v]; next.splice(s.i + 1, 0, ...(first ? [a, b] : [b, a])); offer(next); }
+        if (!least) break;
+      } if (!moved) break; pts = moved; }
+    out.set(l.i, pts); laid.push(...segs(pts)); } return out;
+}
 /* Which steps are bright: the one that plays, those of the part you point at, or all. */
 function stepOn(s, i, L) { if (mask.near) return mask.near.L === L && mask.near.i === i; let h = lit() && partHolding(lit()); while (h && levelOver(h) !== L) h = partHolding(h.parent); return h ? s.from === h.part.id || s.to === h.part.id : mask.lv !== L || mask.step < 0 || mask.step === i; }
+/* An answer goes back, and a loop goes round: neither looks like a step on. */
+const stepHue = s => s.how === 'answer' ? P.back : s.how === 'round' ? P.turn : P.hue, stepTag = s => [s.later ? 'later' : '', s.when || ''].filter(Boolean).join(', ');
 function drawFlow(n, a) {
   n.lvl.lines = []; if (!mask.seen.includes(n)) mask.seen.push(n); if (n === root && risen() < 1) return; a *= n === root && mask.born ? ease(RISE, RISE + 450, performance.now() - mask.born) : 1; if (a < 1 && n === root) changing = true;
   const all = flowTracks(n), far = all.filter(l => !l.pts), found = far.length ? ways(n, 'flow', () => far.map(l => ({...l, net: 'f' + l.i, first: true}))) : [];
-  for (const l of all) { const pts = l.pts || (found.find(r => r.link.i === l.i) || {}).pts; if (pts) n.lvl.lines.push({s: l.s, i: l.i, on: stepOn(l.s, l.i, n), way: flowWay(l, pts)}); }
-  for (const l of [...n.lvl.lines].sort((x, y) => x.on - y.on)) { const now1 = mask.lv === n && mask.step === l.i || !!mask.near && l.on; g.globalAlpha = a * (l.on ? 1 : .22); g.strokeStyle = g.fillStyle = l.s.how === 'answer' ? P.back : P.hue; g.lineWidth = now1 ? 3 : 1.7; g.beginPath(); trace(l.way); g.stroke(); tip(l.way, now1 ? 5.5 : 4.5); }
+  if (all.found !== found) { all.found = found; all.aside = flowApart(all.map(l => l.pts ? l : {...l, far: true, pts: (found.find(r => r.link.i === l.i) || {}).pts}).filter(l => l.pts), n.kids, all.unit * .055); }
+  for (const l of all) { const pts = l.pts || all.aside.get(l.i); if (pts) n.lvl.lines.push({s: l.s, i: l.i, on: stepOn(l.s, l.i, n), way: flowWay(l, pts)}); }
+  for (const l of [...n.lvl.lines].sort((x, y) => x.on - y.on)) { const now1 = mask.lv === n && mask.step === l.i || !!mask.near && l.on; g.globalAlpha = a * (l.on ? 1 : .22); g.strokeStyle = g.fillStyle = stepHue(l.s); g.lineWidth = now1 ? 3 : 1.7; g.setLineDash(l.s.later ? [7, 5] : []); g.beginPath(); trace(l.way); g.stroke(); g.setLineDash([]); tip(l.way, now1 ? 5.5 : 4.5); }
 }
 /* A number, as it stands on a wire, in the list and in the code. */
 function stepNo(i, x, y, r, hue) { g.fillStyle = hue; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#0a0806'; const s = String(i + 1), px = r * 1.15; put(s, x - textW(s, CODEB) * px / 2, y + .5, px, CODEB); }
@@ -6042,7 +6068,7 @@ function maskNear(st) { if (!mask) return false; const old = mask.near; if (!(st
 function maskPick(st) { if (maskLevel(st.L) || !$('panel').classList.contains('mask')) { if (wide()) maskPanel(st.L); } mask.on = false; mask.step = st.i; mask.clock = 0; hot = null; maskMark(); dirty(); }
 /* The answers of a decision or a loop stand where their wire leaves it, so that they are read before the step itself. */
 function flowTags(lines, px, hit, used) {
-  const out = []; for (const l of lines) if (l.s.when) { const s = clip(l.s.when, CODEB, px, 90), w = textW(s, CODEB) * px + 8, h = px + 6, long = l.way.length ? along(l.way, 1) : [0, 0], [x0, y0] = along(l.way, 0); for (const t of [.04, .08, .12, .17, .23, .3, .4]) { const [x, y] = along(l.way, t), right1 = Math.abs(y - y0) < 2 ? Math.sign(long[0] - x0) || 1 : 0, q = {x: x - (right1 ? w / 2 - right1 * w / 2 : w / 2), y: y - h / 2, w, h}; if (hit({x: q.x - 2, y: q.y - 2, w: w + 4, h: h + 4})) continue; used.push(q); out.push({l, q, s}); break; } } return out;
+  const out = []; for (const l of lines) if (stepTag(l.s)) { const s = clip(stepTag(l.s), CODEB, px, 90), w = textW(s, CODEB) * px + 8, h = px + 6, long = l.way.length ? along(l.way, 1) : [0, 0], [x0, y0] = along(l.way, 0); for (const t of [.04, .08, .12, .17, .23, .3, .4]) { const [x, y] = along(l.way, t), right1 = Math.abs(y - y0) < 2 ? Math.sign(long[0] - x0) || 1 : 0, q = {x: x - (right1 ? w / 2 - right1 * w / 2 : w / 2), y: y - h / 2, w, h}; if (hit({x: q.x - 2, y: q.y - 2, w: w + 4, h: h + 4})) continue; used.push(q); out.push({l, q, s}); break; } } return out;
 }
 /* Above the parts: the number and the words of each step, and the dot. From the level at the top to the one you are in. */
 function drawFlowTop() {
@@ -6060,7 +6086,7 @@ function flowTop(n) {
     if (mask.clock > all) { mask.clock = 0; if (mask.on) { mask.step++; if (mask.step >= d.steps.length) { mask.step = -1; mask.on = false; } maskMark(); } }
   } else if (mask.on) { mask.clock = 0; mask.step = 0; moving = true; maskMark(); }
   else if (mask.laps < 3 && !lit()) { moving = true; const t = mask.clock / GOES, i = Math.floor(t); if (i > lines.length) { mask.clock = 0; mask.laps++; } else { const l = lines.find(l => l.i === i); if (l) dot(l, ease(0, 1, t - i), 0); } }
-  const hue = l => l.s.how === 'answer' ? P.back : P.hue, full = [], say1 = (l, rows, x, y, px, no, ink) => { g.fillStyle = hue(l); put(String(l.i + 1), x, y + px * .61, px, CODEB); g.fillStyle = ink; rows.forEach((t, j) => put(t, x + no + px * .5, y + (j + .5) * px * 1.22, px, TEXT)); };
+  const hue = l => stepHue(l.s), full = [], say1 = (l, rows, x, y, px, no, ink) => { g.fillStyle = hue(l); put(String(l.i + 1), x, y + px * .61, px, CODEB); g.fillStyle = ink; rows.forEach((t, j) => put(t, x + no + px * .5, y + (j + .5) * px * 1.22, px, TEXT)); };
   for (const e of said.list) {
     const {l, q, on: gap, rows, no} = e, on = lines.find(o => o.i === l.i).on, now1 = mask.near ? mask.near.L === n && mask.near.i === l.i : mine && mask.step === l.i; if (now1 && l.s.say && e.cut) { full.push(e); continue; }
     if (gap) { g.globalAlpha = a; g.fillStyle = ground; g.fillRect(q.x, q.y, q.w, q.h); } g.globalAlpha = a * (on ? 1 : .35); say1(l, rows, q.x + (gap ? 4 : 0), q.y + (gap ? 1 : 0), px, no, now1 ? P.ink : P.soft);
@@ -6087,7 +6113,7 @@ function maskCode(n, rows, bx, y0, i0, lh, e, cw, a, near) {
 /* ---- The sidebar ---- */
 const PLAIN = {calls: 'calls', builds: 'makes a', runs: 'runs', asks: 'asks', sends: 'sends to', fires: 'sets off', next: 'goes on to', uses: 'uses'};
 function stepProof(s, d) {
-  const more = s.changed ? 'Look again: this code has changed since the flow was saved.' : ''; if (s.how === 'answer') return ['the answer to step ' + (s.of + 1), more]; if (s.how === 'holds') return ['comes to it in ' + bare(s.at), more]; if (s.how === 'reach') return ['runs then', more]; if (s.how === 'on') return ['goes on there', more]; if (s.how === 'enter') return ['answers to ' + (s.detail || 'the ' + s.does), more];
+  const more = s.changed ? 'Look again: this code has changed since the flow was saved.' : ''; if (s.how === 'answer') return ['the answer to step ' + (s.of + 1), more]; if (s.how === 'holds') return ['comes to it in ' + bare(s.at), more]; if (s.how === 'reach') return ['runs then', more]; if (s.how === 'on') return ['goes on there', more]; if (s.how === 'round') return ['the loop starts again', more]; if (s.how === 'picks') return ['reads what was kept there', more]; if (s.how === 'wakes') return ['ends the wait', more]; if (s.how === 'asks') return ['asks for ' + s.detail, more]; if (s.how === 'enter' && s.does === 'person') return ['takes in ' + s.detail, more]; if (s.how === 'enter') return ['answers to ' + (s.detail || 'the ' + s.does), more];
   const goal = /^table /.test(s.goal) ? 'table ' + ((d.parts.flatMap(p => p.tables).find(t => t.id === s.goal) || {}).name || '') : /^kind /.test(s.goal) ? s.goal.split(' ').slice(2).join(' ') + (s.detail ? ' ' + s.detail : '') : bare(s.goal), does = PLAIN[s.does] || s.does;
   return [does + ' ' + goal + (s.via.length ? ', through ' + s.via.map(bare).join(' and ') : ''), more];
 }
@@ -6100,7 +6126,7 @@ function maskPanel(L = mask.lv || root) {
   const refused = d.refused || []; if (refused.length) part(body, 'Not drawn', 'no proof in the code', ...refused.map(s => el('p', {className: 'note warn1', textContent: stepSays(s) + ' (' + partOf1(d, s.from).name + (s.from === s.to ? '' : ' → ' + partOf1(d, s.to).name) + '): ' + s.why + '.'})));
   if (d.problems.length > refused.length) part(body, 'To repair', d.file, ...d.problems.filter(t => !/^step \d+, ".*", is not proven/.test(t)).map(t => el('p', {className: 'note warn1', textContent: upper(t) + (/\?$/.test(t) ? '' : '.')})));
   const ol = el('ol', {className: 'way'}); d.steps.forEach((s, i) => {
-    const [how, more] = stepProof(s, d), to = L.lvl.at[i], li = el('li', {}, el('button', {className: 'stop', title: 'Show this step', onclick: () => maskStep(i)}, el('i', {textContent: i + 1}), el('b', {}, ...(s.when ? [el('u', {textContent: s.when})] : []), s.say || partOf1(d, s.to).name), el('span', {textContent: partOf1(d, s.from).name + (s.from === s.to ? '' : ' → ' + partOf1(d, s.to).name)}))), by = el('div', {className: 'by', title: s.text || ''}, el('em', {textContent: how})); li.dataset.step = i;
+    const [how, more] = stepProof(s, d), to = L.lvl.at[i], li = el('li', {}, el('button', {className: 'stop', title: 'Show this step', onclick: () => maskStep(i)}, el('i', {textContent: i + 1}), el('b', {}, ...(stepTag(s) ? [el('u', {textContent: stepTag(s), title: s.later ? 'At another time than the steps before it' : ''})] : []), s.say || partOf1(d, s.to).name), el('span', {textContent: partOf1(d, s.from).name + (s.from === s.to ? '' : ' → ' + partOf1(d, s.to).name)}))), by = el('div', {className: 'by', title: s.text || ''}, el('em', {textContent: how})); li.dataset.step = i;
     if (to && s.line) by.append(el('button', {textContent: 'line ' + s.line, title: 'Go into the code of ' + title(to) + ', to the line that does this', onclick: () => { mask.on = false; mask.step = i; maskMark(); go(to, s.line); }})); else if (s.at && s.line) by.append(el('button', {textContent: 'line ' + s.line, title: 'Close the flow and go to the line that does this', onclick: () => { maskClose(); const n = N.get(s.at); if (n) go(n, s.line); }}));
     for (const [side, id] of [['from', s.from], ['to', s.to]]) { const n = parts.get(id), nos = s.inside && s.inside[side]; if (n && n.inflow && nos && nos.length) by.append(el('button', {className: 'deeper', textContent: 'inside ' + n.part.name + ': ' + stepsNo(nos), title: 'Go into this part, to the same step as it is seen there', onclick: () => maskInto(n, nos[0])})); }
     if (more) by.append(el('span', {textContent: more})); li.append(by); ol.append(li);
@@ -6200,7 +6226,7 @@ function showOns() {
     if (route) list.push(['Route', 'Take the route off the map (Escape)', routeOff]);
   }
   const key = list.map(v => v[0]).join(); if (key === onsKey) return; onsKey = key;
-  $('ons').replaceChildren(...list.map(([name, why, off]) => el('button', {className: 'ison', title: why, ariaLabel: name + '. ' + why, onclick: () => { off(); showOns(); cv.focus({preventScroll: true}); }}, name, el('i', {textContent: '×'}))));
+  $('ons').replaceChildren(...list.map(([name, why, off]) => el('button', {className: 'ison', title: why, ariaLabel: name + '. ' + why, onclick: () => { off(); showOns(); cv.focus({preventScroll: true}); }}, el('span', {textContent: name}), el('i', {textContent: '×'}))));
 }
 
 /* -- marks and keys: one sheet, with only what is on this map */

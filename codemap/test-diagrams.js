@@ -54,6 +54,47 @@ export function pack(c) { return c; }
 export function ship(c) { return c; }
 export function sorry(c) { return c; }
 `;
+const DESK = {
+  'package.json': '{"name": "desk", "dependencies": {"react": "19", "pg": "8"}}', 'schema.sql': 'CREATE TABLE jobs (\n  id INT PRIMARY KEY,\n  state TEXT\n);\n',
+  'ui.tsx': `import { start, approve } from './desk';
+export function Jobs({ job }) {
+  return <div onLoad={() => start(job)}>
+    <button onClick={() => start(job)}>Start</button>
+  </div>;
+}
+export function Finished({ job }) {
+  return <button onClick={() => approve(job)}>Merge</button>;
+}
+export function Plain({ job }) { return start(job); }
+`,
+  'desk.ts': `import pg from 'pg';
+const db = new pg.Pool();
+export function start(job) { return db.query('INSERT INTO jobs (id) VALUES ($1)', [job]); }
+export function approve(job) { return merge(job); }
+export function merge(job) { return job; }
+export function answer(gate) { gate.open(1); }
+`,
+  'work.ts': `import pg from 'pg';
+const db = new pg.Pool();
+export async function round(gate) {
+  for (;;) {
+    const jobs = await db.query('SELECT * FROM jobs');
+    if (!jobs.length) return idle();
+    const read = look(jobs);
+    if (read.bad) continue;
+    let state;
+    if (read.good) { state = 'passed'; } else { state = 'failed'; }
+    await waitFor(gate);
+    keep(state);
+    if (jobs.last) { finish(); break; }
+  }
+}
+export function idle() { return 0; }
+export function look(jobs) { return jobs; }
+export function keep(state) { return state; }
+export function finish() { return 1; }
+export async function waitFor(gate) { return gate; }
+`};
 const copy = v => JSON.parse(JSON.stringify(v));
 const read = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
 const D3 = id => id ? id.split('#')[0].split('/').pop() : '-';
@@ -154,6 +195,22 @@ module.exports = async tell => {
     writeDiagram(far3, 'road', good); lg('till.js', '\n\n' + TILL); const {data: D8} = await map(far3, 'till'), [moved] = readDiagrams(far3, D8); same('a condition that moved', [moved.problems, moved.parts.find(p => p.id === 'full').logic.line, moved.steps.some(s => s.changed)], [[], 4, false]);
     lg('till.js', TILL.replace('!cart.length', 'cart.closed')); const {data: D9} = await map(far3, 'till'), [other] = readDiagrams(far3, D9); if (![...other.problems, ...other.notes].some(t => /full|step 1/.test(t)) && !other.steps.some(s => s.changed)) wrong.push('a condition that became another one was not told');
     tell('decisions, loops and ends in a drawn flow', wrong);
+    /* A person who acts, work that is picked up later, a loop that goes round, a wait that another ends, and what it comes to. */
+    wrong = []; const far4 = path.join(top, 'desk'); for (const f in DESK) { fs.mkdirSync(far4, {recursive: true}); fs.writeFileSync(path.join(far4, f), DESK[f]); }
+    const {data: D10} = await map(far4, 'desk'), ROUND = 'work.ts#round', lo = (id, kind, line, more) => ({id, name: id, kind, code: ROUND, line, ...more}), co = (id, code) => ({id, name: id, code: code || 'work.ts#' + id});
+    /* What the map will know of a message that is sent to a line that waits. */
+    D10.edges.push({from: 'desk.ts#answer', to: ROUND, kind: 'calls', confidence: 'resolved', sites: [{line: 6, toLine: 11}]});
+    const JOB = {title: 'A job', parts: [{id: 'owner', name: 'Owner', kind: 'person'}, co('jobs', 'ui.tsx#Jobs'), co('done', 'ui.tsx#Finished'), co('desk', ['desk.ts#start', 'desk.ts#approve', 'desk.ts#merge']), co('answer', 'desk.ts#answer'), co('table', 'table jobs'), co('round'), lo('all', 'loop', 4), co('idle'), co('look'), lo('bad', 'decision', 8), lo('good', 'decision', 10), lo('passed', 'outcome', 10, {value: 'passed'}), lo('failed', 'outcome', 10, {value: "'failed'"}), lo('held', 'wait', 11), co('keep')],
+      steps: [{from: 'owner', to: 'jobs', say: 'Presses start'}, {from: 'jobs', to: 'desk', say: 'Asks', line: 4}, {from: 'desk', to: 'table', say: 'Puts it aside'}, {from: 'table', to: 'round', say: 'Is picked up'}, {from: 'round', to: 'all', say: 'Goes over them'}, {from: 'all', to: 'look', when: 'each', say: 'Reads'}, {from: 'look', to: 'bad', say: 'Any good?'}, {from: 'bad', to: 'all', when: 'yes', say: 'Again'}, {from: 'bad', to: 'good', when: 'no'},
+        {from: 'good', to: 'passed', when: 'yes'}, {from: 'good', to: 'failed', when: 'no'}, {from: 'passed', to: 'held', say: 'Then'}, {from: 'answer', to: 'held', say: 'The owner answers', later: true}, {from: 'held', to: 'keep', say: 'Goes on'}, {from: 'keep', to: 'all', say: 'And again'}, {from: 'done', to: 'owner', say: 'Merge it?', later: true}, {from: 'owner', to: 'done', say: 'Yes'}, {from: 'done', to: 'desk', say: 'Merges', line: 8}, {from: 'round', to: 'idle', say: 'Rests'}]};
+    const job1 = c => check({...c, key: 'x', file: 'x'}, D10, undefined, {choose: true}), jr = job1(JOB); same('the job', jr.problems, []); same('its proof', jr.steps.map(s => [s.how, s.line, s.later ? 'later' : '-'].join(' ')), ['enter 4 -', 'direct 4 -', 'direct 3 -', 'picks 5 -', 'holds 4 -', 'direct 7 -', 'answer 8 -', 'round 4 -', 'reach 10 -', 'reach 10 -', 'reach 10 -', 'reach 11 -', 'wakes 6 later', 'direct 12 -', 'round 4 -', 'asks 8 later', 'enter 8 -', 'direct 8 -', 'direct 6 -']); same('nothing to look at', jr.notes.filter(n => !/stands above|"done"$/.test(n)), []);
+    const bad2 = (what, change, want, notes) => { const c = copy(JOB); change(c); const r = job1(c), l = notes ? r.notes : r.problems; if (!l.some(p => want.test(p))) wrong.push(`${what}: ${JSON.stringify(l)}, expected ${want}`); }, more = (c, id, s, code) => { c.parts.push(co(id, code)); c.steps.push(s); };
+    bad2('a person where nobody presses anything', c => more(c, 'plain', {from: 'owner', to: 'plain', say: 'Presses'}, 'ui.tsx#Plain'), /takes in what a person does/); bad2('a person with code', c => c.parts[0].code = 'ui.tsx', /a person has no code/); bad2('a page that loads is no person', c => c.steps[0].line = 3, /line 3 does not take in/); bad2('asked by code that shows nothing', c => c.steps.push({from: 'keep', to: 'owner', say: 'Asks'}), /asks a person to do something/);
+    bad2('picked up by code that does not read it', c => c.steps.push({from: 'table', to: 'keep', say: 'Reads'}), /in part "keep" reads "table"/); bad2('round after the way out', c => { more(c, 'finish', {from: 'round', to: 'finish', say: 'Ends'}); c.steps.push({from: 'finish', to: 'all', say: 'Again'}); }, /after line 13, .*does not start again/);
+    bad2('"later" in the same run', c => c.steps[5].later = true, /code of step \d+ comes to round by itself/); bad2('two outcomes on a line', c => delete c.parts[12].value, /line 10 has 2 outcomes.*passed.*failed/); bad2('an outcome that is not there', c => c.parts[12].value = 'maybe', /no outcome on line 10 .*"maybe"/); bad2('a wait that this message does not end', c => { c.parts.find(p => p.id === 'held').line = 5; }, /no wait on line 5/);
+    bad2('a loop that seems to end', c => c.steps.splice(14, 1) && c.steps.splice(7, 1), /goes round again/, true); bad2('answers that lead nowhere', c => c.steps = c.steps.filter(s => s.from !== 'good'), /no step leaves "good", so its answers "yes", "no" lead nowhere/, true); bad2('a question that hangs on the wrong part', c => c.steps[6].from = 'round', /"bad" asks about what "look" gives \(line 7\)/, true); bad2('a second moment that is not told', c => delete c.steps[15].later && c.steps.splice(15, 2), /leads to "done"\. When it happens at another time/, true);
+    writeDiagram(far4, 'job', jr); const kept4 = readDiagrams(far4, D10)[0]; same('as it was saved', [kept4.problems, kept4.steps.map(s => s.how), kept4.steps.filter(s => s.later).length], [[], jr.steps.map(s => s.how), 2]);
+    tell('people, waits, rounds, outcomes and other moments in a drawn flow', wrong);
     /* The layout on the page: parts apart from each other and inside, areas from left to right, and a way for each step that is not its own. */
     wrong = []; const code = read('mask.js'), piece = (a, b) => { const i = code.indexOf(a), j = code.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found in mask.js: ' + a); return code.slice(i, j); };
     const box = {ASPECT: 1.5, lerp: (a, b, t) => a + (b - a) * t}; vm.createContext(box); vm.runInContext('var mask;\n' + piece('const partSize', '/* The map of one flow') + piece('function flowPlace', '/* ---- Drawing') + piece('function flowTracks', '/* Which steps are bright'), box);
@@ -166,6 +223,11 @@ module.exports = async tell => {
       const ways = box.flowTracks(n); if (ways.length !== f.steps.length || ways.some(l => l.a === l.b && !l.pts) || ways.some(l => l.pts && l.pts.flat().some(v => !Number.isFinite(v)))) wrong.push(at + ': a step has no way');
       for (const l of ways) if (l.by === 'side') for (const c of kids) if (c !== l.a && c !== l.b) for (let i = 1; i < l.pts.length; i++) { const [p, q] = [l.pts[i - 1], l.pts[i]]; if (Math.min(p[0], q[0]) < c.x + c.w - .01 && Math.max(p[0], q[0]) > c.x + .01 && Math.min(p[1], q[1]) < c.y + c.h - .01 && Math.max(p[1], q[1]) > c.y + .01) wrong.push(at + `: step ${l.i + 1} runs through ${c.part.id}`); }
     }
+    /* No two steps on one line: up and down between the same columns, and past a part in the same column. */
+    const line2 = ways => { const segs = ways.flatMap(l => l.pts ? l.pts.slice(1).map((q, i) => ({i: l.i, p: l.pts[i], q})) : []).filter(s => Math.abs(s.p[0] - s.q[0]) < .01 && Math.abs(s.p[1] - s.q[1]) > 2); return segs.flatMap((s, i) => segs.slice(i + 1).filter(t => t.i !== s.i && Math.abs(t.p[0] - s.p[0]) < 2 && Math.min(Math.max(s.p[1], s.q[1]), Math.max(t.p[1], t.q[1])) - Math.max(Math.min(s.p[1], s.q[1]), Math.min(t.p[1], t.q[1])) > 3).map(t => `${s.i + 1} and ${t.i + 1}`)); };
+    const lay = (parts, steps, areas = []) => { const f = {areas, parts, steps: steps.map(([from, to]) => ({from, to}))}, kids = parts.map((part, seq) => ({part, seq})), n = {x: 0, y: 0, w: 1100, h: 800, kids, inflow: f, lvl: {parts: new Map(kids.map(c => [c.part.id, c]))}}; box.flowPlace(n, 1100, 800); for (const c of kids) { c.x = c.rx; c.y = c.ry; } return box.flowTracks(n); }, six = ['A', 'B'].flatMap(area => [1, 2, 3].map(i => ({id: area + i, area})));
+    same('up and down', line2(lay(six, [['A1', 'B3'], ['A2', 'A1'], ['A3', 'B1'], ['B2', 'A2']], ['A', 'B'])), []); same('past a part', line2(lay(six, [['A1', 'A3'], ['A3', 'A1'], ['A2', 'B2'], ['B1', 'B3'], ['A1', 'B1']], ['A', 'B'])), []);
+    { const kid = (x, y) => ({x, y, w: 100, h: 60}), a = kid(0, 0), b = kid(300, 0), c = kid(300, 300), moved = box.flowApart([{i: 0, a, b, pts: [[100, 30], [300, 30]]}, {i: 1, a, b: c, far: true, pts: [[100, 30], [200, 30], [200, 330], [300, 330]]}], [a, b, c], 8).get(1); if (Math.abs(moved[0][1] - 30) < 6 || moved[0][1] !== moved[1][1] || moved[0][1] < 5 || moved[0][1] > 55 || moved[3][1] !== 330) wrong.push('a found way should leave beside the other: ' + JSON.stringify(moved)); }
     tell('where the parts and steps of a drawn flow stand', wrong);
   } finally { fs.rmSync(top, {recursive: true, force: true}); }
 };
