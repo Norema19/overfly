@@ -3,7 +3,7 @@
    AI with the tools of mcp.js, or written by hand. A step is only drawn when the links of the map prove it: a call that was followed, a
    table or another system that is used, or a request that comes in. All else is refused, with the reason. Nothing of the project is run.
    A part can hold a flow of its own, which is another of these files: from an overview into the flows it is made of, and from those into the code. */
-const fs = require('fs'), path = require('path'), S = require('./states.js'), Q = require('./sequences.js'), logic = require('./logic.js');
+const fs = require('fs'), path = require('path'), S = require('./states.js'), Q = require('./sequences.js'), logic = require('./logic.js'), H = require('./hand.js');
 const DIR = path.join('.overfly', 'diagrams'), LARGE = 300000, MOSTLEFT = 15, MOSTPARTS = 24, MOSTSTEPS = 60, LEVELS = 6, MOSTALL = 200;
 /* What a part can be when it is not code of the project: something outside that the code uses, or something that sets the code off. */
 const OUT = ['database', 'cache', 'queue', 'files', 'request', 'email'], ENTER = ['person', 'endpoint', 'command', 'schedule', 'event', 'screen', 'record'], KINDS = [...OUT, ...ENTER, ...logic.TYPES];
@@ -452,7 +452,7 @@ function shelf(files, data, F = finder(data), asked = '') {
   const done = new Map(), way = []; return function look(key) {
     const f = files.get(key); if (!f) return {no: `there is no flow "${key}"${files.size ? '. There ' + (files.size > 1 ? 'are' : 'is') + ': ' + [...files.keys()].slice(0, 12).join(', ') : ''}`}; if (done.has(key)) return done.get(key);
     if (way.includes(key)) return {no: `the flow "${key}" is inside itself: ${[...way.slice(way.indexOf(key)), key].join(' > ')}`};
-    way.push(key); const d = {key, file: f.file, ...(f.no ? {title: key, about: '', areas: [], parts: [], steps: [], refused: [], problems: [f.no], notes: []} : check(f.raw, data, F, {choose: key === asked, more: look}))}; way.pop(); done.set(key, d); return d;
+    way.push(key); const d = {key, file: f.file, ...(f.no ? {title: key, about: '', areas: [], parts: [], steps: [], refused: [], problems: [f.no], notes: []} : H.seen(f.raw, check(f.raw, data, F, {choose: key === asked, more: look})))}; way.pop(); done.set(key, d); return d;
   };
 }
 /* All drawings of a project, looked up in its code. A file that cannot be read is in the list too, with the reason. */
@@ -463,7 +463,7 @@ const insideSays = s => s.inside ? [s.inside.from && stepsNo(s.inside.from) + ' 
 const proves = (F, s) => s.how === 'change' ? S.proves(s) : s.how === 'answer' ? `the answer to ${s.inOrder ? 'message' : 'step'} ${s.of + 1}${s.at ? ', given at ' + spotOf(F, s.at, s.line) : ''}` : /^(holds|reach|on|round)$/.test(s.how) ? `${spotOf(F, s.at, s.line)}  ${s.how === 'round' ? 'the loop starts again here' : s.how === 'holds' ? 'the code of the part comes to it' : s.how === 'reach' ? 'the code gets there then' : 'the code goes on there'}` : `${spotOf(F, s.at, s.line)}  ${/^(enter|asks)$/.test(s.how) ? `${s.does} ${s.detail}`.trim() : s.how === 'picks' ? `reads ${nameIt(s.goal)}` : s.how === 'wakes' ? `ends the wait in ${nameIt(s.goal)}` : (s.via.length ? 'through ' + s.via.map(nameIt).join(', ') + ' to ' : '') + nameIt(s.goal) + (/^(calls|next)$/.test(s.does) ? '' : ` (${s.does}${s.detail ? ' ' + s.detail : ''})`)}`;
 function report(d, data, F = finder(data)) {
   const out = [`${d.problems.length ? 'FAIL' : 'ok  '} ${d.title}  (${d.file})`]; for (const p of d.problems) out.push('     repair: ' + p); for (const n of d.notes) out.push('     look at: ' + n);
-  d.steps.forEach((s, i) => out.push(`     ${String(i + 1).padStart(2)}. ${s.from} -> ${s.to}: ${s.when ? '[' + s.when + '] ' : ''}${s.later ? '(later) ' : ''}${s.say}\n         ${proves(F, s)}${s.frames || s.past ? '\n         ' + Q.placeSays(s) : ''}${s.inside ? '\n         ' + insideSays(s) : ''}`)); return out.join('\n');
+  d.steps.forEach((s, i) => out.push(`     ${String(i + 1).padStart(2)}. ${s.from} -> ${s.to}: ${s.when ? '[' + s.when + '] ' : ''}${s.later ? '(later) ' : ''}${s.say}${s.was ? `  (words changed by hand${s.was.say ? `, before: "${s.was.say}"` : ''})` : ''}\n         ${proves(F, s)}${s.frames || s.past ? '\n         ' + Q.placeSays(s) : ''}${s.inside ? '\n         ' + insideSays(s) : ''}`)); return out.join('\n');
 }
 /* A drawing as it is kept: only what was checked, and for each step the line that proves it. */
 function plain(d) {
@@ -474,11 +474,14 @@ function plain(d) {
     left_out: (d.left || []).filter(x => x.why).map(x => ({what: x.what, why: x.why}))});
 }
 /* Written next to the file and then put in its place, and never through a link that leads out of the project. */
-const writeDiagram = (root, key, d) => writeFile(root, DIR, key, plain(d));
+const writeDiagram = (root, key, d) => writeFile(root, DIR, key, H.kept(d, plain(d)));
 function writeFile(root, to, key, value) {
-  if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(key)) throw new Error('A name has small letters, digits and dashes only.'); const dir = path.join(root, to), home = to.split(path.sep).join('/'); fs.mkdirSync(dir, {recursive: true}); if (fs.realpathSync(dir) !== path.join(fs.realpathSync(root), to)) throw new Error(`${home} is a link to another place, so nothing is written there.`);
-  const file = path.join(dir, key + '.json'), next = file + '.' + process.pid + '.new'; fs.writeFileSync(next, JSON.stringify(value, null, 2) + '\n', {flag: 'wx'}); fs.renameSync(next, file); return home + '/' + key + '.json';
+  if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(key)) throw new Error('A name has small letters, digits and dashes only.'); return putFile(root, to, key + '.json', value);
+}
+function putFile(root, to, name, value) {
+  const dir = path.join(root, to), home = to.split(path.sep).join('/'); fs.mkdirSync(dir, {recursive: true}); if (fs.realpathSync(dir) !== path.join(fs.realpathSync(root), to)) throw new Error(`${home} is a link to another place, so nothing is written there.`);
+  const file = path.join(dir, name), next = file + '.' + process.pid + '.new'; fs.writeFileSync(next, H.print(value), {flag: 'wx'}); fs.renameSync(next, file); return home + '/' + name;
 }
 /* The grammars that the check needs for decisions and the like. To be waited for once after a map is made. */
 const ready = data => logic.load(data.nodes.map(n => n.language).filter(Boolean));
-module.exports = {ready, leftOut, lineIn, lastName, readDiagrams, readFiles, shelf, insideSays, check, report, finder, wayTo, waysTo, places, proves, spotOf, nameIt, whyNot, writeDiagram, writeFile, GUIDE, RULES, DIR, HOME, KINDS, OUT, ENTER};
+module.exports = {ready, leftOut, lineIn, lastName, readDiagrams, readFiles, shelf, insideSays, check, report, finder, wayTo, waysTo, places, proves, spotOf, nameIt, whyNot, writeDiagram, writeFile, putFile, GUIDE, RULES, DIR, HOME, KINDS, OUT, ENTER};

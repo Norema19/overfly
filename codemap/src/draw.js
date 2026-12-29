@@ -214,7 +214,7 @@ function render() {
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.textRendering = 'optimizeSpeed'; g.fontVariantLigatures = 'none';
   const closed = []; open(root, 1, closed);
   const steps = act && !hot && !dives.length, joined = steps ? drawSteps() : drawLinks(closed); if (act && route) routeOff(); if (routeLit()) drawRoute();
-  paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); dives.forEach(drawDive); if (steps) drawRider(); else drawKey(); sketchMark();
+  paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); handTop(); dives.forEach(drawDive); if (steps) drawRider(); else drawKey(); sketchMark();
   g.globalAlpha = 1; chrome(); runFrame();
 }
 
@@ -483,7 +483,7 @@ const atWhole = () => !act && !fly && trailKey === root && Math.abs(k / whole.k 
 function sideMoved(was) { if (!root) return; whole.k = fitAll(root).k; if (was) moveTo(fitAll(root)); dirty(); }
 function room() {                                 /* the part of the screen that nothing covers */
   if (shot) return shot; if (act && act.real) return runRoom();
-  const open = !$('panel').hidden, t = TOPH + 12;
+  const open = !$('panel').hidden, t = TOPH + 12 + (hand ? handBarBox.offsetHeight + 6 : 0);
   return wide() ? {l: 16, r: open ? sideW + 16 : 16, t, b: foot() + 16} : {l: 8, r: 8, t, b: open ? innerHeight * (act ? .54 : .4) + foot() + 10 : foot() + 10};
 }
 const mid = n => [n.x + n.w / 2, n.y + n.h / 2], fitAll = n => fit(n, 0, null, true);
@@ -560,6 +560,7 @@ function boxOf(b) { return {x: b.x, y: b.y, w: b.w, h: b.h}; }
 /* The pointer has left this card, further than a hand trembles. */
 const strayed = (d, x, y) => { const q = diveRect(d); return Math.hypot(x - d.at[0], y - d.at[1]) > 10 && !(x > q.x - 24 && x < q.x + q.w + 24 && y > q.y - 24 && y < q.y + q.h + 24); };
 function zoomStep(step, x, y, near) {
+  if (hand) return handZoom(step, x, y);
   let d = live(); dives.forEach(e => e.cancel = e.auto = false);
   if (step > 0) {
     /* Zooming in beside the card is not meant for it: it goes back first. */
@@ -603,7 +604,7 @@ function drift(x, y, step) {
   let best = null, bd = 9e99; for (const c of parts) { const px = clamp(x, c.x + c.w * .3, c.x + c.w * .7), py = clamp(y, c.y + c.h * .3, c.y + c.h * .7), d = (px - x) ** 2 + (py - y) ** 2; if (d < bd) { bd = d; best = [px - x, py - y]; } }
   const e = Math.min(.5, step * 2.2); cx += best[0] * e; cy += best[1] * e;
 }
-function hold() { cx = clamp(cx, 0, root.w); cy = clamp(cy, 0, root.h); }
+function hold() { const b = hand ? hand.L : root; cx = clamp(cx, b.x, b.x + b.w); cy = clamp(cy, b.y, b.y + b.h); }
 /* After a stop the rest of the same swipe is ignored, but a new swipe counts from its first moment. A pause that was only a slow picture is no new swipe. */
 function nudge(amount, x = W / 2, y = H / 2) { fly = null; const now = performance.now(), gap = now - lastWheel - worked; lastWheel = now; if (now < calmUntil) { if (gap < 140) return; calmUntil = 0; } if (pend * amount < 0) pend = 0; near = arguments.length < 2 ? 1e9 : 26; pend += amount; ax = x; ay = y; quiet(); if (calm.matches) { zoomStep(pend, ax, ay, near); pend = 0; } dirty(); }
 

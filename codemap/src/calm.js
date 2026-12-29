@@ -15,6 +15,7 @@ const MENUS = [
     {icon: 'runbtn', name: 'Play a scenario', says: 'Watch what happens in the code, step by step', there: () => phrase('runbtn') && !alone(), go: press('runbtn')},
     {icon: 'M3 5h6v5H3zM15 5h6v5h-6zM9 14h6v5H9zM9 7.500h6M18 10v6.500h-3', name: 'Flows', says: 'One process as a few parts, each open to its real code', there: () => flowsHere().length > 0, go: () => flowsShow(), on: () => !!mask && !onSketch()},
     {icon: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M12 20h8', name: 'Sketches', says: 'Ideas that have no code yet, drawn from a description and not proven', there: () => sketchesHere().length > 0, go: () => sketchesShow(), on: () => onSketch()},
+    {icon: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', name: 'Edit by hand', says: 'Move the boxes of this drawing and change its words', key: 'E', there: () => !!mask, go: () => hand ? handOff() : handOn(), on: () => !!hand},
     {icon: 'M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17M15 9v.2', name: 'Save as a picture', says: 'For a document or a pull request, without any code in it', there: () => !!mask, go: () => pictureOpen()},
     {icon: 'chg', name: 'Changes', says: 'What is new, different or gone in this version', key: 'C', there: () => phrase('chg'), go: press('chg'), on: () => reviewing()},
     {icon: 'mind', name: 'AI explanations', says: 'Parts of the code in plain words, by an AI that you choose. Off until you do', there: () => phrase('mind'), go: press('mind'), on: () => !!M.ai}, '-',
@@ -79,7 +80,7 @@ function showOns() {
 }
 
 /* -- marks and keys: one sheet, with only what is on this map */
-function helpShow(on) { const h = $('key'); if (on === !h.hidden) return; if (on) { toolsShow(null); coachEnd(); for (const e of h.querySelectorAll('.cm')) e.hidden = false; for (const e of h.querySelectorAll('.dm')) e.hidden = !tables.length; for (const e of h.querySelectorAll('.ts')) e.hidden = $('tests').hidden; h.querySelector('.ed').hidden = !M.live; } h.hidden = !on; $('legend').setAttribute('aria-expanded', on); if (on) h.focus({preventScroll: true}); else if (h.contains(document.activeElement)) cv.focus({preventScroll: true}); }
+function helpShow(on) { const h = $('key'); if (on === !h.hidden) return; if (on) { toolsShow(null); coachEnd(); for (const e of h.querySelectorAll('.cm')) e.hidden = false; for (const e of h.querySelectorAll('.dm')) e.hidden = !tables.length; for (const e of h.querySelectorAll('.ts')) e.hidden = $('tests').hidden; h.querySelector('.ed').hidden = !M.live; h.querySelector('.hd').hidden = !flowsHere().length && !sketchesHere().length; } h.hidden = !on; $('legend').setAttribute('aria-expanded', on); if (on) h.focus({preventScroll: true}); else if (h.contains(document.activeElement)) cv.focus({preventScroll: true}); }
 function sheetsOff() { const m = !$('tools').hidden, b = menuAt; if (!m && $('key').hidden) return false; toolsShow(null); helpShow(false); m ? b && b.focus() : cv.focus({preventScroll: true}); return true; }
 $('legend').onclick = () => helpShow($('key').hidden); $('keyx2').onclick = () => { helpShow(false); cv.focus({preventScroll: true}); };
 addEventListener('pointerdown', e => { const at = e.target; if (!$('key').hidden && !$('key').contains(at) && !$('legend').contains(at)) helpShow(false); if (!$('tools').hidden && !$('tools').contains(at) && !$('menus').contains(at)) toolsShow(null); }, true);
@@ -116,7 +117,7 @@ const TIPS = [
   ['list', () => !current().code && current().kids.length > 30, () => words(current().kids.length, 'part') + ' here. A list can be easier.', 'Open the list', showList],
   ['space', () => hot && !hot.link && air === 1 && hot.ins && hot.ins.length + hot.outs.length > 24, () => 'Many lines here. More space between the parts makes them easier to follow.', 'Give more space', () => setAir(1.7)],
 ];
-const coachMay = () => root && tipsOn && !act && !fly && !live() && !routing && !picking && !document.body.classList.contains('running') && $('tools').hidden && $('key').hidden && tip2.hidden && !$('dlg').open && !edBox.open && !sceneOn() && (!teaching && +getComputedStyle($('hint')).opacity < .05);
+const coachMay = () => root && tipsOn && !hand && !act && !fly && !live() && !routing && !picking && !document.body.classList.contains('running') && $('tools').hidden && $('key').hidden && tip2.hidden && !$('dlg').open && !edBox.open && !sceneOn() && (!teaching && +getComputedStyle($('hint')).opacity < .05);
 let coachWait = null, hintRead = false;
 function coachTick() {
   showOns(); if (coach) { if (!coachMay() || performance.now() - coach.t > (coach.button ? 20000 : 12000)) coachEnd(); return; }

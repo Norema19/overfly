@@ -290,6 +290,21 @@ When someone later adds such a line to the code, `--check-diagrams` tells it, as
 
 Overfly finds only what it can follow in the code for certain, up to five calls deep, and it does not list what is only read, except where the flow reads back a table that it wrote itself. With more than 15, it asks about the nearest 15 and says how many more there are.
 
+### Changing a drawing by hand
+
+Any flow, states, sequence or sketch can be changed without asking an AI. Open it and choose "Edit by hand" at the end of the sidebar or under "Explore", or press E (in the card of a piece of code, E changes the code instead).
+
+- **Move a box:** drag it. The wires find their way again, a box never comes to lie on another one, and a thin line shows when it stands straight above or beside another. In a sequence you drag who takes part to the left or the right; the order of the messages comes from the code and stays.
+- **Change words:** click a box, the words of a step or the name of an area. For a step you can click it in the sidebar as well. "Title and text" at the top changes the title and what stands below it.
+- **Undo** or Ctrl+Z (Cmd+Z) takes back one change at a time. "Arrange again" lets Overfly place the boxes itself.
+- **With the keyboard:** the arrows choose a box, Shift and an arrow moves it, Enter changes its words, and Escape leaves.
+
+It is saved at once in the file of the drawing: in `.overfly/diagrams/<name>.json`, or for a sketch in `.overfly/sketches/<name>.json`. `layout` in it has the middle of each box, across in widths of a box and down in heights of one. When the file says something else by now than your page does, nothing is written over it. In a page that is a file, such as one made with `-o` or the one that opens for a folder with only sketches, a change lasts only as long as the page is open.
+
+**Your words do not prove anything.** What a step claims about the code cannot be changed here: who it goes from and to, the answer of a decision, and its line. The form shows that line while you type, so that you can keep your words true to it. When you change the words of a step, the sidebar says so and says what they were before; the file keeps that in `was`. A sketch stays "not proven", whatever you write.
+
+When an AI saves the drawing again, the boxes stay where you put them. It is told which words are yours and to keep them, and it gets a warning when it writes over them.
+
 ### When the code changes
 
 A flow is a small file in the project, `.overfly/diagrams/<name>.json`, so it can go into git. It keeps the line behind each step, and they are looked up again each time:
@@ -616,6 +631,7 @@ What to know about it:
 | `sequences.js` | Holds drawn sequences against the code: each message, and its place in the order |
 | `turns.js` | Reads in what order one function makes its calls, and under which conditions |
 | `sketches.js` | Drawings of ideas without code, kept apart from flows |
+| `hand.js` | Drawings changed by hand: writes places and words to the file of the drawing, and nothing that a step claims about the code |
 | `mcp.js` | The server for AI tools: looks things up in the map and saves flows and sketches |
 | `flows.js` | Reads Salesforce flows, rules and markup, which are XML |
 | `salesforce.js` | Says what each step of a flow does, links flows, triggers, rules and components, and finds the order of a save. `record/sample-salesforce/` is a project to try it on |
@@ -625,8 +641,8 @@ What to know about it:
 | `record/java/` | The recorder for Java, and `record/sample-java/`, the same shop in Java with Maven |
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
-| `src/` | The parts of the page. `src/list.js` is the sortable list. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
-| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `picture`, `states`, `sequences`, `sketches`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
+| `src/` | The parts of the page. `src/list.js` is the sortable list. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/hand.js` changes a drawing by hand. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
+| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `picture`, `states`, `sequences`, `sketches`, `hand`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `vendor/` | tree-sitter and its grammars, unmodified |
 
