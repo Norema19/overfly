@@ -3,7 +3,7 @@
    AI with the tools of mcp.js, or written by hand. A step is only drawn when the links of the map prove it: a call that was followed, a
    table or another system that is used, or a request that comes in. All else is refused, with the reason. Nothing of the project is run.
    A part can hold a flow of its own, which is another of these files: from an overview into the flows it is made of, and from those into the code. */
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), S = require('./states.js');
 const DIR = path.join('.overfly', 'diagrams'), LARGE = 300000, MOSTPARTS = 24, MOSTSTEPS = 60, LEVELS = 6, MOSTALL = 200;
 /* What a part can be when it is not code of the project: something outside that the code uses, or something that sets the code off. */
 const OUT = ['database', 'cache', 'queue', 'files', 'request', 'email'], ENTER = ['endpoint', 'command', 'schedule', 'event', 'screen', 'record'], KINDS = [...OUT, ...ENTER];
@@ -70,6 +70,20 @@ An overview is the same kind of file, with parts that open into other flows:
   {"id": "order", "name": "Placing an order", "say": "From the cart to the row", "flow": "<name of the other file, without .json>"}
 
 ${RULES}
+
+States
+
+What an order or a job goes through is a file of its own kind, in the same folder:
+
+{
+  "type": "states",
+  "title": "The life of an order",
+  "of": "src/order.ts#OrderStatus",
+  "states": [{"id": "open", "name": "Open", "say": "Waits for the money", "code": "OPEN"}, {"id": "paid", "name": "Paid", "code": "PAID"}],
+  "changes": [{"from": "start", "to": "open", "say": "The order is placed"}, {"from": "open", "to": "paid", "say": "The payment comes in"}]
+}
+
+${S.RULES}
 
 Then run: overfly <folder> --check-diagrams
 It says for each step the line of code that proves it, or why it is refused. The exit code is 1 when something has to be repaired.
@@ -152,6 +166,7 @@ const stepsNo = l => (l.length > 1 ? 'steps ' : 'step ') + l.map(i => i + 1).joi
 /* One drawing, looked up in the code. `more` gives the other drawings by their names, for the parts that hold one. `steps` are the steps that are proven, `refused` the others. `problems` have to be repaired, `notes`
    are to look at again. With `choose`, a step that several places could prove is refused until it says which one. */
 function check(d, data, F = finder(data), {choose, more} = {}) {
+  if (d.type === 'states') return S.check(d, data, F); if (d.type !== undefined && d.type !== 'flow') return {title: text(d.title, 120) || 'Drawing without a name', about: '', areas: [], parts: [], steps: [], refused: [], problems: [`it has the type "${text(String(d.type), 40)}". There are flows, without a type, and "states"`], notes: []};
   const problems = [], notes = [], bad = s => problems.push(s), out = {title: text(d.title, 120), about: text(d.about), areas: many(d.areas).map(a => text(a, 40)).filter(Boolean), parts: [], steps: [], refused: [], problems, notes};
   if (!out.title) { bad('it has no "title"'); out.title = 'Flow without a name'; } if (!Array.isArray(d.parts) || !d.parts.length) { bad('it has no "parts"'); return out; } if (!Array.isArray(d.steps) || !d.steps.length) bad('it has no "steps"');
   if (d.parts.length > MOSTPARTS) bad(`it has ${d.parts.length} parts; more than ${MOSTPARTS} cannot be read`); if (many(d.steps).length > MOSTSTEPS) bad(`it has ${d.steps.length} steps; more than ${MOSTSTEPS} cannot be read`); const parts = new Map(), taken = new Map(), sets = new Map(), within = new Map(); let deep = 0, all = d.parts.length;
@@ -242,14 +257,14 @@ function readDiagrams(root, data) { const files = readFiles(root); return files.
 
 /* What the check found, for a terminal or an AI. */
 const insideSays = s => s.inside ? [s.inside.from && stepsNo(s.inside.from) + ' of the flow in it', s.inside.to && stepsNo(s.inside.to) + ' of the flow it leads to'].filter(Boolean).join(', ') : '';
-const proves = (F, s) => s.how === 'answer' ? `the answer to step ${s.of + 1}` : `${spotOf(F, s.at, s.line)}  ${s.how === 'enter' ? `${s.does} ${s.detail}`.trim() : (s.via.length ? 'through ' + s.via.map(nameIt).join(', ') + ' to ' : '') + nameIt(s.goal) + (/^(calls|next)$/.test(s.does) ? '' : ` (${s.does}${s.detail ? ' ' + s.detail : ''})`)}`;
+const proves = (F, s) => s.how === 'change' ? S.proves(s) : s.how === 'answer' ? `the answer to step ${s.of + 1}` : `${spotOf(F, s.at, s.line)}  ${s.how === 'enter' ? `${s.does} ${s.detail}`.trim() : (s.via.length ? 'through ' + s.via.map(nameIt).join(', ') + ' to ' : '') + nameIt(s.goal) + (/^(calls|next)$/.test(s.does) ? '' : ` (${s.does}${s.detail ? ' ' + s.detail : ''})`)}`;
 function report(d, data, F = finder(data)) {
   const out = [`${d.problems.length ? 'FAIL' : 'ok  '} ${d.title}  (${d.file})`]; for (const p of d.problems) out.push('     repair: ' + p); for (const n of d.notes) out.push('     look at: ' + n);
   d.steps.forEach((s, i) => out.push(`     ${String(i + 1).padStart(2)}. ${s.from} -> ${s.to}: ${s.say}\n         ${proves(F, s)}${s.inside ? '\n         ' + insideSays(s) : ''}`)); return out.join('\n');
 }
 /* A drawing as it is kept: only what was checked, and for each step the line that proves it. */
 function plain(d) {
-  const kept = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)));
+  const kept = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length))); if (d.type === 'states') return S.plain(d, kept);
   return kept({title: d.title, about: d.about, areas: d.areas, parts: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, area: p.area, kind: p.kind, system: p.ids.length || p.flow ? '' : p.system, flow: p.flow, code: p.flow && !p.given ? [] : p.ids.map(id => /^table /.test(id) ? 'table ' + p.tables.find(t => t.id === id).name : id)})),
     steps: d.steps.map(s => kept({from: s.from, to: s.to, say: s.say, code: s.code, proof: s.how === 'answer' ? undefined : kept({at: s.at, line: s.line, text: s.text, to: s.goal, via: s.via})}))});
 }
