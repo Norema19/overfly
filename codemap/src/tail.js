@@ -53,6 +53,7 @@ load(first); setPeek(peek); const linked = !framed && location.hash.length > 1; 
 { runBuild(); if (!(linked && openLink(location.hash, true)) && first.runs && first.runs.some(r => r.events && r.events.length) && !(first.compare && pairOpen())) runOpen(); }
 /* A page made for one flow shows the whole map for a moment, and then what belongs to the flow comes forward. */
 if (first.diagram && !linked && flowsHere().some(d => d.key === first.diagram)) { const at = {k, cx, cy}; setTimeout(() => { if (!mask && !act && at.k === k && at.cx === cx) maskOpen(flowsHere().find(d => d.key === first.diagram)); }, calm.matches ? 0 : 1300); }
+if (first.alone && !linked) { const d = first.sketch && sketchesHere().find(d => d.key === first.sketch); d ? maskOpen(d) : sketchesShow(); } else if (first.sketch && !linked) { const at = {k, cx, cy}, d = sketchesHere().find(d => d.key === first.sketch); if (d) setTimeout(() => { if (!mask && !act && at.k === k && at.cx === cx) maskOpen(d); }, calm.matches ? 0 : 1300); }
 if (document.fonts) Promise.all(['500 20px "Space Grotesk"', '400 20px "Space Grotesk"', '400 20px "JetBrains Mono"', '600 20px "JetBrains Mono"'].map(f => document.fonts.load(f))).then(() => { widths.clear(); nodes.forEach(n => { for (const x in n) if (x.startsWith('wrap')) delete n[x]; }); dirty(); }, () => {});
 }
 </script>

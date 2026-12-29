@@ -227,7 +227,7 @@ const actsOf = (f, more, deep = 0) => new Set([...many(f.steps).flatMap(s => s.a
 /* The code of the parts that a step goes on from, in a flow and in the flows inside it. */
 const leadsOn = (F, f, more, deep = 0) => new Set(many(f.parts).flatMap(q => q.flow && more && deep < LEVELS ? [...leadsOn(F, more(q.flow), more, deep + 1)] : many(f.steps).some(s => s.from === q.id && s.to !== q.id && s.how !== 'answer') ? many(q.ids).flatMap(F.all) : []));
 function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
-  if (d.type === 'states') return S.check(d, data, F); if (d.type === 'sequence') return Q.check(d, data, F, {choose, more}, check); if (d.type !== undefined && d.type !== 'flow') return {title: text(d.title, 120) || 'Drawing without a name', about: '', areas: [], parts: [], steps: [], refused: [], problems: [`it has the type "${text(String(d.type), 40)}". There are flows, without a type, "sequence" and "states"`], notes: []};
+  if (d.type === 'states') return S.check(d, data, F); if (d.type === 'sequence') return Q.check(d, data, F, {choose, more}, check); if (d.type === 'sketch' || d.proven === false) return {title: text(d.title, 120) || 'Sketch without a name', about: '', areas: [], parts: [], steps: [], refused: [], problems: ['this is a sketch, which no code proves, so it cannot stand among the flows. Sketches are in .overfly/sketches'], notes: []}; if (d.type !== undefined && d.type !== 'flow') return {title: text(d.title, 120) || 'Drawing without a name', about: '', areas: [], parts: [], steps: [], refused: [], problems: [`it has the type "${text(String(d.type), 40)}". There are flows, without a type, "sequence" and "states"`], notes: []};
   const problems = [], notes = [], bad = s => problems.push(s), out = {title: text(d.title, 120), about: text(d.about), areas: many(d.areas).map(a => text(a, 40)).filter(Boolean), parts: [], steps: [], refused: [], problems, notes, acts: new Set()};
   if (!out.title) { bad('it has no "title"'); out.title = 'Flow without a name'; } if (!Array.isArray(d.parts) || !d.parts.length) { bad('it has no "parts"'); return out; } if (!Array.isArray(d.steps) || !d.steps.length) bad('it has no "steps"');
   if (d.parts.length > MOSTPARTS) bad(`it has ${d.parts.length} parts; more than ${MOSTPARTS} cannot be read`); if (many(d.steps).length > MOSTSTEPS) bad(`it has ${d.steps.length} steps; more than ${MOSTSTEPS} cannot be read`); const parts = new Map(), taken = new Map(), sets = new Map(), within = new Map(); let deep = 0, all = d.parts.length;
@@ -439,10 +439,10 @@ function leftOut(F, d, within) {
   return out;
 }
 /* The files with drawings, as they are written: name to {file, raw}, or {file, no} with the reason why it cannot be read. */
-function readFiles(root) {
-  let files = []; try { files = fs.readdirSync(path.join(root, DIR), {withFileTypes: true}).filter(e => e.isFile() && /\.json$/i.test(e.name)).map(e => e.name).sort(); } catch { return new Map(); }
+function readFiles(root, dir = DIR) {
+  let files = []; try { files = fs.readdirSync(path.join(root, dir), {withFileTypes: true}).filter(e => e.isFile() && /\.json$/i.test(e.name)).map(e => e.name).sort(); } catch { return new Map(); }
   return new Map(files.map(name => {
-    const file = HOME + '/' + name, full = path.join(root, DIR, name); let raw;
+    const file = dir.split(path.sep).join('/') + '/' + name, full = path.join(root, dir, name); let raw;
     try { if (fs.statSync(full).size > LARGE) throw new Error('it is too large'); raw = JSON.parse(fs.readFileSync(full, 'utf8').replace(/^\uFEFF/, '')); if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('it does not hold one drawing'); } catch (e) { return [name.replace(/\.json$/i, ''), {file, no: 'the file could not be read: ' + e.message}]; } return [name.replace(/\.json$/i, ''), {file, raw}];
   }));
 }
@@ -474,10 +474,11 @@ function plain(d) {
     left_out: (d.left || []).filter(x => x.why).map(x => ({what: x.what, why: x.why}))});
 }
 /* Written next to the file and then put in its place, and never through a link that leads out of the project. */
-function writeDiagram(root, key, d) {
-  if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(key)) throw new Error('A name has small letters, digits and dashes only.'); const dir = path.join(root, DIR); fs.mkdirSync(dir, {recursive: true}); if (fs.realpathSync(dir) !== path.join(fs.realpathSync(root), DIR)) throw new Error(`${HOME} is a link to another place, so nothing is written there.`);
-  const file = path.join(dir, key + '.json'), next = file + '.' + process.pid + '.new'; fs.writeFileSync(next, JSON.stringify(plain(d), null, 2) + '\n', {flag: 'wx'}); fs.renameSync(next, file); return HOME + '/' + key + '.json';
+const writeDiagram = (root, key, d) => writeFile(root, DIR, key, plain(d));
+function writeFile(root, to, key, value) {
+  if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(key)) throw new Error('A name has small letters, digits and dashes only.'); const dir = path.join(root, to), home = to.split(path.sep).join('/'); fs.mkdirSync(dir, {recursive: true}); if (fs.realpathSync(dir) !== path.join(fs.realpathSync(root), to)) throw new Error(`${home} is a link to another place, so nothing is written there.`);
+  const file = path.join(dir, key + '.json'), next = file + '.' + process.pid + '.new'; fs.writeFileSync(next, JSON.stringify(value, null, 2) + '\n', {flag: 'wx'}); fs.renameSync(next, file); return home + '/' + key + '.json';
 }
 /* The grammars that the check needs for decisions and the like. To be waited for once after a map is made. */
 const ready = data => logic.load(data.nodes.map(n => n.language).filter(Boolean));
-module.exports = {ready, leftOut, lineIn, lastName, readDiagrams, readFiles, shelf, insideSays, check, report, finder, wayTo, waysTo, places, proves, spotOf, nameIt, whyNot, writeDiagram, GUIDE, RULES, DIR, HOME, KINDS, OUT, ENTER};
+module.exports = {ready, leftOut, lineIn, lastName, readDiagrams, readFiles, shelf, insideSays, check, report, finder, wayTo, waysTo, places, proves, spotOf, nameIt, whyNot, writeDiagram, writeFile, GUIDE, RULES, DIR, HOME, KINDS, OUT, ENTER};
