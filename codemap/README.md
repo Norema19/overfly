@@ -225,6 +225,8 @@ Often the code does not settle the order, or not for every time. The drawing the
 
 A list can be described on one line and gone through on another, as with `map` in Rust and Python, streams in Java, LINQ in C# and sequences in Kotlin. What such a list calls then runs "at its own time", unless the same expression goes through it, such as with `collect()`. When Overfly cannot tell whether something is such a list, it says "may".
 
+In a loop, the order is that of one round. Two sides of a decision can both run there, in different rounds, so their order is left open. When one of them ends the loop, it comes last. When a round can leave a message out, what stands below it can be the first to run, and the sidebar says so.
+
 The rule is that what Overfly does not recognise for sure is shown as not known. To check that, the tests hold what it says against small functions in seven languages that were really run.
 
 The sidebar also names what can end the code before a message: a `return` or a `break`, an error that is handed on with `?` in Rust or `try` in Swift, or a macro such as `ensure!`. It names the nearest one. An exception that a called function throws is not named.
