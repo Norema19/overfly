@@ -54,6 +54,7 @@ With the keys alone: the arrows go from part to part, Enter goes in, Escape goes
 - **See one process as a flow:** a few parts and the steps between them, laid over the code, and each part opens into its real lines, or first into a flow of its own, so a whole system can start as an overview. Your AI can build one from your description, and only with steps that the code proves: `claude mcp add overfly -- overfly --mcp`, or the same command in another AI tool.
 - **See who calls whom, in order:** a sequence from the first request to the answer, also built by your AI. The order, the conditions and the loops come from the code, and each message opens into its lines.
 - **Sketch an idea that has no code yet:** describe it to your AI, with or without a project. A sketch looks like a building plan and always says "not proven", so nobody takes it for a flow.
+- **Find cycles and hotspots:** which files need each other in a circle, and which ones are used a lot, long and changed often. Each opens at its place on the map, or as text with `overfly --report`.
 - **Review changes:** `overfly --changes` shows your uncommitted work on the map, and `overfly --changes main` compares with a branch.
 - **Edit code** in its card. You see the change before it is saved, and you can undo it.
 - **Have code explained by an AI,** if you want: use any service with your own key, a model on your own computer, or Claude Code. It is off until you choose one under **Explore**.

@@ -149,6 +149,31 @@ Pick two parts, and the map lights up how one reaches the other: from a button t
 
 The route is read from the code, not from a run: it is a way the code can go, not one it always goes. It stops where the map has no link, such as a web address that is put together in a way the code does not show, or a function that is only called by name while the program runs.
 
+## Cycles and hotspots
+
+**Explore**, then **Cycles and hotspots**, answers two questions about code you do not know yet: what cannot be understood on its own, and where to be careful. The overview in the sidebar leads there too.
+
+**Cycles.** In a cycle a file uses another one that, over one or more steps, uses it again.
+
+- Click a cycle to see it on the map: its files are framed and numbered, and the links between them are lit. The sidebar has each step with its line in the code. Click a file to go to it, or a line to see it in the code.
+- When many files are tied together, the sidebar shows up to twelve cycles in the group, the shortest of each kind first, and then lists all the files.
+- In Python, JavaScript and TypeScript, a step is an import of the other file. In C and C++ it is an `#include`. In other languages it is any sure link: an import, a call, a type or a parent. Those languages allow it, so there it only means that the files belong together.
+- It tells how firm a cycle is: imports at the top of each file, one that only happens later (inside a function), or one that is only for types and is gone when the code runs.
+- **Folders** go round when files in one use the other and the other way round, also when no single file does.
+- **Perhaps** has the cycles that only close with a best guess. That step is dashed, and these are not in the number at the top.
+
+**Hotspots.** A file is one when it is among the first in this project in at least two of three ways: used by many other files, long, or changed often in the last year. The page names all three numbers, with the ones that count in bright letters, and tells where "among the first" begins. On the map the hotspots carry their number. A hotspot is a place to read first and to change with care. It does not mean that the code is bad.
+
+The changes come from git: how many commits changed the file in the year before the last commit. Commits that touch more than 100 files are left out. Only the numbers are kept, no names and no messages. Without git, the other two ways are left.
+
+Tests, examples and documentation do not count, and neither do best guesses.
+
+To have it as text, for instance to compare two versions:
+
+      overfly path/to/your/code --report
+
+An AI that works with the map (see "Let your AI build a flow") can ask for the same with `find_cycles_and_hotspots`.
+
 ## Flows drawn over the code
 
 A flow shows one process, such as "A page view is counted", as a few parts with the steps between them. It lies over the map like a mask: all code that has no part in it is out of sight, and each part opens into its real code.
@@ -614,6 +639,8 @@ What to know about it:
 | `machines.js` | Finds the states of things in the code, what sets them, and what they were before |
 | `states.js` | Holds drawn states against that, and gives an AI the list and a first draft |
 | `sequences.js` | Holds drawn sequences against the code: each message, and its place in the order |
+| `report.js` | Finds cycles and hotspots, for the page, `--report` and an AI |
+| `history.js` | Counts in git how often each file changed |
 | `turns.js` | Reads in what order one function makes its calls, and under which conditions |
 | `sketches.js` | Drawings of ideas without code, kept apart from flows |
 | `mcp.js` | The server for AI tools: looks things up in the map and saves flows and sketches |
@@ -625,8 +652,8 @@ What to know about it:
 | `record/java/` | The recorder for Java, and `record/sample-java/`, the same shop in Java with Maven |
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
-| `src/` | The parts of the page. `src/list.js` is the sortable list. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
-| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `picture`, `states`, `sequences`, `sketches`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
+| `src/` | The parts of the page. `src/list.js` is the sortable list. `src/report.js` shows cycles and hotspots. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
+| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `report`, `diagrams`, `picture`, `states`, `sequences`, `sketches`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `vendor/` | tree-sitter and its grammars, unmodified |
 
