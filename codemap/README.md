@@ -301,7 +301,7 @@ For states, ask for example: "Use Overfly to draw what an order goes through." T
 
 For a sequence, ask for example: "Use Overfly to draw who calls whom when an order is placed." The AI can ask for all calls that a function sets off, in the order in which they run and with their conditions, and picks from those.
 
-The server runs nothing of the project. It writes only flows and [sketches](#sketch-an-idea-that-has-no-code-yet). What the AI asks for, which includes code, goes to the AI you use, as with any tool that you let read your project.
+The server runs nothing of the project. It writes only flows, [answers and stories](#written-answers-and-guided-stories) and [sketches](#sketch-an-idea-that-has-no-code-yet). What the AI asks for, which includes code, goes to the AI you use, as with any tool that you let read your project.
 
 ### What a flow leaves out
 
@@ -324,6 +324,30 @@ A flow is a small file in the project, `.overfly/diagrams/<name>.json`, so it ca
 A step whose code is gone is no longer drawn, and has to be repaired. A step whose line reads differently is still drawn, with a word to look again. Code that only moved is no news. The exit code is 1 when something has to be repaired, so this can also warn you in CI. You can write or change the file by hand as well: `overfly --diagram-guide` tells how.
 
 These flows are not the scenarios of "Play a scenario", which are in `.overfly/flows.json` and can run your code. A flow is only a drawing, and nothing of the project runs.
+
+## Written answers and guided stories
+
+Ask your AI a question about the code, for example: "Use Overfly to answer in writing which orders are refused." You get one page beside the map: the answer first, then what stands behind it. Or ask for a story: "Use Overfly to make a story of one order, for someone who is new here." The map then goes from stop to stop, with a few words at each. Any AI that speaks MCP can do it (see [Let your AI build a flow](#let-your-ai-build-a-flow)). To read them, no AI is needed.
+
+They are under "Explore", as "Answers" and "Stories", once a project has one. In a story, the left and right arrow go to the stop before and the next one, and Space lets it go on by itself. It stops as soon as you move the map. A link to a place ("K") also brings back the story and the stop.
+
+**A sentence is never called proven.** Overfly can hold a claim such as "place calls charge" against the code, but not a sentence. So the page keeps them apart:
+
+- the words are by whoever wrote them, mostly an AI
+- under each sentence stands what Overfly itself found in the code, in its own words, with the line. A click goes there
+- a sentence with nothing in the code behind it says "Not proven", and why
+- when an AI names something that does not hold, a call that is not there or a line that says something else, nothing is saved
+- a line of comment is shown as "a comment says", because it tells what someone thought and not what the code does
+
+Whether the words say the same as what was found is for you to judge. The page says so too.
+
+They are files, so they can go into git with the code: `.overfly/answers/<name>.json` and `.overfly/stories/<name>.json`. Overfly looks up every claim again each time it makes the map. Lines that moved are found again, and what is gone says "Does not hold any more". `--check-diagrams` checks them as well, together with the flows, and ends with an error when something has to be repaired.
+
+      overfly --answer "Which orders are refused?"
+      overfly --story "One order, from the cart to the database"
+      overfly --diagram-guide        how to write one by hand
+
+"Copy as text" gives an answer or a story as Markdown, with the file and line of each finding and without lines of code. A page that you save with `-o` has the code of the project in it, as always.
 
 ## Sketch an idea that has no code yet
 
@@ -643,7 +667,8 @@ What to know about it:
 | `history.js` | Counts in git how often each file changed |
 | `turns.js` | Reads in what order one function makes its calls, and under which conditions |
 | `sketches.js` | Drawings of ideas without code, kept apart from flows |
-| `mcp.js` | The server for AI tools: looks things up in the map and saves flows and sketches |
+| `written.js` | Written answers and guided stories: holds what they claim against the code |
+| `mcp.js` | The server for AI tools: looks things up in the map and saves flows, answers, stories and sketches |
 | `flows.js` | Reads Salesforce flows, rules and markup, which are XML |
 | `salesforce.js` | Says what each step of a flow does, links flows, triggers, rules and components, and finds the order of a save. `record/sample-salesforce/` is a project to try it on |
 | `record.js` | Runs a command with the recorder and collects what it wrote |
@@ -653,7 +678,7 @@ What to know about it:
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
 | `src/` | The parts of the page. `src/theme.js` holds every color, by the name of its job: something new uses `P.hue` on the canvas and `var(--hue)` in CSS, and `node test.js theme` finds a color that stands anywhere else. `src/list.js` is the sortable list. `src/report.js` shows cycles and hotspots. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
-| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `report`, `diagrams`, `picture`, `states`, `sequences`, `sketches`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
+| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `report`, `diagrams`, `picture`, `states`, `sequences`, `sketches`, `written`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `vendor/` | tree-sitter and its grammars, unmodified |
 

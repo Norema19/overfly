@@ -11,7 +11,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), {spawn} = 
    settled by now what follows from it, compiles them fully all the same and can run out of memory there, so it needs the others. */
 for (const f of ['--liftoff-only', '--no-wasm-tier-up', '--no-wasm-dynamic-tiering']) require('v8').setFlagsFromString(f);
 const {buildMap, readme, BY_EXT} = require('./engine.js'), {languageOf} = require('./languages.js'), {works} = require('./flows.js'), {spelling} = require('./apex.js');
-const {isSchema} = require('./schema.js'), {parseAll} = require('./trees.js'), {isSetup, parse: setup, SPRING} = require('./setup.js'), saved = require('./saved.js'), drawings = require('./diagrams.js'), sketches = require('./sketches.js'), {history} = require('./history.js'), REPORT = require('./report.js');
+const {isSchema} = require('./schema.js'), {parseAll} = require('./trees.js'), {isSetup, parse: setup, SPRING} = require('./setup.js'), saved = require('./saved.js'), drawings = require('./diagrams.js'), sketches = require('./sketches.js'), {history} = require('./history.js'), REPORT = require('./report.js'), written = require('./written.js');
 
 const SKIP = /(^|\/)(node_modules|staticresources|bower_components|vendor|third_party|Pods|venv|env|__pycache__|site-packages|build|dist|out|target|coverage|\.[^/]+|[^/]+\.egg-info)\//;
 const MAX = 800000, SLOW = 1000;      /* SLOW: milliseconds after which a map is worth keeping */
@@ -35,18 +35,21 @@ const HELP = `Usage: overfly [<folder> ...] [options]
                         (can be given more than once; the exit code is 1 when a check fails)
       --flows           run all saved flows
       --diagram "<name>"  open the page on a drawn flow of the project: one process as a few parts, each open to its real code
-      --check-diagrams  look up all drawn flows in the code and say what does not fit any more; no page is made
+      --check-diagrams  look up all drawn flows, answers and stories in the code and say what does not fit any more; no page is made
                         (the exit code is 1 when something has to be repaired)
       --sketch "<name>"  open a sketch: a drawing of an idea that has no code yet, made by an AI from your description. Nothing in it
                         is proven, and it says so. It works in a folder without code too. With --page or -o the
                         file has only the sketch in it and none of your code
       --report          tell which files and folders go round in a cycle, and which files to be careful with; no page is made
                         (the same is in the page, under Explore)
-      --mcp             let an AI look things up in the map and build flows from what it finds, or sketch an idea that has no code
+      --answer "<name>"  open the page on a written answer to a question about the code, with what the code shows under each sentence
+      --story "<name>"  open the page on a guided story: a walk over the map, stop by stop
+      --mcp             let an AI look things up in the map and build flows from what it finds, write answers and guided
+                        stories in which every claim is looked up in the code, or sketch an idea that has no code
                         yet. An AI tool starts this by itself, as a local (stdio) MCP server. For Claude Code, in the folder of the
                         project:
                         claude mcp add overfly -- overfly --mcp
-      --diagram-guide   what makes a drawn flow, and how to write one by hand
+      --diagram-guide   what makes a drawn flow, an answer or a story, and how to write one by hand
       --compare         open the page on its last two runs side by side, to see where their paths split
       --python <path>   the Python that runs a single function from the page (default: python3)
       --node <path>     the Node that runs a single function from the page (default: the one running this command)
@@ -73,7 +76,7 @@ function options(argv, short) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], value = () => { if (argv[i + 1] === undefined) stop(`${a} needs a value.`); return argv[++i]; };
     if (a === '-h' || a === '--help') { process.stdout.write(HELP); process.exit(0); }
-    else if (a === '-o' || a === '--output') o.output = value(); else if (a === '--page') o.page = true; else if (a === '--json') o.json = value(); else if (a === '--name') o.name = value(); else if (a === '--no-open') o.open = false; else if (a === '--run') (o.runs = o.runs || []).push(value()); else if (a === '--flow') (o.flows = o.flows || []).push(value()); else if (a === '--flows') o.allFlows = true; else if (a === '--diagram') o.diagram = value(); else if (a === '--sketch') o.sketch = value(); else if (a === '--check-diagrams') o.checkDiagrams = true; else if (a === '--report') o.report = true; else if (a === '--mcp') o.mcp = true; else if (a === '--diagram-guide') { process.stdout.write(drawings.GUIDE); process.exit(0); } else if (a === '--live') o.live = true; else if (a === '--ai') o.ai = o.live = true; else if (a === '--no-ai') o.noAi = true; else if (a === '--ai-model') { o.aiModel = value(); o.ai = o.live = true; } else if (a === '--ai-url') { o.aiUrl = value(); o.ai = o.live = true; } else if (a === '--claude') { o.claude = value(); o.ai = o.live = true; } else if (a === '--fresh') o.fresh = true; else if (a === '--changes') o.changes = argv[i + 1] !== undefined && !argv[i + 1].startsWith('-') && (o.source || i + 2 < argv.length || /^(pr|mr)[:\/#!]?\d+$|^https?:\/\/|\.\./i.test(argv[i + 1])) ? argv[++i] : true; else if (a.startsWith('--changes=')) o.changes = a.slice(10); else if (a === '--compare') o.compare = true; else if (a === '--python') o.python = value(); else if (a === '--node') o.node = value(); else if (a === '--java') o.java = value(); else if (a === '--lldb') o.lldb = value();
+    else if (a === '-o' || a === '--output') o.output = value(); else if (a === '--page') o.page = true; else if (a === '--json') o.json = value(); else if (a === '--name') o.name = value(); else if (a === '--no-open') o.open = false; else if (a === '--run') (o.runs = o.runs || []).push(value()); else if (a === '--flow') (o.flows = o.flows || []).push(value()); else if (a === '--flows') o.allFlows = true; else if (a === '--diagram') o.diagram = value(); else if (a === '--sketch') o.sketch = value(); else if (a === '--answer') o.answer = value(); else if (a === '--story') o.story = value(); else if (a === '--check-diagrams') o.checkDiagrams = true; else if (a === '--report') o.report = true; else if (a === '--mcp') o.mcp = true; else if (a === '--diagram-guide') { process.stdout.write(drawings.GUIDE + written.GUIDE); process.exit(0); } else if (a === '--live') o.live = true; else if (a === '--ai') o.ai = o.live = true; else if (a === '--no-ai') o.noAi = true; else if (a === '--ai-model') { o.aiModel = value(); o.ai = o.live = true; } else if (a === '--ai-url') { o.aiUrl = value(); o.ai = o.live = true; } else if (a === '--claude') { o.claude = value(); o.ai = o.live = true; } else if (a === '--fresh') o.fresh = true; else if (a === '--changes') o.changes = argv[i + 1] !== undefined && !argv[i + 1].startsWith('-') && (o.source || i + 2 < argv.length || /^(pr|mr)[:\/#!]?\d+$|^https?:\/\/|\.\./i.test(argv[i + 1])) ? argv[++i] : true; else if (a.startsWith('--changes=')) o.changes = a.slice(10); else if (a === '--compare') o.compare = true; else if (a === '--python') o.python = value(); else if (a === '--node') o.node = value(); else if (a === '--java') o.java = value(); else if (a === '--lldb') o.lldb = value();
     else if (a.startsWith('-')) stop(`Unknown option ${a}.\n\n${HELP}`); else { o.source = o.source || a; (o.sources = o.sources || []).push(a); }
   }
   if (short && !o.source) { const at = path.resolve('.'); if (at === os.homedir() || at === path.dirname(at)) { if (o.mcp || o.sketch) o.noProject = true; else stop('Go to the folder of a project first, or name one: overfly path/to/code\n(overfly --help lists what else it can do.)'); } o.source = o.noProject ? os.homedir() : '.'; o.sources = [o.source]; }
@@ -201,12 +204,12 @@ const SMALL = /\.(map|filter|flatMap|reduce|push|pop|shift|unshift|splice|slice|
 const calledOutside = data => { const no = new Map(data.nodes.map((n, i) => [n.id, i])); return (data.outside || []).filter(o => !SMALL.test(o.name)).map(o => ({name: o.name, language: o.language, args: o.args, n: o.at.length, at: o.at.slice(0, 60).map(a => [no.get(a[0]), a[1]])})); };
 const forPage = data => ({...data, machines: undefined, outside: calledOutside(data)});
 /* The drawn flows are read each time a page is made, so one that was just written is there after a reload. */
-const drawn = (root, data) => { const all = root ? drawings.readDiagrams(root, data) : [], ideas = root ? sketches.readSketches(root) : []; return {...(all.length ? {diagrams: all} : {}), ...(ideas.length ? {sketches: ideas} : {})}; };
+const drawn = (root, data) => { const all = root ? drawings.readDiagrams(root, data) : [], ideas = root ? sketches.readSketches(root) : []; return {...(all.length ? {diagrams: all} : {}), ...(ideas.length ? {sketches: ideas} : {}), ...(root ? written.readAll(root, data, all) : {})}; };
 /* What the page may do when it is served from here: run its own script and nothing else, ask this command and nobody else, and never be shown inside
    another page. So a name or a text in someone's code can never turn into a script that runs commands. */
 const guard = html => { const s = [...html.matchAll(/<script>([^]*?)<\/script>/g)].map(m => `'sha256-${require('crypto').createHash('sha256').update(m[1]).digest('base64')}'`).join(' ');
   return `default-src 'none'; script-src ${s}; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`; };
-const page = (data, root, diagram, sketch) => pageOf({...forPage(data), ...drawn(root, data), ...(diagram ? {diagram} : {}), ...(sketch ? {sketch} : {})});
+const page = (data, root, {diagram, sketch, answer, story}) => pageOf({...forPage(data), ...drawn(root, data), ...(diagram ? {diagram} : {}), ...(sketch ? {sketch} : {}), ...(answer ? {answer} : {}), ...(story ? {story} : {})});
 const pageOf = data => { const t = fs.readFileSync(path.join(__dirname, 'viewer.html'), 'utf8'), [a, b] = t.split('__MAP_DATA__'); return a + embed(data) + b; };
 
 /* With keep, the map of a large project is saved for the next time, and used again when nothing has changed. save() does the saving, once there is time for it. */
@@ -256,8 +259,9 @@ async function open1(short) {
   /* The changes go into a copy: the map that is kept for next time stays that of the code alone. */
   const data = at ? await review(root, name, read, at, extra) : read;
   if (o.report) { process.stdout.write(REPORT.ofMap(data)); save(); return; }
-  if (o.checkDiagrams) { const all = drawings.readDiagrams(root, data); console.log(all.length ? all.map(d => drawings.report(d, data)).join('\n') : `There are no drawn flows in ${path.join(root, drawings.DIR)}. overfly --diagram-guide tells how to write one.`); const ideas = sketches.readSketches(root); if (ideas.length) console.log(`Not looked up, because a sketch has no code: ${ideas.map(d => d.title).join(', ')}`); if (all.some(d => d.problems.length)) process.exitCode = 1; save(); return; }
+  if (o.checkDiagrams) { const all = drawings.readDiagrams(root, data); console.log(all.length ? all.map(d => drawings.report(d, data)).join('\n') : `There are no drawn flows in ${path.join(root, drawings.DIR)}. overfly --diagram-guide tells how to write one.`); const ideas = sketches.readSketches(root); if (ideas.length) console.log(`Not looked up, because a sketch has no code: ${ideas.map(d => d.title).join(', ')}`); const told = Object.values(written.readAll(root, data, all)).flat(), F = told.length ? drawings.finder(data) : null; for (const d of told) console.log(written.report(d, F)); if ([...all, ...told].some(d => d.problems.length)) process.exitCode = 1; save(); return; }
   if (o.diagram) { const all = drawings.readDiagrams(root, data), d = all.find(d => d.key === o.diagram || d.title === o.diagram); if (!d) stop(`There is no drawn flow called "${o.diagram}". There are: ${all.map(d => d.title).join(', ') || 'none'}`); if (!d.parts.length) stop(drawings.report(d, data)); o.diagram = d.key; }
+  for (const type of ['answer', 'story']) if (o[type]) { const all = written.readAll(root, data)[written.MANY[type]] || [], d = all.find(d => d.key === o[type] || d.title === o[type]); if (!d) stop(`There is no ${type} called "${o[type]}". There are: ${all.map(d => d.title).join(', ') || 'none'}`); o[type] = d.key; }
   const {record} = require('./record.js'); data.runs = [];
   for (const c of o.runs || []) { console.log('Running: ' + c); const r = await record(root, c, {lldb: o.lldb}); data.runs.push(r); console.log(r.events ? `Recorded ${r.events.length.toLocaleString('en')} steps in ${r.wall.toFixed(1)} s` + (r.full ? ' (stopped recording at the limit)' : '') : r.error); }
   if (o.flows || o.allFlows) {
@@ -272,7 +276,7 @@ async function open1(short) {
   if (o.live && !o.json) { 
     const again = async () => { const m = await map(root, name, {keep: true, given}); setTimeout(m.save, 1500).unref(); return at ? review(root, name, m.data, at, m.extra) : m.data; };
     serve(data, root, o, record, again); setTimeout(save, 4000).unref(); return; }      /* after the page has been opened */
-  fs.writeFileSync(out, o.json ? JSON.stringify(data, null, 1) : page(data, root, o.diagram, o.sketch));
+  fs.writeFileSync(out, o.json ? JSON.stringify(data, null, 1) : page(data, root, o));
   const p = data.project, c = p.calls, lines = Object.values(p.languages).reduce((a, b) => a + b, 0);
   console.log(`${p.files} files, ${lines.toLocaleString('en')} lines: ${Object.keys(p.languages).join(', ')}`);
   console.log(`Calls: ${c.linked} linked, ${c.guessed} best guesses, ${c.library} to libraries, ${c.unknown} not followed`);
@@ -347,7 +351,7 @@ function serve(data, root, o, record, again) {
     const port = server.address().port, host = req.headers.host || '', from = req.headers.origin; if (host !== '127.0.0.1:' + port && host !== 'localhost:' + port) return send(403, 'text/plain', 'No.');
     /* A browser says which page is asking. One of another site is turned away before anything it sends is read. */
     if (req.method !== 'GET' && (from && from !== 'http://' + host || /^(cross|same)-site$/.test(req.headers['sec-fetch-site'] || ''))) return send(403, 'text/plain', 'No.');
-    if (req.method === 'GET' && req.url === '/') return send(200, 'text/html; charset=utf-8', page({...data, ...(mind.on ? {ai: aiPart()} : {}), live: {token, ai: mind.settings(), undo: edits.last(), cwd: process.cwd(), rel: path.relative(process.cwd(), root).split(path.sep).join('/'), js: jsTests(root, [...files].filter(f => /\.[cm]?[jt]sx?$/.test(f))), java: javaBuild(root), rust: rustTests, flows: (() => { try { return readFlows(root); } catch { return []; } })()}}, root, o.diagram, o.sketch));
+    if (req.method === 'GET' && req.url === '/') return send(200, 'text/html; charset=utf-8', page({...data, ...(mind.on ? {ai: aiPart()} : {}), live: {token, ai: mind.settings(), undo: edits.last(), cwd: process.cwd(), rel: path.relative(process.cwd(), root).split(path.sep).join('/'), js: jsTests(root, [...files].filter(f => /\.[cm]?[jt]sx?$/.test(f))), java: javaBuild(root), rust: rustTests, flows: (() => { try { return readFlows(root); } catch { return []; } })()}}, root, o));
     if (req.method === 'POST' && req.url === '/flows') {
       let body = ''; req.on('data', b => { body += b; if (body.length > 5e6) req.destroy(); });
       req.on('end', () => {

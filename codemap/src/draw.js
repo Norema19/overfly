@@ -746,7 +746,7 @@ function overview() {
   for (const e of document.querySelectorAll('#key .sf')) e.hidden = !nodes.some(n => n.flow); for (const e of document.querySelectorAll('#key .sv')) e.hidden = !nodes.some(n => n.svc);
   if (listing) { sel = null; listMark(); return dirty(); } if (routing) { sel = null; return dirty(); }
   sel = null; const langs = Object.entries(languagesNow()), sum = langs.reduce((s, l) => s + l[1], 0) || 1, {body} = head(root, root.name, root.summary ? root.about : '', root.stats + (hiddenParts.length ? ', without tests' : ''));
-  explainPart(body, root); waysIn(body, 4); savesPart(body); reportPart(body);
+  explainPart(body, root); if (storiesHere().length) taleRows(body, 'Let a story show you round', storiesHere()); if (answersHere().length) taleRows(body, 'Questions with an answer', answersHere()); waysIn(body, 4); savesPart(body); reportPart(body);
   const first = starts(); if (first.length) part(body, 'Try starting here', '', el('div', {className: 'rows'}, ...first.map(f => row(f, f.name, f.path + ', ' + words(f.loc, 'line')))));
   const used = nodes.filter(n => !['project', 'folder', 'file', 'block', 'docs', 'variable'].includes(n.kind) && !isTest(n) && n.fanin > 1).sort((a, b) => b.fanin - a.fanin).slice(0, 6);
   if (used.length) part(body, 'Used the most', 'files', ...used.map(n => { const m = meter(exactName(n), n.fanin / used[0].fanin, n.fanin, 'hot'), b = el('button', {className: m.className, onclick: () => go(n)}, ...m.childNodes); b.style.cssText = m.style.cssText + ';width:100%;min-height:27px'; if (n.hub) b.style.setProperty('--mark', 'var(--red)'); return b; }));
