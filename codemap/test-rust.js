@@ -29,6 +29,8 @@ impl std::ops::Deref for Taken<'_> {
     fn deref(&self) -> &Index { &self.0 }
 }
 pub struct Shared { index: Mutex<Index> }
+pub struct Hand { n: i64 }
+impl Hand { pub fn grip(&self) -> i64 { self.n } }
 impl Shared { pub fn open(&self) -> Result<Taken<'_>, String> { Ok(Taken(self.index.lock().unwrap())) } }
 pub fn held<T>(of: &Mutex<T>) -> MutexGuard<'_, T> { of.lock().unwrap() }
 `,
@@ -198,8 +200,11 @@ function Row({ act, label }: { act: Act; label: (name: string) => string }) {
 export function Pot({ reach, id }: { reach: Reach; id: number }) {
   const act = useCallback(async (name: string, params: object) => sendNamed(reach, name, { id, ...params }), [id]);
   const label = (name: string) => name.toUpperCase();
+  if (id < 0) return <><b>none</b></>;
   return <div title={label('pot.start')}><button onClick={() => void act('pot.start', {})}>Again</button><Row act={act} label={label} /></div>;
 }
+`,
+  'web/plain.tsx': `export default function () { const [one] = [1]; return <><React.Fragment key="a" /><a:b /></>; }
 `,
   'web/send.ts': `export interface Reach { call(name: string): Promise<unknown> }
 export function sendNamed(reach: Reach, name: string, params: object = {}) {
@@ -224,7 +229,7 @@ module.exports = async () => {
     /* After an edit elsewhere only what it touches is followed again, and the map is the one that a full reading gives. */
     wrong = []; const was = process.env.CODEMAP_CACHE, cache = process.env.CODEMAP_CACHE = fs.mkdtempSync(path.join(os.tmpdir(), 'codemap-')), plain = r => JSON.stringify({...r.data, project: {...r.data.project, generatedAt: 0}}); try {
       (await map(top, 'desk', {keep: true})).save({always: true}); let text = FILES['src/control.rs'];
-      for (const [what, a, b, from, to] of [['another Target', 'type Target = Index;', 'type Target = Other;', 'guard', 'Shared.open'], ['and back', 'type Target = Other;', 'type Target = Index;', 'guard', 'Index.begin, Shared.open'], ['another type inside', 'pub fn control(&self) -> Option<Arc<Control>>', 'pub fn control(&self) -> Option<Arc<Other>>', 'some', 'Other.talk, Sessions.control'], ['another input that gives the type', 'held<T>(of: &Mutex<T>) -> MutexGuard<\'_, T>', 'held<T>(of: &Mutex<T>) -> MutexGuard<\'_, Other>', 'generic', 'held'], ['a method that a wrapper has too', 'impl Control { pub fn talk(&self) {} }', 'impl Control { pub fn talk(&self) {}\n pub fn lock(&self) -> i64 { 1 } }', 'mutex', 'Control.lock']]) {
+      for (const [what, a, b, from, to] of [['a lock that gives something else', 'impl Hand { pub fn grip', 'impl<T> Hand<T> for Mutex<T> { pub fn grip', 'gripped', ''], ['and as it was', 'impl<T> Hand<T> for Mutex<T> { pub fn grip', 'impl Hand { pub fn grip', 'gripped', 'Index.begin, Mutex<T>.grip'], ['another Target', 'type Target = Index;', 'type Target = Other;', 'guard', 'Shared.open'], ['and back', 'type Target = Other;', 'type Target = Index;', 'guard', 'Index.begin, Shared.open'], ['another type inside', 'pub fn control(&self) -> Option<Arc<Control>>', 'pub fn control(&self) -> Option<Arc<Other>>', 'some', 'Other.talk, Sessions.control'], ['another input that gives the type', 'held<T>(of: &Mutex<T>) -> MutexGuard<\'_, T>', 'held<T>(of: &Mutex<T>) -> MutexGuard<\'_, Other>', 'generic', 'held'], ['a method that a wrapper has too', 'impl Control { pub fn talk(&self) {} }', 'impl Control { pub fn talk(&self) {}\n pub fn lock(&self) -> i64 { 1 } }', 'mutex', 'Control.lock']]) {
         if (!text.includes(a)) wrong.push('nothing to change: ' + what); text = text.replace(a, () => b); fs.writeFileSync(path.join(top, 'src/control.rs'), text); const r = await map(top, 'desk', {keep: true}), got = r.data.edges.filter(e => e.confidence === 'resolved' && e.kind === 'calls' && e.from === 'src/main.rs#' + from).map(e => bare(e.to)).sort().join(', ');
         if (got !== to) wrong.push(`${what}: ${from} leads to ${got || 'nothing'}, expected ${to}`); if (plain(r) !== plain(await map(top, 'desk'))) wrong.push(what + ': not the map a full reading gives'); r.save({always: true}); }
     } finally { if (was === undefined) delete process.env.CODEMAP_CACHE; else process.env.CODEMAP_CACHE = was; fs.rmSync(cache, {recursive: true, force: true}); } tell('after an edit elsewhere', wrong);
