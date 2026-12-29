@@ -35,7 +35,7 @@ module.exports = function channels(m) {
         case 'field_expression': { const e = field(n, 'value') && k.resolve(k.L.norm(n, k.L), ctx); return e && e.k === 'field' && !e.g && fits(e.f.type) ? held('field ' + e.f.path + ':' + e.f.line + ':' + field(n, 'field').text, e.f.type) : null; }
         case 'call_expression': {
           const f = field(n, 'function'), t = f.text.replace(/\s+/g, ''), first = kids(field(n, 'arguments'))[0]; if (NEWS.test(t)) { const id = 'new ' + at(path, n); made.add(id); return id; } if (WRAPS.test(t)) return first ? go(first) : null;
-          return f.type === 'field_expression' && SAME.test(field(f, 'field').text) ? go(field(f, 'value')) : null;
+          return f.type === 'field_expression' && (SAME.test(field(f, 'field').text) || k.passes(field(f, 'field').text).length) ? go(field(f, 'value')) : null;
         }
       }
       return null;
@@ -74,4 +74,4 @@ module.exports = function channels(m) {
     const site = m.place(a, b, 'sends', s.line, s.a, s.b, n > 1); if (site && !site.toLine) site.toLine = w.line;
   }
 };
-Object.assign(module.exports, {each, kids, field});
+Object.assign(module.exports, {each, kids, field, tested});
