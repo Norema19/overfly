@@ -489,8 +489,8 @@ const swift = {
   norm(n, L) {
     switch (n.type) {
       case 'simple_identifier': case 'type_identifier': return name(n);
-      case 'navigation_expression': { const s = f(n, 'suffix'), id = s && (f(s, 'suffix') || kids(s)[0]), t = f(n, 'target'); return id && id.type === 'simple_identifier' ? member(t && t.text === 'Self' ? SELF : L.norm(f(n, 'target'), L) || {t: 'other', node: f(n, 'target')}, id) : null; }
-      case 'call_expression': return call(L.norm(kids(n)[0], L));
+      case 'navigation_expression': { const s = f(n, 'suffix'), id = s && (f(s, 'suffix') || kids(s)[0]), t = lastOf(f(n, 'target')); return id && id.type === 'simple_identifier' ? member(t && t.text === 'Self' ? SELF : L.norm(t, L) || {t: 'other', node: t}, id) : null; }
+      case 'call_expression': return call(L.norm(lastOf(kids(n)[0]), L));
       case 'self_expression': return SELF; case 'super_expression': return SUPER;
       case 'try_expression': case 'await_expression': case 'optional_chain_expression': case 'postfix_expression': return unwrap(n, L);
     }
@@ -505,6 +505,10 @@ const swift = {
   },
   imports: () => [],
 };
+/* The grammar reads `!self.open` as (!self).open, and `1 + a.b` as (1 + a).b. What stands before the dot is only the last of it. With brackets it is a tuple, and stays whole. */
+function lastOf(n) {
+  while (n && (/^(additive_expression|multiplicative_expression|as_expression|check_expression|user_type)$/.test(n.type) || n.type === 'prefix_expression' && !n.text.startsWith('.'))) { const k = kids(n), last = k[k.length - 1]; if (!last || n.type === 'user_type' && k.length > 1) break; n = last; } return n;
+}
 function patternName(n) { const p = f(n, 'name'); return p && p.descendantsOfType('simple_identifier')[0] || null; }
 function annotation(n) { const a = kid(n, 'type_annotation'); return a ? kids(a)[0] : null; }
 
