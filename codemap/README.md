@@ -235,7 +235,7 @@ A refused step comes with the reason, such as "it is only a best guess" or "the 
 
 For states, ask for example: "Use Overfly to draw what an order goes through." The AI then gets every change of the state that the code makes, with its line, and a first draft to put into better words. The same rule holds: one change without proof, and nothing is saved.
 
-The server runs nothing of the project and writes only flows. What the AI asks for, which includes code, goes to the AI you use, as with any tool that you let read your project.
+The server runs nothing of the project. It writes only flows and [sketches](#sketch-an-idea-that-has-no-code-yet). What the AI asks for, which includes code, goes to the AI you use, as with any tool that you let read your project.
 
 ### What a flow leaves out
 
@@ -258,6 +258,26 @@ A flow is a small file in the project, `.overfly/diagrams/<name>.json`, so it ca
 A step whose code is gone is no longer drawn, and has to be repaired. A step whose line reads differently is still drawn, with a word to look again. Code that only moved is no news. The exit code is 1 when something has to be repaired, so this can also warn you in CI. You can write or change the file by hand as well: `overfly --diagram-guide` tells how.
 
 These flows are not the scenarios of "Play a scenario", which are in `.overfly/flows.json` and can run your code. A flow is only a drawing, and nothing of the project runs.
+
+## Sketch an idea that has no code yet
+
+An idea, a plan or a system you only want to talk about can be drawn too, as a sketch. Describe it to your AI, for example: "Use Overfly to sketch a supper club that cooks what is left over." The same server does it (see [Let your AI build a flow](#let-your-ai-build-a-flow)), and it also works in an empty folder or without a project. Started in your home folder, it keeps sketches there.
+
+**A sketch is not a flow.** Nothing in it is held against code, and it says so everywhere:
+
+- it has the colors of a building plan, all its lines are dashed, and "SKETCH, NOT PROVEN" stands on the drawing at every zoom
+- it is in a list of its own, "Sketches" under "Explore", and in a folder of its own, `.overfly/sketches/<name>.json`, marked with `"type": "sketch"` and `"proven": false`
+- it cannot name code, a flow cannot hold a sketch, and a sketch that is put among the flows is refused
+- when a step was refused as a flow and the AI draws it in a sketch in the same session, that step is red and says why it was refused, on the drawing, in the sidebar and in the file
+
+Otherwise it works like a flow: the steps play, there are decisions, loops and people, and with `"sketch": "<other sketch>"` a part opens into a sketch of its own.
+
+The AI gives you a link to a page with only the sketch and those inside it. That page has none of your code. It is kept in the cache folder of Overfly. You can also open a sketch yourself:
+
+      overfly --sketch "A supper club that cooks what is left"
+      overfly --sketch "A supper club that cooks what is left" -o supper-club.html
+
+The first shows it on the map of the project when there is code. The second writes a file with only the sketch, to pass on. Once the idea is built, ask your AI to draw it as a flow: then every step is held against the code.
 
 ## Inside a database
 
@@ -552,7 +572,8 @@ What to know about it:
 | `logic.js` | Finds the decisions, loops, waits and ends in a function, for drawn flows |
 | `machines.js` | Finds the states of things in the code, what sets them, and what they were before |
 | `states.js` | Holds drawn states against that, and gives an AI the list and a first draft |
-| `mcp.js` | The server for AI tools: looks things up in the map and saves flows |
+| `sketches.js` | Drawings of ideas without code, kept apart from flows |
+| `mcp.js` | The server for AI tools: looks things up in the map and saves flows and sketches |
 | `flows.js` | Reads Salesforce flows, rules and markup, which are XML |
 | `salesforce.js` | Says what each step of a flow does, links flows, triggers, rules and components, and finds the order of a save. `record/sample-salesforce/` is a project to try it on |
 | `record.js` | Runs a command with the recorder and collects what it wrote |
@@ -562,7 +583,7 @@ What to know about it:
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
 | `src/` | The parts of the page. `src/list.js` is the sortable list. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/mask.js` lays a drawn flow over the map, and `src/states.js` does that for states. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
-| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `states`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
+| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `states`, `sketches`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `vendor/` | tree-sitter and its grammars, unmodified |
 

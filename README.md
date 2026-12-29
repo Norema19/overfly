@@ -52,6 +52,7 @@ With the keys alone: the arrows go from part to part, Enter goes in, Escape goes
 
 - **Play a scenario:** follow what a function sets off, step by step. In Python, JavaScript, TypeScript, Java and Rust you can also run it for real and see the actual values.
 - **See one process as a flow:** a few parts and the steps between them, laid over the code, and each part opens into its real lines, or first into a flow of its own, so a whole system can start as an overview. Your AI can build one from your description, and only with steps that the code proves: `claude mcp add overfly -- overfly --mcp`, or the same command in another AI tool.
+- **Sketch an idea that has no code yet:** describe it to your AI, with or without a project. A sketch looks like a building plan and always says "not proven", so nobody takes it for a flow.
 - **Review changes:** `overfly --changes` shows your uncommitted work on the map, and `overfly --changes main` compares with a branch.
 - **Edit code** in its card. You see the change before it is saved, and you can undo it.
 - **Have code explained by an AI,** if you want: use any service with your own key, a model on your own computer, or Claude Code. It is off until you choose one under **Explore**.

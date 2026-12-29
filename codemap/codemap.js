@@ -11,7 +11,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), {spawn} = 
    settled by now what follows from it, compiles them fully all the same and can run out of memory there, so it needs the others. */
 for (const f of ['--liftoff-only', '--no-wasm-tier-up', '--no-wasm-dynamic-tiering']) require('v8').setFlagsFromString(f);
 const {buildMap, readme, BY_EXT} = require('./engine.js'), {languageOf} = require('./languages.js'), {works} = require('./flows.js'), {spelling} = require('./apex.js');
-const {isSchema} = require('./schema.js'), {parseAll} = require('./trees.js'), {isSetup, parse: setup, SPRING} = require('./setup.js'), saved = require('./saved.js'), drawings = require('./diagrams.js');
+const {isSchema} = require('./schema.js'), {parseAll} = require('./trees.js'), {isSetup, parse: setup, SPRING} = require('./setup.js'), saved = require('./saved.js'), drawings = require('./diagrams.js'), sketches = require('./sketches.js');
 
 const SKIP = /(^|\/)(node_modules|staticresources|bower_components|vendor|third_party|Pods|venv|env|__pycache__|site-packages|build|dist|out|target|coverage|\.[^/]+|[^/]+\.egg-info)\//;
 const MAX = 800000, SLOW = 1000;      /* SLOW: milliseconds after which a map is worth keeping */
@@ -37,8 +37,12 @@ const HELP = `Usage: overfly [<folder> ...] [options]
       --diagram "<name>"  open the page on a drawn flow of the project: one process as a few parts, each open to its real code
       --check-diagrams  look up all drawn flows in the code and say what does not fit any more; no page is made
                         (the exit code is 1 when something has to be repaired)
-      --mcp             let an AI look things up in the map and build flows from what it finds. An AI tool starts this by itself, as a
-                        local (stdio) MCP server. For Claude Code, in the folder of the project:
+      --sketch "<name>"  open a sketch: a drawing of an idea that has no code yet, made by an AI from your description. Nothing in it
+                        is proven, and it says so. It works in a folder without code too. With --page or -o the
+                        file has only the sketch in it and none of your code
+      --mcp             let an AI look things up in the map and build flows from what it finds, or sketch an idea that has no code
+                        yet. An AI tool starts this by itself, as a local (stdio) MCP server. For Claude Code, in the folder of the
+                        project:
                         claude mcp add overfly -- overfly --mcp
       --diagram-guide   what makes a drawn flow, and how to write one by hand
       --compare         open the page on its last two runs side by side, to see where their paths split
@@ -67,10 +71,10 @@ function options(argv, short) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], value = () => { if (argv[i + 1] === undefined) stop(`${a} needs a value.`); return argv[++i]; };
     if (a === '-h' || a === '--help') { process.stdout.write(HELP); process.exit(0); }
-    else if (a === '-o' || a === '--output') o.output = value(); else if (a === '--page') o.page = true; else if (a === '--json') o.json = value(); else if (a === '--name') o.name = value(); else if (a === '--no-open') o.open = false; else if (a === '--run') (o.runs = o.runs || []).push(value()); else if (a === '--flow') (o.flows = o.flows || []).push(value()); else if (a === '--flows') o.allFlows = true; else if (a === '--diagram') o.diagram = value(); else if (a === '--check-diagrams') o.checkDiagrams = true; else if (a === '--mcp') o.mcp = true; else if (a === '--diagram-guide') { process.stdout.write(drawings.GUIDE); process.exit(0); } else if (a === '--live') o.live = true; else if (a === '--ai') o.ai = o.live = true; else if (a === '--no-ai') o.noAi = true; else if (a === '--ai-model') { o.aiModel = value(); o.ai = o.live = true; } else if (a === '--ai-url') { o.aiUrl = value(); o.ai = o.live = true; } else if (a === '--claude') { o.claude = value(); o.ai = o.live = true; } else if (a === '--fresh') o.fresh = true; else if (a === '--changes') o.changes = argv[i + 1] !== undefined && !argv[i + 1].startsWith('-') && (o.source || i + 2 < argv.length || /^(pr|mr)[:\/#!]?\d+$|^https?:\/\/|\.\./i.test(argv[i + 1])) ? argv[++i] : true; else if (a.startsWith('--changes=')) o.changes = a.slice(10); else if (a === '--compare') o.compare = true; else if (a === '--python') o.python = value(); else if (a === '--node') o.node = value(); else if (a === '--java') o.java = value(); else if (a === '--lldb') o.lldb = value();
+    else if (a === '-o' || a === '--output') o.output = value(); else if (a === '--page') o.page = true; else if (a === '--json') o.json = value(); else if (a === '--name') o.name = value(); else if (a === '--no-open') o.open = false; else if (a === '--run') (o.runs = o.runs || []).push(value()); else if (a === '--flow') (o.flows = o.flows || []).push(value()); else if (a === '--flows') o.allFlows = true; else if (a === '--diagram') o.diagram = value(); else if (a === '--sketch') o.sketch = value(); else if (a === '--check-diagrams') o.checkDiagrams = true; else if (a === '--mcp') o.mcp = true; else if (a === '--diagram-guide') { process.stdout.write(drawings.GUIDE); process.exit(0); } else if (a === '--live') o.live = true; else if (a === '--ai') o.ai = o.live = true; else if (a === '--no-ai') o.noAi = true; else if (a === '--ai-model') { o.aiModel = value(); o.ai = o.live = true; } else if (a === '--ai-url') { o.aiUrl = value(); o.ai = o.live = true; } else if (a === '--claude') { o.claude = value(); o.ai = o.live = true; } else if (a === '--fresh') o.fresh = true; else if (a === '--changes') o.changes = argv[i + 1] !== undefined && !argv[i + 1].startsWith('-') && (o.source || i + 2 < argv.length || /^(pr|mr)[:\/#!]?\d+$|^https?:\/\/|\.\./i.test(argv[i + 1])) ? argv[++i] : true; else if (a.startsWith('--changes=')) o.changes = a.slice(10); else if (a === '--compare') o.compare = true; else if (a === '--python') o.python = value(); else if (a === '--node') o.node = value(); else if (a === '--java') o.java = value(); else if (a === '--lldb') o.lldb = value();
     else if (a.startsWith('-')) stop(`Unknown option ${a}.\n\n${HELP}`); else { o.source = o.source || a; (o.sources = o.sources || []).push(a); }
   }
-  if (short && !o.source) { const at = path.resolve('.'); if (at === os.homedir() || at === path.dirname(at)) stop('Go to the folder of a project first, or name one: overfly path/to/code\n(overfly --help lists what else it can do.)'); o.source = '.'; o.sources = ['.']; }
+  if (short && !o.source) { const at = path.resolve('.'); if (at === os.homedir() || at === path.dirname(at)) { if (o.mcp || o.sketch) o.noProject = true; else stop('Go to the folder of a project first, or name one: overfly path/to/code\n(overfly --help lists what else it can do.)'); } o.source = o.noProject ? os.homedir() : '.'; o.sources = [o.source]; }
   if (o.page && o.live) stop('--page writes a file and stops, so it cannot go together with --live or --ai.');
   if (short && !(o.live || o.page || o.output || o.json || o.flows || o.allFlows || o.checkDiagrams || o.mcp)) o.live = o.byItself = true;
   if (!o.source) stop(HELP); if (o.ai && o.noAi) stop('--no-ai switches the explanations off, so it cannot go together with --ai, --ai-url, --ai-model or --claude.'); if (o.ai && o.json) stop('--ai works in the page, so it cannot go together with --json.'); return o;
@@ -194,17 +198,18 @@ const SMALL = /\.(map|filter|flatMap|reduce|push|pop|shift|unshift|splice|slice|
 const calledOutside = data => { const no = new Map(data.nodes.map((n, i) => [n.id, i])); return (data.outside || []).filter(o => !SMALL.test(o.name)).map(o => ({name: o.name, language: o.language, args: o.args, n: o.at.length, at: o.at.slice(0, 60).map(a => [no.get(a[0]), a[1]])})); };
 const forPage = data => ({...data, machines: undefined, outside: calledOutside(data)});
 /* The drawn flows are read each time a page is made, so one that was just written is there after a reload. */
-const drawn = (root, data) => { const all = root ? drawings.readDiagrams(root, data) : []; return all.length ? {diagrams: all} : {}; };
+const drawn = (root, data) => { const all = root ? drawings.readDiagrams(root, data) : [], ideas = root ? sketches.readSketches(root) : []; return {...(all.length ? {diagrams: all} : {}), ...(ideas.length ? {sketches: ideas} : {})}; };
 /* What the page may do when it is served from here: run its own script and nothing else, ask this command and nobody else, and never be shown inside
    another page. So a name or a text in someone's code can never turn into a script that runs commands. */
 const guard = html => { const s = [...html.matchAll(/<script>([^]*?)<\/script>/g)].map(m => `'sha256-${require('crypto').createHash('sha256').update(m[1]).digest('base64')}'`).join(' ');
   return `default-src 'none'; script-src ${s}; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`; };
-const page = (data, root, diagram) => { data = {...forPage(data), ...drawn(root, data), ...(diagram ? {diagram} : {})}; const t = fs.readFileSync(path.join(__dirname, 'viewer.html'), 'utf8'), [a, b] = t.split('__MAP_DATA__'); return a + embed(data) + b; };
+const page = (data, root, diagram, sketch) => pageOf({...forPage(data), ...drawn(root, data), ...(diagram ? {diagram} : {}), ...(sketch ? {sketch} : {})});
+const pageOf = data => { const t = fs.readFileSync(path.join(__dirname, 'viewer.html'), 'utf8'), [a, b] = t.split('__MAP_DATA__'); return a + embed(data) + b; };
 
 /* With keep, the map of a large project is saved for the next time, and used again when nothing has changed. save() does the saving, once there is time for it. */
 async function map(...args) { const m = await readMap(...args); await drawings.ready(m.data); return m; }
 async function readMap(root, name, {keep = false, fresh = false, at = null, given = []} = {}) {
-  const got = read(root, at, given), kept = root + given.map(d => '\0' + d).join(''); if (at) keep = false; if (!Object.keys(got.files).length) stop(`No source files that this tool can read in ${root}.\nIt reads: ${Object.keys(BY_EXT).map(e => '.' + e).join(' ')}, and Salesforce flows`);
+  const got = read(root, at, given), kept = root + given.map(d => '\0' + d).join(''); if (at) keep = false; if (!Object.keys(got.files).length) throw Object.assign(new Error(`No source files that this tool can read in ${root}.\nIt reads: ${Object.keys(BY_EXT).map(e => '.' + e).join(' ')}, and Salesforce flows`), {empty: true});
   const key = keep ? saved.keyOf(name, got.files, got.extra) : null, same = keep && !fresh ? saved.load(kept, name, key, got.files, got.extra.commit) : null; if (same) return {data: same, followed: 0, ...got, save() {}};
   /* Something has changed: files that are the same as last time are not parsed again. */
   const began = Date.now(), tty = process.stderr.isTTY, hashes = keep ? saved.hashes(got.files) : null, before = keep && !fresh ? saved.loadParts(kept, name, got.extra) : null; if (before) before.hashes = hashes;
@@ -224,14 +229,30 @@ function placed(o) {
   let root = own[0]; while (!own.every(d => d.startsWith(root.replace(/[\\/]$/, '') + path.sep))) { const up = path.dirname(root); if (up === root) stop('These folders have no folder in common.'); root = up; }
   return {root, given: own.map(d => path.relative(root, d).split(path.sep).join('/')).sort()};
 }
+/* A folder without code can still hold sketches: they open on a page of their own. */
+function alone(root, o) {
+  const all = sketches.readSketches(root).filter(d => d.parts.length), key = o.sketch || (all.length === 1 ? all[0].key : ''), out = o.output || o.page ? path.resolve(o.output || `${key || path.basename(root)}-sketch.html`) : undefined;
+  const file = sketches.writePage(root, key, pageOf, out); console.log(`${key ? 'A sketch' : words(all.length)} without code, so nothing in it is proven.\nWrote ${file}`); if (o.open) openIt(file);
+}
+const words = n => n + (n === 1 ? ' sketch' : ' sketches');
+function openIt(what) { const [cmd, args] = process.platform === 'darwin' ? ['open', [what]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', what]] : ['xdg-open', [what]]; const child = spawn(cmd, args, {cwd: __dirname, stdio: 'ignore', detached: true}); child.on('error', () => {}); child.unref(); }
 async function main(short = false) {
+  try { return await open1(short); } catch (e) { if (e.empty) stop(e.message + (short ? '\nAn idea that has no code yet can be drawn as a sketch, by your AI: overfly --help tells how, under --mcp.' : '')); throw e; }
+}
+async function open1(short) {
   const o = options(process.argv.slice(2), short), {root, given} = placed(o);
-  if (o.mcp) { if (given.length || o.changes !== undefined) stop('--mcp works on one folder at a time, and not together with --changes.'); return require('./mcp.js').start(root, {map, list}); }
+  if (o.mcp) { if (given.length || o.changes !== undefined) stop('--mcp works on one folder at a time, and not together with --changes.'); return require('./mcp.js').start(root, {map, list, page: pageOf, isSource, noProject: o.noProject}); }
+  if (o.sketch) { const all = sketches.readSketches(root), d = all.find(d => d.key === o.sketch || d.title === o.sketch); if (!d) stop(`There is no sketch called "${o.sketch}". There are: ${all.map(d => d.title).join(', ') || 'none'}`); if (!d.parts.length) stop(sketches.report(d)); o.sketch = d.key; }
+  if (o.noProject) return alone(root, o);
   let at = null; if (o.changes !== undefined) { try { at = require('./changes.js').resolve(root, o.changes); } catch (e) { stop(e.message); } if (at.head && o.byItself) o.live = false; if (at.head && (o.runs || o.flows || o.allFlows || o.live)) stop('A branch or pull request that is not what is in this folder cannot be run from here. Switch to it first, or leave out --run, --flow, --live and --ai.'); }
-  const name = o.name || (given.length > 3 ? path.basename(root) : given.map(d => d.split('/').pop()).join(' + ')) || path.basename(root), {data: read, big, save, extra} = await map(root, name, {keep: true, fresh: o.fresh, at: at && at.head, given}), out = path.resolve(o.json || o.output || `${name.replace(/ \+ /g, '-')}-map.html`);
+  const name = o.name || (given.length > 3 ? path.basename(root) : given.map(d => d.split('/').pop()).join(' + ')) || path.basename(root), out = path.resolve(o.json || o.output || `${name.replace(/ \+ /g, '-')}-map.html`);
+  /* A sketch that is written to a file goes there alone, without the code around it. */
+  if (o.sketch && (o.page || o.output)) return alone(root, o);
+  let got; try { got = await map(root, name, {keep: true, fresh: o.fresh, at: at && at.head, given}); } catch (e) { if (!e.empty || o.json || o.runs || o.flows || o.allFlows || o.checkDiagrams || !sketches.readSketches(root).some(d => d.parts.length)) throw e; return alone(root, o); }
+  const {data: read, big, save, extra} = got;
   /* The changes go into a copy: the map that is kept for next time stays that of the code alone. */
   const data = at ? await review(root, name, read, at, extra) : read;
-  if (o.checkDiagrams) { const all = drawings.readDiagrams(root, data); console.log(all.length ? all.map(d => drawings.report(d, data)).join('\n') : `There are no drawn flows in ${path.join(root, drawings.DIR)}. overfly --diagram-guide tells how to write one.`); if (all.some(d => d.problems.length)) process.exitCode = 1; save(); return; }
+  if (o.checkDiagrams) { const all = drawings.readDiagrams(root, data); console.log(all.length ? all.map(d => drawings.report(d, data)).join('\n') : `There are no drawn flows in ${path.join(root, drawings.DIR)}. overfly --diagram-guide tells how to write one.`); const ideas = sketches.readSketches(root); if (ideas.length) console.log(`Not looked up, because a sketch has no code: ${ideas.map(d => d.title).join(', ')}`); if (all.some(d => d.problems.length)) process.exitCode = 1; save(); return; }
   if (o.diagram) { const all = drawings.readDiagrams(root, data), d = all.find(d => d.key === o.diagram || d.title === o.diagram); if (!d) stop(`There is no drawn flow called "${o.diagram}". There are: ${all.map(d => d.title).join(', ') || 'none'}`); if (!d.parts.length) stop(drawings.report(d, data)); o.diagram = d.key; }
   const {record} = require('./record.js'); data.runs = [];
   for (const c of o.runs || []) { console.log('Running: ' + c); const r = await record(root, c, {lldb: o.lldb}); data.runs.push(r); console.log(r.events ? `Recorded ${r.events.length.toLocaleString('en')} steps in ${r.wall.toFixed(1)} s` + (r.full ? ' (stopped recording at the limit)' : '') : r.error); }
@@ -247,7 +268,7 @@ async function main(short = false) {
   if (o.live && !o.json) { 
     const again = async () => { const m = await map(root, name, {keep: true, given}); setTimeout(m.save, 1500).unref(); return at ? review(root, name, m.data, at, m.extra) : m.data; };
     serve(data, root, o, record, again); setTimeout(save, 4000).unref(); return; }      /* after the page has been opened */
-  fs.writeFileSync(out, o.json ? JSON.stringify(data, null, 1) : page(data, root, o.diagram));
+  fs.writeFileSync(out, o.json ? JSON.stringify(data, null, 1) : page(data, root, o.diagram, o.sketch));
   const p = data.project, c = p.calls, lines = Object.values(p.languages).reduce((a, b) => a + b, 0);
   console.log(`${p.files} files, ${lines.toLocaleString('en')} lines: ${Object.keys(p.languages).join(', ')}`);
   console.log(`Calls: ${c.linked} linked, ${c.guessed} best guesses, ${c.library} to libraries, ${c.unknown} not followed`);
@@ -255,7 +276,7 @@ async function main(short = false) {
   if (data.changes) { const c = data.changes, f = c.files; console.log(`Changes: ${f.added + f.changed + f.removed ? `${f.changed} changed, ${f.added} new and ${f.removed} removed files, +${c.add} -${c.del} lines` : 'none in the code'}${c.other.length ? `, and ${c.other.length} that ${c.other.length === 1 ? 'is' : 'are'} not code` : ''}. ${c.about}`); }
   for (const f of p.failed) console.log(`Could not read ${f.path}: ${f.why}`);
   console.log('Wrote ' + out);
-  if (o.open && !o.json) { const [cmd, args] = process.platform === 'darwin' ? ['open', [out]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', out]] : ['xdg-open', [out]]; const child = spawn(cmd, args, {cwd: __dirname, stdio: 'ignore', detached: true}); child.on('error', () => {}); child.unref(); }
+  if (o.open && !o.json) openIt(out);
   save();
 }
 /* The map with what changed in it: the parts that are new, different or gone since an earlier state, read from git. */
@@ -322,7 +343,7 @@ function serve(data, root, o, record, again) {
     const port = server.address().port, host = req.headers.host || '', from = req.headers.origin; if (host !== '127.0.0.1:' + port && host !== 'localhost:' + port) return send(403, 'text/plain', 'No.');
     /* A browser says which page is asking. One of another site is turned away before anything it sends is read. */
     if (req.method !== 'GET' && (from && from !== 'http://' + host || /^(cross|same)-site$/.test(req.headers['sec-fetch-site'] || ''))) return send(403, 'text/plain', 'No.');
-    if (req.method === 'GET' && req.url === '/') return send(200, 'text/html; charset=utf-8', page({...data, ...(mind.on ? {ai: aiPart()} : {}), live: {token, ai: mind.settings(), undo: edits.last(), cwd: process.cwd(), rel: path.relative(process.cwd(), root).split(path.sep).join('/'), js: jsTests(root, [...files].filter(f => /\.[cm]?[jt]sx?$/.test(f))), java: javaBuild(root), rust: rustTests, flows: (() => { try { return readFlows(root); } catch { return []; } })()}}, root, o.diagram));
+    if (req.method === 'GET' && req.url === '/') return send(200, 'text/html; charset=utf-8', page({...data, ...(mind.on ? {ai: aiPart()} : {}), live: {token, ai: mind.settings(), undo: edits.last(), cwd: process.cwd(), rel: path.relative(process.cwd(), root).split(path.sep).join('/'), js: jsTests(root, [...files].filter(f => /\.[cm]?[jt]sx?$/.test(f))), java: javaBuild(root), rust: rustTests, flows: (() => { try { return readFlows(root); } catch { return []; } })()}}, root, o.diagram, o.sketch));
     if (req.method === 'POST' && req.url === '/flows') {
       let body = ''; req.on('data', b => { body += b; if (body.length > 5e6) req.destroy(); });
       req.on('end', () => {
@@ -385,8 +406,8 @@ function serve(data, root, o, record, again) {
   if (!o.port) server.once('error', e => { if (e.code !== 'EADDRINUSE' && e.code !== 'EACCES') throw e; server.listen(0, '127.0.0.1'); });
   server.listen(o.port || steady, '127.0.0.1'); server.on('listening', () => {
     const url = 'http://127.0.0.1:' + server.address().port + '/'; console.log((o.open ? 'The map opens in your browser. If it does not, go to ' : 'The map is at ') + url + '\nLeave this running while you use the map. Only this computer can open that address, and your code stays here' + (mind.on ? ' unless you ask the AI' : '') + '.\nCommands you run from the page start in ' + process.cwd() + (mind.on ? '\nAI explanations are on: ' + aiTold() : '') + '\nPress Ctrl+C to stop.');
-    if (o.open) { const [cmd, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]]; const child = spawn(cmd, args, {cwd: __dirname, stdio: 'ignore', detached: true}); child.on('error', () => {}); child.unref(); }
+    if (o.open) openIt(url);
   });
 }
-module.exports = {main, map, list, page, freshFlow, flowSays, review, jsTests, foldersOf};
+module.exports = {main, map, list, page, pageOf, freshFlow, flowSays, review, jsTests, foldersOf};
 if (require.main === module) main().catch(e => stop(String(e.stack || e)));

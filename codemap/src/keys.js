@@ -23,7 +23,7 @@ function linkHere() {
   if (act) return ''; const v = standing(), old = [cx, cy, k], out = [], add = (key, s) => out.push(key + '=' + encodeURIComponent(s).replace(/%2F/g, '/').replace(/%2C/g, ',').replace(/%20/g, '+')); [cx, cy, k] = [v.x, v.y, v.k];
   try {
     const n = holder(), all = fitAll(n).k, [mx, my] = screenMid(), x = cx + mx / k, y = cy + my / k, rel = k / all, r = (f, d) => +f.toFixed(d);
-    if (mask) add('flow', mask.d.key); if (n !== root) add('in', linkId(n));
+    if (mask) add(isSketch(mask.d) ? 'sketch' : 'flow', mask.d.key); if (n !== root) add('in', linkId(n));
     if (n.code && rel > 1.05) { const i = marked && marked.n === n ? 0 : rowNear(n, x, y); add('line', i ? i : marked.line); }
     else if (Math.abs(rel - 1) > .03 || Math.hypot(x - n.x - n.w / 2, y - n.y - n.h / 2) * k > 12) add('at', [r((x - n.x) / n.w, 4), r((y - n.y) / n.h, 4), r(rel, 3), r(nearer(n, all), 3)].join());
     if (v.at && !v.at.link) add('on', linkId(v.at)); if (sel && !listing) add('show', linkId(sel)); return out.length ? '#' + out.join('&') : '';
@@ -34,7 +34,7 @@ function rowNear(n, x, y) { const c = clamp(Math.floor((x - n.x - n.fx) / n.em /
 /* Goes where a link says. `now` is for a page that has just opened: there is nothing to fly from. */
 function openLink(hash, now) {
   const q = new Map(); for (const s of hash.replace(/^#/, '').split('&')) { const i = s.indexOf('='); if (i > 0) try { q.set(s.slice(0, i), decodeURIComponent(s.slice(i + 1).replace(/\+/g, ' '))); } catch {} }
-  const flow = q.get('flow'), drawn = flow && flowsHere().find(d => d.key === flow); if (drawn && drawn.parts.length) { if (!mask || mask.d.key !== flow) maskOpen(drawn, q.size > 1); if (q.size < 2) return true; } else if (mask) maskClose();
+  const idea = q.get('sketch'), flow = idea || q.get('flow'), drawn = flow && (idea ? sketchesHere() : flowsHere()).find(d => d.key === flow); if (drawn && drawn.parts.length) { if (!mask || mask.d.key !== flow || isSketch(mask.d) !== !!idea) maskOpen(drawn, q.size > 1); if (q.size < 2) return true; } else if (mask) maskClose();
   if (!['in', 'at', 'on', 'show', 'line'].some(key => q.has(key))) return false; const id = q.get('in');
   /* A link into the tests brings them back, for this visit. */
   if (testsOff && [id, q.get('on'), q.get('show')].some(s => s && !N.has(s) && hiddenParts.some(n => n.id === s))) { testsOff = false; renewMap(M); }

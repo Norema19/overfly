@@ -2,7 +2,7 @@
    its parts and the changes its steps, so going in, playing, pointing and the way back are those of mask.js. Here is what is different: where
    the states stand, how they look, and what is said about them. Zoom into a state and there is the code that leads into it and on from it. ---- */
 Object.assign(DRAWN, {state: 'M8 3A5 5 0 1 1 8 13 5 5 0 1 1 8 3Z', last: 'M8 2A6 6 0 1 1 8 14 6 6 0 1 1 8 2ZM8 5.4A2.6 2.6 0 1 1 8 10.6 2.6 2.6 0 1 1 8 5.4Z', any: 'M8 2.5V13.5M3.2 5.2 12.8 10.8M12.8 5.2 3.2 10.8'});
-const isStates = d => !!d && d.type === 'states', stepWord = d => isStates(d) ? 'change' : 'step', partWord = d => isStates(d) ? 'state' : 'part', ofStates = p => /^(state|start|any)$/.test(p.kind), stateCount = d => d.parts.filter(p => p.kind === 'state').length;
+const isStates = d => !!d && d.type === 'states', isSketch = d => !!d && d.type === 'sketch', stepWord = d => isStates(d) ? 'change' : 'step', partWord = d => isStates(d) ? 'state' : 'part', ofStates = p => /^(state|start|any)$/.test(p.kind), stateCount = d => d.parts.filter(p => p.kind === 'state').length;
 const stateSize = p => p.kind === 'start' ? [.11, .11 * ASPECT] : p.kind === 'any' ? [.78, .4] : [1, .62];
 /* Where the states stand: on a grid, tried out until the changes are short, go to the right and do not cross. A state no change leads away from
    goes to the end. Gives columns and rows, as flowLanes does. */
