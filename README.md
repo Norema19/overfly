@@ -2,7 +2,12 @@
 
 See a codebase as one map you can zoom into. From far away you see folders and files. Zoom in and they open into classes and functions, down to the code itself, with the links between them all the way. It is made for finding your way in code you don't know yet.
 
-![A file opened on the map: its functions, what they use, and the links between them](docs/map.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/overfly-still.webp">
+  <img src="docs/overfly.webp" width="100%" alt="Flying into a project on the map: from all its files into one file, into a class, down to the code of one function, and back out">
+</picture>
+
+<sub>The code of <a href="https://github.com/pallets/flask">Flask</a> on the map, filmed in Overfly.</sub>
 
 This is an early version for a small group of invited developers. What confuses you is as useful to hear as what breaks: [tell us here](https://github.com/Norema19/overfly/issues/new/choose).
 
