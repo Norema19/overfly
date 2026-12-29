@@ -7,8 +7,9 @@
  * Needs Node 18 or later and nothing else. Everything runs on this computer.
  */
 const fs = require('fs'), os = require('os'), path = require('path'), {spawn} = require('child_process'), {git} = require('./git.js');
-/* The grammars are large; compiling them fully takes longer than using them. */
-require('v8').setFlagsFromString('--liftoff-only');
+/* The grammars are large; compiling them fully takes longer than using them. The first of these is enough for Node 22. Node 24 has
+   settled by now what follows from it, compiles them fully all the same and can run out of memory there, so it needs the others. */
+for (const f of ['--liftoff-only', '--no-wasm-tier-up', '--no-wasm-dynamic-tiering']) require('v8').setFlagsFromString(f);
 const {buildMap, readme, BY_EXT} = require('./engine.js'), {languageOf} = require('./languages.js'), {works} = require('./flows.js'), {spelling} = require('./apex.js');
 const {isSchema} = require('./schema.js'), {parseAll} = require('./trees.js'), {isSetup, parse: setup, SPRING} = require('./setup.js'), saved = require('./saved.js');
 

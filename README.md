@@ -14,6 +14,12 @@ You need [Node.js](https://nodejs.org) 18 or later, and git that is signed in to
 
 If you use GitHub over SSH, use `npm install -g github:Norema19/overfly` instead.
 
+**With mise, nvm, fnm or another tool that switches Node versions**, the line above installs Overfly for one Node version only, and in other projects it is "not found" or "not provided". Install it apart from them instead, and it works in every folder:
+
+    npm install -g --prefix ~/.local git+https://github.com/Norema19/overfly.git
+
+Your terminal has to look in `~/.local/bin`. If it says "command not found", add that folder and open a new terminal; in zsh, which a Mac uses: `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc`. If you installed Overfly the first way before, remove that one in each Node version with `npm uninstall -g overfly`. To update or remove this one, add `--prefix ~/.local` as well.
+
 Then go to the folder of a project and type:
 
     overfly
