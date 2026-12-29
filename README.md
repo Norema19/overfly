@@ -42,6 +42,7 @@ With the keys alone: the arrows go from part to part, Enter goes in, Escape goes
 - **Play a scenario:** follow what a function sets off, step by step. In Python, JavaScript, TypeScript, Java and Rust you can also run it for real and see the actual values.
 - **Review changes:** `overfly --changes` shows your uncommitted work on the map, and `overfly --changes main` compares with a branch.
 - **Edit code** in its card. You see the change before it is saved, and you can undo it.
+- **Have code explained by an AI,** if you want: use any service with your own key, a model on your own computer, or Claude Code. It is off until you choose one under **Explore**.
 - **Keep or pass on a map:** `overfly --page` writes it as one file. That file has the source code in it, so mind who gets it.
 
 [The manual](codemap/README.md) has all of it, and `overfly --help` lists the options.
@@ -54,7 +55,7 @@ With the keys alone: the arrows go from part to part, Enter goes in, Escape goes
 
 ## Is it safe
 
-Your code stays on your computer, and opening a project runs nothing of it. Overfly runs your code or changes a file only when you press Run or Save. The page answers on your computer only, and other websites cannot use it. The page does load its two typefaces from Google Fonts, and the optional `--ai` sends the code you ask about to Claude. [What is guarded and what is not](codemap/README.md#is-it-safe).
+Your code stays on your computer, and opening a project runs nothing of it. Overfly runs your code or changes a file only when you press Run or Save. The page answers on your computer only, and other websites cannot use it. The page does load its two typefaces from Google Fonts, and if you choose an AI to explain code, the parts you ask about go to that AI. [What is guarded and what is not](codemap/README.md#is-it-safe).
 
 ## License
 

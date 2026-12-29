@@ -39,10 +39,13 @@ const HELP = `Usage: overfly [<folder> ...] [options]
       --java <path>     the java that runs a single method from the page (default: java)
       --lldb <path>     the LLDB that records Rust programs (default: lldb)
       --live            keep running. This is what overfly does by itself; "node codemap.js" writes a page without it
-      --ai              let the page explain parts of the code in plain words. Off without this option, because what you
-                        press "Explain" on is sent to Claude (Anthropic), with the Claude Code sign-in of this computer
-      --ai-model <name> the Claude model that explains (default: the one your Claude Code uses)
-      --claude <path>   the Claude Code command to use (default: claude)
+      --ai              switch on explanations in plain words, by the AI you chose in the page (Explore, "AI explanations"), or by
+                        Claude Code when you chose none. What you press "Explain" on is sent to that AI. Off until you choose
+      --no-ai           leave them off this time
+      --ai-url <url>    use this AI service this time: https://api.openai.com/v1, http://localhost:11434 for Ollama, and so on.
+                        Its key is the one kept from the page, or the one in the environment variable OVERFLY_AI_KEY
+      --ai-model <name> the model that explains
+      --claude <path>   explain with Claude Code, and this is its command (default: claude)
       --changes [what]  show what changed, to review it on the map. Without a value: your work that is not committed yet.
                         With a branch, tag or commit, such as main: this folder against the point where it left that.
                         With two, such as main..topic: the second as it is committed, against the point where it left the first
@@ -56,13 +59,13 @@ function options(argv, short) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], value = () => { if (argv[i + 1] === undefined) stop(`${a} needs a value.`); return argv[++i]; };
     if (a === '-h' || a === '--help') { process.stdout.write(HELP); process.exit(0); }
-    else if (a === '-o' || a === '--output') o.output = value(); else if (a === '--page') o.page = true; else if (a === '--json') o.json = value(); else if (a === '--name') o.name = value(); else if (a === '--no-open') o.open = false; else if (a === '--run') (o.runs = o.runs || []).push(value()); else if (a === '--flow') (o.flows = o.flows || []).push(value()); else if (a === '--flows') o.allFlows = true; else if (a === '--live') o.live = true; else if (a === '--ai') o.ai = o.live = true; else if (a === '--ai-model') { o.aiModel = value(); o.ai = o.live = true; } else if (a === '--claude') o.claude = value(); else if (a === '--fresh') o.fresh = true; else if (a === '--changes') o.changes = argv[i + 1] !== undefined && !argv[i + 1].startsWith('-') && (o.source || i + 2 < argv.length || /^(pr|mr)[:\/#!]?\d+$|^https?:\/\/|\.\./i.test(argv[i + 1])) ? argv[++i] : true; else if (a.startsWith('--changes=')) o.changes = a.slice(10); else if (a === '--compare') o.compare = true; else if (a === '--python') o.python = value(); else if (a === '--node') o.node = value(); else if (a === '--java') o.java = value(); else if (a === '--lldb') o.lldb = value();
+    else if (a === '-o' || a === '--output') o.output = value(); else if (a === '--page') o.page = true; else if (a === '--json') o.json = value(); else if (a === '--name') o.name = value(); else if (a === '--no-open') o.open = false; else if (a === '--run') (o.runs = o.runs || []).push(value()); else if (a === '--flow') (o.flows = o.flows || []).push(value()); else if (a === '--flows') o.allFlows = true; else if (a === '--live') o.live = true; else if (a === '--ai') o.ai = o.live = true; else if (a === '--no-ai') o.noAi = true; else if (a === '--ai-model') { o.aiModel = value(); o.ai = o.live = true; } else if (a === '--ai-url') { o.aiUrl = value(); o.ai = o.live = true; } else if (a === '--claude') { o.claude = value(); o.ai = o.live = true; } else if (a === '--fresh') o.fresh = true; else if (a === '--changes') o.changes = argv[i + 1] !== undefined && !argv[i + 1].startsWith('-') && (o.source || i + 2 < argv.length || /^(pr|mr)[:\/#!]?\d+$|^https?:\/\/|\.\./i.test(argv[i + 1])) ? argv[++i] : true; else if (a.startsWith('--changes=')) o.changes = a.slice(10); else if (a === '--compare') o.compare = true; else if (a === '--python') o.python = value(); else if (a === '--node') o.node = value(); else if (a === '--java') o.java = value(); else if (a === '--lldb') o.lldb = value();
     else if (a.startsWith('-')) stop(`Unknown option ${a}.\n\n${HELP}`); else { o.source = o.source || a; (o.sources = o.sources || []).push(a); }
   }
   if (short && !o.source) { const at = path.resolve('.'); if (at === os.homedir() || at === path.dirname(at)) stop('Go to the folder of a project first, or name one: overfly path/to/code\n(overfly --help lists what else it can do.)'); o.source = '.'; o.sources = ['.']; }
   if (o.page && o.live) stop('--page writes a file and stops, so it cannot go together with --live or --ai.');
   if (short && !(o.live || o.page || o.output || o.json || o.flows || o.allFlows)) o.live = o.byItself = true;
-  if (!o.source) stop(HELP); if (o.ai && o.json) stop('--ai works in the page, so it cannot go together with --json.'); return o;
+  if (!o.source) stop(HELP); if (o.ai && o.noAi) stop('--no-ai switches the explanations off, so it cannot go together with --ai, --ai-url, --ai-model or --claude.'); if (o.ai && o.json) stop('--ai works in the page, so it cannot go together with --json.'); return o;
 }
 function stop(text) { process.stderr.write(text + '\n'); process.exit(1); }
 
@@ -276,9 +279,12 @@ function serve(data, root, o, record, again) {
   const edits = editor({data, disk: folder(root), rebuild: again, already: o.changes !== undefined, faults: (p, text) => faults(LANGUAGES[languageOf(p)].grammar, text)});
   /* The map as it is after an edit. A run that went through a file that is different now would point at the wrong lines, so it is let go,
      unless it brings the text it ran with: then the page can tell which line is which. */
-  const renewed = out => { if (out.data) { const same = p => data.sources[p] === out.data.sources[p], runs = data.runs.filter(r => (r.files || []).every(p => same(p) || r.texts && p in r.texts)); data = {...out.data, runs}; files = new Set(Object.keys(data.sources)); const {runs: _, ...rest} = forPage(data); out = {...out, data: ai ? {...rest, ai: {said: ai.known(data)}} : rest}; } return out; };
+  const renewed = out => { if (out.data) { const same = p => data.sources[p] === out.data.sources[p], runs = data.runs.filter(r => (r.files || []).every(p => same(p) || r.texts && p in r.texts)); data = {...out.data, runs}; files = new Set(Object.keys(data.sources)); const {runs: _, ...rest} = forPage(data); out = {...out, data: mind.on ? {...rest, ai: aiPart()} : rest}; } return out; };
   const {call, runFlow, doing} = require('./record.js'), rustTests = require('./record/rust').cargoTests(root, foldersOf(Object.keys(data.sources).filter(f => f.endsWith('.rs')))); let files = new Set(Object.keys(data.sources));
-  const {explainer, Plain} = require('./explain.js'), ai = o.ai ? explainer(root, {command: o.claude, model: o.aiModel}) : null;
+  const {explainer, claude, TRY} = require('./explain.js'), {chooser, Plain} = require('./ai.js'); let mind;
+  /* The map works without an AI, so a choice from before that is no longer complete does not stand in its way. */
+  try { mind = chooser(o, claude); mind.check(); } catch (e) { if (!(e instanceof Plain)) throw e; if (o.ai) stop('AI explanations: ' + e.message); mind.off(); console.log(`AI explanations are off this time: ${e.message} Choose again in the page, under Explore.`); }
+  const ai = explainer(root, {ask: q => mind.ask(q), most: () => mind.most}), aiPart = () => ({said: ai.known(data), to: mind.to()}), aiTold = () => { const t = mind.to(); return `what you press "Explain" on is sent to ${t.model ? t.model + ' at ' : ''}${t.name}${t.where && t.where !== t.name ? ' (' + t.where + ')' : ''}${t.local ? ', on this computer' : ''}. Nothing else is sent.`; };
   const http = require('http'), token = require('crypto').randomBytes(16).toString('hex'); let busy = false, side = null;
   /* One scenario before and after an edit: the last one that was saved, or one that is still being looked at. */
   async function both(q, ask, send) {
@@ -302,7 +308,7 @@ function serve(data, root, o, record, again) {
     const port = server.address().port, host = req.headers.host || '', from = req.headers.origin; if (host !== '127.0.0.1:' + port && host !== 'localhost:' + port) return send(403, 'text/plain', 'No.');
     /* A browser says which page is asking. One of another site is turned away before anything it sends is read. */
     if (req.method !== 'GET' && (from && from !== 'http://' + host || /^(cross|same)-site$/.test(req.headers['sec-fetch-site'] || ''))) return send(403, 'text/plain', 'No.');
-    if (req.method === 'GET' && req.url === '/') return send(200, 'text/html; charset=utf-8', page({...data, ...(ai ? {ai: {said: ai.known(data)}} : {}), live: {token, undo: edits.last(), cwd: process.cwd(), rel: path.relative(process.cwd(), root).split(path.sep).join('/'), js: jsTests(root, [...files].filter(f => /\.[cm]?[jt]sx?$/.test(f))), java: javaBuild(root), rust: rustTests, flows: (() => { try { return readFlows(root); } catch { return []; } })()}}));
+    if (req.method === 'GET' && req.url === '/') return send(200, 'text/html; charset=utf-8', page({...data, ...(mind.on ? {ai: aiPart()} : {}), live: {token, ai: mind.settings(), undo: edits.last(), cwd: process.cwd(), rel: path.relative(process.cwd(), root).split(path.sep).join('/'), js: jsTests(root, [...files].filter(f => /\.[cm]?[jt]sx?$/.test(f))), java: javaBuild(root), rust: rustTests, flows: (() => { try { return readFlows(root); } catch { return []; } })()}}));
     if (req.method === 'POST' && req.url === '/flows') {
       let body = ''; req.on('data', b => { body += b; if (body.length > 5e6) req.destroy(); });
       req.on('end', () => {
@@ -326,9 +332,21 @@ function serve(data, root, o, record, again) {
     if (req.method === 'POST' && req.url === '/explain') {
       let body = ''; req.on('data', b => { body += b; if (body.length > 1e4) req.destroy(); });
       req.on('end', async () => {
-        let q; try { q = JSON.parse(body); } catch { return send(400, 'text/plain', 'Bad request.'); } if (!q || q.token !== token || !ai) return send(403, 'application/json', '{"error":"No."}');
+        let q; try { q = JSON.parse(body); } catch { return send(400, 'text/plain', 'Bad request.'); } if (!q || q.token !== token || !mind.on) return send(403, 'application/json', '{"error":"No."}');
         try { const ids = await ai.explain(data, q.id); console.log('Explained ' + (q.id === '.' ? data.project.name : q.id)); send(200, 'application/json', JSON.stringify({said: ai.known(data, ids)})); }
         catch (e) { send(e instanceof Plain ? 409 : 500, 'application/json', JSON.stringify({error: String(e.message || e)})); }
+      }); return;
+    }
+    /* Which AI explains: keep the choice, list its models, try it with a small piece of code of our own, or forget a key. */
+    if (req.method === 'POST' && req.url === '/ai') {
+      let body = ''; req.on('data', b => { body += b; if (body.length > 1e4) req.destroy(); });
+      req.on('end', async () => {
+        let q; try { q = JSON.parse(body); } catch { return send(400, 'text/plain', 'Bad request.'); } if (!q || q.token !== token) return send(403, 'application/json', '{"error":"No."}'); const c = q.choice && typeof q.choice === 'object' ? q.choice : {};
+        try {
+          const out = {}; if (q.act === 'models') out.models = await mind.models(c); else if (q.act === 'try') out.short = String((await mind.attempt(c, TRY)).short || '').slice(0, 300); else if (q.act === 'forget') mind.forget(c);
+          else if (q.act === 'save') { mind.save(c); console.log(mind.on ? 'AI explanations are on: ' + aiTold() : 'AI explanations are off.'); if (mind.on) out.ai = aiPart(); } else return send(400, 'text/plain', 'Bad request.');
+          send(200, 'application/json', JSON.stringify({...out, settings: mind.settings()}));
+        } catch (e) { send(e instanceof Plain ? 409 : 500, 'application/json', JSON.stringify({error: String(e.message || e)})); }
       }); return;
     }
     /* What the run that is going on is at. A page of another site cannot read the answer. */
@@ -352,7 +370,7 @@ function serve(data, root, o, record, again) {
   const steady = 20000 + require('crypto').createHash('sha1').update(root).digest().readUInt16BE(0) % 20000;
   if (!o.port) server.once('error', e => { if (e.code !== 'EADDRINUSE' && e.code !== 'EACCES') throw e; server.listen(0, '127.0.0.1'); });
   server.listen(o.port || steady, '127.0.0.1'); server.on('listening', () => {
-    const url = 'http://127.0.0.1:' + server.address().port + '/'; console.log((o.open ? 'The map opens in your browser. If it does not, go to ' : 'The map is at ') + url + '\nLeave this running while you use the map. Only this computer can open that address, and your code stays here.\nCommands you run from the page start in ' + process.cwd() + (ai ? '\nAI explanations are on: what you press "Explain" on is sent to Claude, through Claude Code. Nothing else is sent.' : '') + '\nPress Ctrl+C to stop.');
+    const url = 'http://127.0.0.1:' + server.address().port + '/'; console.log((o.open ? 'The map opens in your browser. If it does not, go to ' : 'The map is at ') + url + '\nLeave this running while you use the map. Only this computer can open that address, and your code stays here' + (mind.on ? ' unless you ask the AI' : '') + '.\nCommands you run from the page start in ' + process.cwd() + (mind.on ? '\nAI explanations are on: ' + aiTold() : '') + '\nPress Ctrl+C to stop.');
     if (o.open) { const [cmd, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]]; const child = spawn(cmd, args, {cwd: __dirname, stdio: 'ignore', detached: true}); child.on('error', () => {}); child.unref(); }
   });
 }

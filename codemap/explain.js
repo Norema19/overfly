@@ -1,15 +1,14 @@
 'use strict';
 /*
- * Parts of the code explained in plain words by an AI, for the map. Off unless the map is started with --ai, and even then
- * nothing leaves this computer until someone presses "Explain" on a part.
+ * Parts of the code explained in plain words by an AI, for the map. Off until someone chooses an AI (ai.js), and even then
+ * nothing leaves this computer until they press "Explain" on a part.
  *
- * The AI is Claude, reached through the `claude` command (Claude Code) that is installed and signed in on this computer. It gets
- * text and gives text: no tools, no files, none of your settings. What it wrote is kept on this computer, so that the same
- * code is not sent twice.
+ * The AI gets text and gives text: no tools, no files. When it is Claude Code, the `claude` command that is installed and signed in on
+ * this computer, it gets none of your settings either. What it wrote is kept on this computer, so that the same code is not sent twice.
  */
 const fs = require('fs'), os = require('os'), path = require('path'), {createHash} = require('crypto'), {spawn} = require('child_process');
-const {folder} = require('./saved.js');
-const MOST = 60000, PARTS = 80, METHODS = 12, WAIT = 180000;      /* characters of code in one question, parts told about in one answer, how many of those may be functions, milliseconds */
+const {folder} = require('./saved.js'), {Plain} = require('./ai.js');
+const PARTS = 80, METHODS = 12, WAIT = 180000;      /* parts told about in one answer, how many of those may be functions, milliseconds */
 const KINDS = /^(project|folder|file|class|interface|enum|module|type|function|method)$/;
 
 const RULES = `You explain source code to a developer who sees this project for the first time. You are given one part of a project, with what surrounds it.
@@ -27,7 +26,6 @@ Fields of the answer:
 - parts: for each numbered part in the list of parts, its number and one sentence like "short": what that folder, file, class or function is doing for the project. An empty list when no parts are listed.`;
 const text = {type: 'string'}, list = {type: 'array', items: text};
 const SHAPE = {type: 'object', additionalProperties: false, required: ['short', 'what', 'steps', 'role', 'watch', 'parts'], properties: {short: text, what: text, steps: list, role: text, watch: list, parts: {type: 'array', items: {type: 'object', additionalProperties: false, required: ['number', 'short'], properties: {number: {type: 'integer'}, short: text}}}}};
-class Plain extends Error {}      /* its message is meant for the reader */
 
 /* The map, ready to be asked about. */
 function reader(data) {
@@ -72,8 +70,8 @@ const hash = s => createHash('sha256').update(s).digest('hex').slice(0, 24);
 /* What an explanation is about. When this is different, the explanation is out of date. */
 const keyOf = (r, n) => hash(n.kind === 'folder' || n.kind === 'project' ? r.outline(n, 1).join('\n') : r.code(n));
 
-/* The question for one part: {text, parts, from}. `from` tells how much of the code the AI gets to see. */
-function question(data, n, r = reader(data)) {
+/* The question for one part: {text, parts, from}, with at most MOST characters of code. `from` tells how much of the code the AI gets to see. */
+function question(data, n, r = reader(data), MOST = 60000) {
   const out = [], box = /^(project|folder)$/.test(n.kind), holds = box || n.kind === 'file' || !/function|method/.test(n.kind); let from = 'code';
   out.push(`Project: ${data.project.name}`, `Explain this ${n.kind === 'project' ? 'whole project' : n.kind}: ${n.kind === 'project' ? data.project.name : n.name}${n.path ? ' (' + n.path + (n.range && n.kind !== 'file' ? ', line ' + n.range.startLine : '') + ')' : ''}`);
   if (n.doc) out.push('Its own documentation:\n' + n.doc.slice(0, 4000));
@@ -97,25 +95,27 @@ function question(data, n, r = reader(data)) {
 }
 
 /* One question to Claude Code. */
-function claude(q, {command = 'claude', model} = {}) {
+function claude({rules, shape, text}, {command = 'claude', model} = {}) {
   return new Promise((ok, no) => {
     /* From a folder of its own, so that no notes or settings of the project come along. */
-    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'codemap-ai-')), args = ['-p', '--safe-mode', '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--effort', 'low', '--output-format', 'json', '--system-prompt', RULES, '--json-schema', JSON.stringify(SHAPE), ...(model ? ['--model', model] : [])];
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'codemap-ai-')), args = ['-p', '--safe-mode', '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--effort', 'low', '--output-format', 'json', '--system-prompt', rules, '--json-schema', JSON.stringify(shape), ...(model ? ['--model', model] : [])];
     let out = '', err = '', late = false, done = false; const end = (f, v) => { if (done) return; done = true; clearTimeout(timer); fs.rmSync(cwd, {recursive: true, force: true}); f(v); };
     const child = spawn(command, args, {cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true}), timer = setTimeout(() => { late = true; child.kill(); }, WAIT);
-    child.stdout.setEncoding('utf8').on('data', b => { out += b; }); child.stderr.setEncoding('utf8').on('data', b => { err += b; }); child.stdin.on('error', () => {}); child.stdin.end(q);
+    child.stdout.setEncoding('utf8').on('data', b => { out += b; }); child.stderr.setEncoding('utf8').on('data', b => { err += b; }); child.stdin.on('error', () => {}); child.stdin.end(text);
     child.on('error', e => end(no, new Plain(e.code === 'ENOENT' ? `Claude Code was not found on this computer (the command "${command}"). Install it and sign in, or say where it is with --claude <path>.` : 'Claude Code could not be started: ' + e.message)));
     child.on('close', code => {
       if (late) return end(no, new Plain('Claude took longer than three minutes, so the question was stopped.'));
       if (/unknown option/.test(err)) return end(no, new Plain('This Claude Code is too old for the map. Update it with "claude update" and try again.'));
-      let r = null; try { r = JSON.parse(out); } catch {} if (r && !r.is_error && r.structured_output) return end(ok, r);
+      let r = null; try { r = JSON.parse(out); } catch {} if (r && !r.is_error && r.structured_output) return end(ok, r.structured_output);
       const why = String(r && r.result || err || 'It ended with code ' + code).trim().slice(0, 400); end(no, new Plain(/log ?in|api key|authenticat|oauth/i.test(why) ? 'Claude Code is not signed in. Run "claude" in a terminal, sign in, and try again. It said: ' + why : 'Claude gave no explanation. It said: ' + why));
     });
   });
 }
 
-/* Explanations of one project: what is known, and asking for more. `ask` can be replaced, for tests. */
-function explainer(root, {command, model, ask = q => claude(q, {command, model})} = {}) {
+/* A small piece of code that is nobody's, to see whether an AI answers in the right form. */
+const TRY = {rules: RULES, shape: SHAPE, text: '<material>\nProject: example\n\nExplain this function: total (cart.py)\n\nThe code:\ndef total(prices, member):\n    whole = sum(prices)\n    return whole * 0.9 if member else whole\n</material>'};
+/* Explanations of one project: what is known, and asking for more. `ask` gives {structured_output, by}; `most` is how much code fits in one question. */
+function explainer(root, {ask, most = () => 60000}) {
   const file = path.join(folder(), hash(root) + '.ai.json'), going = new Map(); let said = Object.create(null);
   try { const d = JSON.parse(fs.readFileSync(file, 'utf8')); if (d.version === 1) Object.assign(said, d.said); } catch {}
   const save = () => { try { fs.mkdirSync(folder(), {recursive: true, mode: 0o700}); const part = file + '.' + process.pid + '.part'; fs.writeFileSync(part, JSON.stringify({version: 1, root, said}), {mode: 0o600}); fs.renameSync(part, file); } catch {} };
@@ -124,15 +124,15 @@ function explainer(root, {command, model, ask = q => claude(q, {command, model})
   async function explain(data, id) {
     const r = reader(data), n = typeof id === 'string' ? r.byId.get(id) : null; if (!n || !KINDS.test(n.kind) || !r.there(n)) throw new Plain('This part is not on the map any more.');
     if (going.has(id)) return going.get(id); if (going.size >= 3) throw new Plain('Three explanations are already being written. Try again when one is done.');
-    const {text, parts, from, known} = question(data, n, r), key = keyOf(r, n), keys = parts.map(p => keyOf(r, p)), at = new Date().toISOString();
+    const {text, parts, from, known} = question(data, n, r, most()), key = keyOf(r, n), keys = parts.map(p => keyOf(r, p)), at = new Date().toISOString();
     const work = (async () => {
-      const got = await ask(text), a = got.structured_output, s = (v, most) => String(v || '').trim().slice(0, most), l = (v, most) => (Array.isArray(v) ? v : []).map(x => s(x, 600)).filter(Boolean).slice(0, most); if (!s(a.short) || !s(a.what)) throw new Plain('Claude gave an empty answer. Try again.');
-      said[id] = {key, short: s(a.short, 300), what: s(a.what, 3000), steps: l(a.steps, 8), role: s(a.role, 600), watch: l(a.watch, 4), from, at}; const news = [id];
+      const got = await ask({rules: RULES, shape: SHAPE, text}), a = got.structured_output, by = got.by, s = (v, most) => String(v || '').trim().slice(0, most), l = (v, most) => (Array.isArray(v) ? v : []).map(x => s(x, 600)).filter(Boolean).slice(0, most); if (!s(a.short) || !s(a.what)) throw new Plain('The AI gave an empty answer. Try again.');
+      said[id] = {key, short: s(a.short, 300), what: s(a.what, 3000), steps: l(a.steps, 8), role: s(a.role, 600), watch: l(a.watch, 4), from, at, by}; const news = [id];
       /* A part that was explained on its own keeps that, unless its code has changed. */
-      for (const p of Array.isArray(a.parts) ? a.parts : []) { const m = parts[p.number - 1], k = keys[p.number - 1]; if (!m || !s(p.short) || said[m.id] && said[m.id].what && said[m.id].key === k) continue; said[m.id] = {key: k, short: s(p.short, 300), ...(known.has(m.id) ? {why: known.get(m.id).why} : {}), from, at}; news.push(m.id); }
+      for (const p of Array.isArray(a.parts) ? a.parts : []) { if (!p) continue; const m = parts[p.number - 1], k = keys[p.number - 1]; if (!m || !s(p.short) || said[m.id] && said[m.id].what && said[m.id].key === k) continue; said[m.id] = {key: k, short: s(p.short, 300), ...(known.has(m.id) ? {why: known.get(m.id).why} : {}), from, at, by}; news.push(m.id); }
       save(); return news;
     })().finally(() => going.delete(id)); going.set(id, work); return work;
   }
   return {known, explain};
 }
-module.exports = {explainer, question, important, reader, Plain};
+module.exports = {explainer, question, important, reader, claude, TRY};
