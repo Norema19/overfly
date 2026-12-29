@@ -482,7 +482,7 @@ const atWhole = () => !act && !fly && trailKey === root && Math.abs(k / whole.k 
 /* The sidebar came, went or changed its width: a view of the whole project takes the room there is now. */
 function sideMoved(was) { if (!root) return; whole.k = fitAll(root).k; if (was) moveTo(fitAll(root)); dirty(); }
 function room() {                                 /* the part of the screen that nothing covers */
-  if (act && act.real) return runRoom();
+  if (shot) return shot; if (act && act.real) return runRoom();
   const open = !$('panel').hidden, t = TOPH + 12;
   return wide() ? {l: 16, r: open ? sideW + 16 : 16, t, b: foot() + 16} : {l: 8, r: 8, t, b: open ? innerHeight * (act ? .54 : .4) + foot() + 10 : foot() + 10};
 }
