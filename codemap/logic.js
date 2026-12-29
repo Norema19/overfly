@@ -211,4 +211,10 @@ function answerOf(s, when) {
   if (!w) { const a = s.type === 'loop' ? s.answers[0] : s.answers.find(a => !a.when); return a ? {a} : {no: `it needs "when": ${all}`}; } const yes = f => s.answers.filter(f), hit = yes(a => (a.labels || [a.when]).some(l => low(l) === low(w))), near = hit.length ? hit : yes(a => (a.labels || []).some(l => low(l.split(/[.:\\]+/).pop()) === low(w)) || a.labels && a.labels.join(', ') === w || /^(default|_)$/.test(w) && a.when === 'else' || !a.when && /^at once$/i.test(w));
   return near.length === 1 ? {a: near[0]} : {no: `"when" cannot be "${w.slice(0, 40)}". It can be: ${all}`};
 }
-module.exports = {TYPES, load, look, belongs, answerOf, inside, goesRound, acts};
+/* The tree of a whole file, for turns.js. `to` and `back` go between places in the text and in the tree, which differ where Rust has a select!. The tree has to
+   be deleted by whoever asked for it. */
+function treeOf(language, text) {
+  const parser = loaded.get(LANGUAGES[language] && LANGUAGES[language].grammar), as = opened1(language, text), tree = parser && parser.parse(as ? as.text : text); if (!tree) return null; if (!as) return {tree, to: i => i, back: i => i};
+  return {tree, back: as.back, to: i => { let a = 0, b = as.text.length; while (a < b) { const c = (a + b + 1) >> 1; if (as.back(c) <= i) a = c; else b = c - 1; } return a; }};
+}
+module.exports = {TYPES, load, look, belongs, answerOf, inside, goesRound, acts, treeOf, syntax: {IF, EITHER, CASES, CASE, SWITCH, FAILS, LAST, OUTS, BREAKS, GOES, OWN, CALL, SEQ, FALLS, ATONCE, sides, casesOf, ends, row1, isTry, isLoop, bodyOf, named, field, tidy}};

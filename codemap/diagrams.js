@@ -3,7 +3,7 @@
    AI with the tools of mcp.js, or written by hand. A step is only drawn when the links of the map prove it: a call that was followed, a
    table or another system that is used, or a request that comes in. All else is refused, with the reason. Nothing of the project is run.
    A part can hold a flow of its own, which is another of these files: from an overview into the flows it is made of, and from those into the code. */
-const fs = require('fs'), path = require('path'), S = require('./states.js'), logic = require('./logic.js');
+const fs = require('fs'), path = require('path'), S = require('./states.js'), Q = require('./sequences.js'), logic = require('./logic.js');
 const DIR = path.join('.overfly', 'diagrams'), LARGE = 300000, MOSTLEFT = 15, MOSTPARTS = 24, MOSTSTEPS = 60, LEVELS = 6, MOSTALL = 200;
 /* What a part can be when it is not code of the project: something outside that the code uses, or something that sets the code off. */
 const OUT = ['database', 'cache', 'queue', 'files', 'request', 'email'], ENTER = ['person', 'endpoint', 'command', 'schedule', 'event', 'screen', 'record'], KINDS = [...OUT, ...ENTER, ...logic.TYPES];
@@ -113,6 +113,19 @@ What an order or a job goes through is a file of its own kind, in the same folde
 
 ${S.RULES}
 
+Sequences
+
+Who calls whom, in the order in which it happens, is a file of its own kind as well:
+
+{
+  "type": "sequence",
+  "title": "An order is placed",
+  "who": [{"id": "web", "name": "Browser", "kind": "endpoint"}, {"id": "desk", "name": "Order desk", "code": "orders/OrderController.java"}, {"id": "db", "name": "Database", "code": "table orders"}],
+  "messages": [{"from": "web", "to": "desk", "say": "Sends the cart"}, {"from": "desk", "to": "db", "say": "Adds one row"}, {"from": "desk", "to": "web", "say": "The number of the order", "answer": true}]
+}
+
+${Q.RULES}
+
 Then run: overfly <folder> --check-diagrams
 It says for each step the line of code that proves it, or why it is refused. The exit code is 1 when something has to be repaired.
 To see it: overfly <folder> --diagram "An order is placed"
@@ -214,7 +227,7 @@ const actsOf = (f, more, deep = 0) => new Set([...many(f.steps).flatMap(s => s.a
 /* The code of the parts that a step goes on from, in a flow and in the flows inside it. */
 const leadsOn = (F, f, more, deep = 0) => new Set(many(f.parts).flatMap(q => q.flow && more && deep < LEVELS ? [...leadsOn(F, more(q.flow), more, deep + 1)] : many(f.steps).some(s => s.from === q.id && s.to !== q.id && s.how !== 'answer') ? many(q.ids).flatMap(F.all) : []));
 function check(d, data, F = finder(data), {choose = false, more = null} = {}) {
-  if (d.type === 'states') return S.check(d, data, F); if (d.type !== undefined && d.type !== 'flow') return {title: text(d.title, 120) || 'Drawing without a name', about: '', areas: [], parts: [], steps: [], refused: [], problems: [`it has the type "${text(String(d.type), 40)}". There are flows, without a type, and "states"`], notes: []};
+  if (d.type === 'states') return S.check(d, data, F); if (d.type === 'sequence') return Q.check(d, data, F, {choose, more}, check); if (d.type !== undefined && d.type !== 'flow') return {title: text(d.title, 120) || 'Drawing without a name', about: '', areas: [], parts: [], steps: [], refused: [], problems: [`it has the type "${text(String(d.type), 40)}". There are flows, without a type, "sequence" and "states"`], notes: []};
   const problems = [], notes = [], bad = s => problems.push(s), out = {title: text(d.title, 120), about: text(d.about), areas: many(d.areas).map(a => text(a, 40)).filter(Boolean), parts: [], steps: [], refused: [], problems, notes, acts: new Set()};
   if (!out.title) { bad('it has no "title"'); out.title = 'Flow without a name'; } if (!Array.isArray(d.parts) || !d.parts.length) { bad('it has no "parts"'); return out; } if (!Array.isArray(d.steps) || !d.steps.length) bad('it has no "steps"');
   if (d.parts.length > MOSTPARTS) bad(`it has ${d.parts.length} parts; more than ${MOSTPARTS} cannot be read`); if (many(d.steps).length > MOSTSTEPS) bad(`it has ${d.steps.length} steps; more than ${MOSTSTEPS} cannot be read`); const parts = new Map(), taken = new Map(), sets = new Map(), within = new Map(); let deep = 0, all = d.parts.length;
@@ -447,15 +460,16 @@ function readDiagrams(root, data) { const files = readFiles(root); return files.
 
 /* What the check found, for a terminal or an AI. */
 const insideSays = s => s.inside ? [s.inside.from && stepsNo(s.inside.from) + ' of the flow in it', s.inside.to && stepsNo(s.inside.to) + ' of the flow it leads to'].filter(Boolean).join(', ') : '';
-const proves = (F, s) => s.how === 'change' ? S.proves(s) : s.how === 'answer' ? `the answer to step ${s.of + 1}${s.at ? ', given at ' + spotOf(F, s.at, s.line) : ''}` : /^(holds|reach|on|round)$/.test(s.how) ? `${spotOf(F, s.at, s.line)}  ${s.how === 'round' ? 'the loop starts again here' : s.how === 'holds' ? 'the code of the part comes to it' : s.how === 'reach' ? 'the code gets there then' : 'the code goes on there'}` : `${spotOf(F, s.at, s.line)}  ${/^(enter|asks)$/.test(s.how) ? `${s.does} ${s.detail}`.trim() : s.how === 'picks' ? `reads ${nameIt(s.goal)}` : s.how === 'wakes' ? `ends the wait in ${nameIt(s.goal)}` : (s.via.length ? 'through ' + s.via.map(nameIt).join(', ') + ' to ' : '') + nameIt(s.goal) + (/^(calls|next)$/.test(s.does) ? '' : ` (${s.does}${s.detail ? ' ' + s.detail : ''})`)}`;
+const proves = (F, s) => s.how === 'change' ? S.proves(s) : s.how === 'answer' ? `the answer to ${s.inOrder ? 'message' : 'step'} ${s.of + 1}${s.at ? ', given at ' + spotOf(F, s.at, s.line) : ''}` : /^(holds|reach|on|round)$/.test(s.how) ? `${spotOf(F, s.at, s.line)}  ${s.how === 'round' ? 'the loop starts again here' : s.how === 'holds' ? 'the code of the part comes to it' : s.how === 'reach' ? 'the code gets there then' : 'the code goes on there'}` : `${spotOf(F, s.at, s.line)}  ${/^(enter|asks)$/.test(s.how) ? `${s.does} ${s.detail}`.trim() : s.how === 'picks' ? `reads ${nameIt(s.goal)}` : s.how === 'wakes' ? `ends the wait in ${nameIt(s.goal)}` : (s.via.length ? 'through ' + s.via.map(nameIt).join(', ') + ' to ' : '') + nameIt(s.goal) + (/^(calls|next)$/.test(s.does) ? '' : ` (${s.does}${s.detail ? ' ' + s.detail : ''})`)}`;
 function report(d, data, F = finder(data)) {
   const out = [`${d.problems.length ? 'FAIL' : 'ok  '} ${d.title}  (${d.file})`]; for (const p of d.problems) out.push('     repair: ' + p); for (const n of d.notes) out.push('     look at: ' + n);
-  d.steps.forEach((s, i) => out.push(`     ${String(i + 1).padStart(2)}. ${s.from} -> ${s.to}: ${s.when ? '[' + s.when + '] ' : ''}${s.later ? '(later) ' : ''}${s.say}\n         ${proves(F, s)}${s.inside ? '\n         ' + insideSays(s) : ''}`)); return out.join('\n');
+  d.steps.forEach((s, i) => out.push(`     ${String(i + 1).padStart(2)}. ${s.from} -> ${s.to}: ${s.when ? '[' + s.when + '] ' : ''}${s.later ? '(later) ' : ''}${s.say}\n         ${proves(F, s)}${s.frames || s.past ? '\n         ' + Q.placeSays(s) : ''}${s.inside ? '\n         ' + insideSays(s) : ''}`)); return out.join('\n');
 }
 /* A drawing as it is kept: only what was checked, and for each step the line that proves it. */
 function plain(d) {
   const kept = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length))); if (d.type === 'states') return S.plain(d, kept);
-  return kept({title: d.title, about: d.about, areas: d.areas, parts: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, area: p.area, kind: p.kind, system: p.ids.length || p.logic || p.flow ? '' : p.system, flow: p.flow, ...(p.logic ? {code: p.logic.at, line: p.logic.line, value: p.value, opposite: p.logic.opposite, proof: {text: p.logic.text, after: p.logic.after}} : {}), ...(p.logic ? {} : {code: p.flow && !p.given ? [] : p.ids.map(id => /^table /.test(id) ? p.tables.find(t => t.id === id).ref : id)})})),
+  const partOf = p => kept({id: p.id, name: p.name, say: p.say, area: p.area, kind: p.kind, system: p.ids.length || p.logic || p.flow ? '' : p.system, flow: p.flow, ...(p.logic ? {code: p.logic.at, line: p.logic.line, value: p.value, opposite: p.logic.opposite, proof: {text: p.logic.text, after: p.logic.after}} : {}), ...(p.logic ? {} : {code: p.flow && !p.given ? [] : p.ids.map(id => /^table /.test(id) ? p.tables.find(t => t.id === id).ref : id)})}); if (d.type === 'sequence') return Q.plain(d, kept, partOf);
+  return kept({title: d.title, about: d.about, areas: d.areas, parts: d.parts.map(partOf),
     steps: d.steps.map(s => kept({from: s.from, to: s.to, when: s.when, later: s.later, say: s.say, code: s.code, answer: s.how === 'answer' && !s.at ? true : undefined, proof: s.how === 'answer' && !s.at ? undefined : kept({at: s.at, line: s.line, text: s.text, to: s.goal, via: s.via})})),
     left_out: (d.left || []).filter(x => x.why).map(x => ({what: x.what, why: x.why}))});
 }

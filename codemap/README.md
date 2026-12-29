@@ -209,6 +209,23 @@ A change is only drawn when the code proves both ends of it. The new state is in
 
 This works for enums, types made of texts, constants with one beginning such as `STATUS_OPEN`, and fields that hold texts, in all languages of the map. The sidebar lists under "Also in the code" which changes the code makes and the drawing leaves out. What it cannot see: a state that is only known while the program runs, a check that another function has made before, and changes made by other programs. Whether a list of what may follow is really asked before each change is for you to read.
 
+### Who calls whom, in order: sequences
+
+A sequence shows one request or command from its start to its answer. Those who take part stand next to each other, each with a line down. The messages between them go from top to bottom, in the order in which they happen. A dashed line is an answer, a bar shows how long someone is busy, and a dot travels along when you press Play. Zoom into a message and you see the lines of code that make it. Zoom into someone at the top and you see the code they stand for.
+
+Each message is proven like a step of a flow, and so is its place. Overfly reads from the code what runs first, which is not always what stands first: in `send(wrap(order))`, the wrapping comes before the sending. A message in the wrong place is refused, with the reason. So is one that nothing before it leads to, and an answer that comes before the work for it is done.
+
+Often the code does not settle the order, or not for every time. The drawing then says so with a frame around the messages, and you do not write these frames, they come from the code:
+
+- `if` holds what happens only under a condition, with that condition. "Then it ends" means that nothing below it happens in that case
+- `each time` holds what a loop repeats, and `if that fails` what happens after an error
+- `at the same time` holds work that is started together, such as in `Promise.all`
+- `at its own time` holds what nobody waits for: a timer, a callback that something else runs, an `async` function without `await`
+
+A message for which the order stays open is also marked in the sidebar, with the messages it could come before. A call that nobody waits for has an open arrowhead, and cannot get an answer.
+
+This works in all languages of the map. What Overfly cannot see: when a library runs a function that it is given, unless it is a well-known one, so that is "at its own time". Work that a thread is started with, such as `Thread(target=send)` in Python, is not followed. A sequence can have up to 12 who take part and 60 messages; three to seven of them read best. A part of a flow can hold a sequence as well.
+
 ### Let your AI build a flow
 
 Overfly has a server for AI tools (MCP). With it, an AI can look up what the map knows and build a flow out of that, and out of nothing else. Add it once, in the folder of the project. For Claude Code:
@@ -234,6 +251,8 @@ A saved step stays with the function and the call that proved it. When that call
 A refused step comes with the reason, such as "it is only a best guess" or "the other way round there is one", so the AI can look again. Links that only exist while the program runs, such as an address that is put together from settings, cannot be proven this way, so flows can have gaps. The proof is about the links: the names and descriptions are the words of the AI, so read them next to the code.
 
 For states, ask for example: "Use Overfly to draw what an order goes through." The AI then gets every change of the state that the code makes, with its line, and a first draft to put into better words. The same rule holds: one change without proof, and nothing is saved.
+
+For a sequence, ask for example: "Use Overfly to draw who calls whom when an order is placed." The AI can ask for all calls that a function sets off, in the order in which they run and with their conditions, and picks from those.
 
 The server runs nothing of the project and writes only flows. What the AI asks for, which includes code, goes to the AI you use, as with any tool that you let read your project.
 
@@ -552,6 +571,8 @@ What to know about it:
 | `logic.js` | Finds the decisions, loops, waits and ends in a function, for drawn flows |
 | `machines.js` | Finds the states of things in the code, what sets them, and what they were before |
 | `states.js` | Holds drawn states against that, and gives an AI the list and a first draft |
+| `sequences.js` | Holds drawn sequences against the code: each message, and its place in the order |
+| `turns.js` | Reads in what order one function makes its calls, and under which conditions |
 | `mcp.js` | The server for AI tools: looks things up in the map and saves flows |
 | `flows.js` | Reads Salesforce flows, rules and markup, which are XML |
 | `salesforce.js` | Says what each step of a flow does, links flows, triggers, rules and components, and finds the order of a save. `record/sample-salesforce/` is a project to try it on |
@@ -561,8 +582,8 @@ What to know about it:
 | `record/java/` | The recorder for Java, and `record/sample-java/`, the same shop in Java with Maven |
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
-| `src/` | The parts of the page. `src/list.js` is the sortable list. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/mask.js` lays a drawn flow over the map, and `src/states.js` does that for states. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
-| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `states`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
+| `src/` | The parts of the page. `src/list.js` is the sortable list. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
+| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `diagrams`, `states`, `sequences`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `vendor/` | tree-sitter and its grammars, unmodified |
 
