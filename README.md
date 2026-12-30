@@ -50,7 +50,7 @@ With the keys alone: the arrows go from part to part, Enter goes in, Escape goes
 
 ## What else it does
 
-- **Play a scenario:** follow what a function sets off, step by step. In Python, JavaScript, TypeScript, Java and Rust you can also run it for real and see the actual values.
+- **Play a scenario:** follow what a function sets off, step by step. In Python, JavaScript, TypeScript, Java and Rust you can also run it for real and see the actual values. Say what should happen, and your AI builds the scenario; Overfly checks it against the code, and only you press Run.
 - **See one process as a flow:** a few parts and the steps between them, laid over the code, and each part opens into its real lines, or first into a flow of its own, so a whole system can start as an overview. Your AI can build one from your description, and only with steps that the code proves: `claude mcp add overfly -- overfly --mcp`, or the same command in another AI tool.
 - **See who calls whom, in order:** a sequence from the first request to the answer, also built by your AI. The order, the conditions and the loops come from the code, and each message opens into its lines.
 - **Get a written answer, or a story that shows you round:** ask your AI. Under each sentence stands what Overfly itself found in the code, one click away, and what the code does not show says "not proven".

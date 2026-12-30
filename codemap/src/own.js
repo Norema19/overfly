@@ -8,61 +8,8 @@ const OWN_CSS = `
 .mk{display:inline-block;border:1px dashed var(--ink);color:var(--ink);font:500 11px/1.5 var(--mono);padding:0 6px;letter-spacing:.04em;background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink) 12%,transparent) 4px 6px)}
 #rcard .mocked{margin:0 12px 9px;border:1px dashed var(--ink);padding:7px 9px;line-height:1.45;background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--ink) 6%,transparent) 6px 9px)}#rcard .mocked button{color:var(--hue);height:22px;font:12.5px var(--sans)}
 `;
-const ownCopy = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
-const langOf = n => n.lib ? n.language : isJs(n) ? 'javascript' : isJava(n) ? 'java' : isRust(n) ? 'rust' : 'python';
-/* What the code of a function says about calling it. */
-function callShape(n) {
-  if (n.lib) return {L: SPEAK[n.language], ps: n.ps, make: false, method: false, cls: false};
-  const L = SPEAK[langOf(n)], ps = L.params(n), make = L.id === 'javascript' && n.kind === 'method' && n.name === 'constructor' || L.id === 'java' && !!n.parent && n.name === n.parent.name;
-  const method = L.id === 'python' ? n.kind === 'method' && !!ps[0] && ps[0].name === 'self' : L.id === 'rust' ? rustOnSelf(n) : n.kind === 'method' && !make && !(L.id === 'java' ? /\bstatic\b/ : /^static\s/).test(n.signature || ''), cls = L.id === 'python' && n.kind === 'method' && !!ps[0] && ps[0].name === 'cls';
-  if (L.id === 'python' && (method || cls)) ps.shift(); return {L, ps, make, method, cls};
-}
-/* Classes and functions of the project that values name are found by their name, when only one has it. */
-function ownNames(L, texts) {
-  const out = {}; for (const m of texts.join(' ').matchAll(/[A-Za-z_]\w*/g)) { if (out[m[0]]) continue; const hit = nodes.filter(x => L.mine(x) && x.name === m[0] && x.parent && x.parent.kind === 'file' && namedKind(x) && !/^impl\b/.test(x.signature || '')); if (hit.length === 1) out[m[0]] = hit[0].path; } return out;
-}
-/* A function of a library, as far as the code shows it: its name, what goes in, and the places that call it. */
-const ownLibs = () => M.libs || (M.libs = new Map((M.outside || []).map(o => {
-  const kind = t => /^(['"`]|f['"])/.test(t) ? {python: 'str', javascript: 'string', java: 'String'}[o.language] : /^-?\d+$/.test(t) ? {python: 'int', javascript: 'number', java: 'int'}[o.language] : /^(true|false)$/i.test(t) ? {python: 'bool', javascript: 'boolean', java: 'boolean'}[o.language] : '';
-  const at = o.at.map(a => ({n: N.get((M.nodes[a[0]] || {}).id), line: a[1]})).filter(a => a.n), n = {lib: true, id: 'outside:' + o.language + ':' + o.name, name: o.name, language: o.language, at, count: o.n, path: at.length ? at[0].n.path : '', ps: o.args.map((t, i) => ({name: 'arg' + (i + 1), type: kind(t), star: '', def: null, said: t}))}; return [n.id, n];
-}).filter(e => e[1].at.length)));
-const mockId = m => m.outside ? 'outside:' + m.language + ':' + m.outside : m.file + '#' + m.qualname;
-const ownAt = n => { const k = n.count, own = n.at.find(a => !ownTest(a.n.path)) || n.at[0]; return 'library function, called in ' + own.n.path + ', line ' + own.line + (k > 1 ? ' and ' + (k - 1) + ' more' : ''); }, ownTest = p => /(^|\/)(tests?|__tests__)\/|(^|\/)test_|\.(test|spec)\.|src\/test\//.test(p);
-/* What calls of a library usually give back, to start from. */
-const LIBGIVES = [['python', /^(requests|httpx)\b.*\.(get|post|put|patch|delete|request|send|head)$|urlopen$/, "reply(200, {'ok': True})"], ['python', /\.fetchall$/, '[]'], ['python', /\.fetchone$/, 'None'], ['python', /\.(json|loads)$/, '{}'], ['python', /^random\.random$|^time\.time$/, '0.5'], ['python', /^os\.(getenv|environ\.get)$/, "''"], ['python', /^datetime\..*\b(now|today)$/, "__import__('datetime').datetime(2026, 1, 1)"],
-  ['javascript', /^(node-)?fetch$/, 'Response.json({ok: true})'], ['javascript', /^(axios|got|ky)\b/, '{status: 200, data: {}}'], ['javascript', /\.query$/, '{rows: []}'], ['javascript', /\.(json|parse)$/, '{}'], ['javascript', /\.readFile(Sync)?$/, "''"], ['javascript', /^(Math\.random|Date\.now)$/, '0.5'],
-  ['java', /HttpClient\.send$/, 'reply(200, "")'], ['java', /\.prepareStatement$/, 'mock(java.sql.PreparedStatement.class)'], ['java', /\.createStatement$/, 'mock(java.sql.Statement.class)'], ['java', /\.getConnection$/, 'mock(java.sql.Connection.class)'], ['java', /\.executeQuery$/, 'mock(java.sql.ResultSet.class)'], ['java', /\.executeUpdate$/, '1'], ['java', /ResultSet\.next$/, 'false'], ['java', /Files\.readString$|System\.getenv$/, '""'], ['java', /LocalDate\.now$/, 'java.time.LocalDate.of(2026, 1, 1)'], ['java', /LocalDateTime\.now$/, 'java.time.LocalDateTime.of(2026, 1, 1, 12, 0)'], ['java', /Instant\.now$/, 'java.time.Instant.parse("2026-01-01T12:00:00Z")']];
-const libGives = n => { const g2 = LIBGIVES.find(g2 => g2[0] === n.language && g2[1].test(n.name)); return g2 ? {kind: 'expr', value: g2[2]} : null; };
-/* A type of the project that only promises its methods. */
-const ownPromise = n => !!n && (n.kind === 'interface' || /\binterface\b|\babstract\s+class\b/.test(n.signature || '') || n.language === 'python' && /\b(ABC|Protocol|ABCMeta)\b/.test(n.signature || ''));
-/* A method without a body of its own: other classes do its work. */
-const ownBare = n => !!n && !n.lib && n.kind === 'method' && !!n.parent && ownPromise(n.parent) && (isJava(n) ? /\babstract\b/.test(n.signature || '') || /\binterface\b/.test(n.parent.signature || '') && !/\b(default|static|private)\b/.test((n.signature || '').split('(')[0]) : n.language === 'python');
-/* Which functions can be mocked: any that is written in a file, but not what sets up a new object, and any call of a library. */
-const mockable = n => !!n && n.lib || !!n && group(n) === 'function' && !!n.range && !!n.parent && (isRust(n) ? rustBody(n) && !/\bconst\s+(unsafe\s+)?fn\b/.test(n.signature) : (n.parent.kind === 'file' || n.kind === 'method' && /class|interface/.test(n.parent.kind)) && (n.language === 'python' ? /^(async\s+)?def\s/.test(n.signature || '') && !/^__(init|new)__$/.test(n.name)
-  : isJava(n) ? n.kind === 'method' && n.name !== n.parent.name && !/\bnative\b/.test(n.signature || '') : isJs(n) && n.name !== 'constructor' && !/^(get|set)\s/.test(n.signature || '')));
-/* The type a function gives back, as written, or ''. */
-function backType(n) {
-  if (n.lib) return /^((java\.lang\.)?Thread|time|asyncio)\.sleep$/.test(n.name) ? 'void' : '';
-  const s = n.signature || ''; if (n.language === 'python') return (/->\s*([^:]+?)\s*:?\s*$/.exec(s) || [])[1] || '';
-  if (isJava(n)) { const i = s.search(new RegExp('\\b' + n.name + '\\s*\\(')); return s.slice(0, i).replace(/@\w+(\([^)]*\))?\s*/g, '').replace(/\b(public|protected|private|static|final|synchronized|default)\s+/g, '').trim(); }
-  if (isRust(n)) return rustBack(n);
-  let d = 0, i = s.indexOf('('); for (; i >= 0 && i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')' && !--d) break; } const m = i < 0 ? null : /^\)\s*:\s*(.+?)\s*(=>.*|\{)?$/.exec(s.slice(i)), t = m ? m[1] : ''; return /^async\b/.test(s) || /\basync\b/.test(s.slice(0, s.indexOf('('))) ? t.replace(/^Promise<(.*)>$/, '$1') : t;
-}
-const nothingBack = (L, t) => /^(void|None|undefined)$/.test(t) || L.id === 'rust' && /^(\(\)|!)?$/.test(t);
-const ownError = {python: "ValueError('not available')", javascript: "new Error('not available')", java: 'new RuntimeException("not available")', rust: '"not available"'};
-/* In Rust a function that gives a Result fails with an Err; any other can only panic. */
-function ownFails(L, t) { if (L.id !== 'rust' || !/^(\w+::)*Result</.test(t)) return ownError[L.id]; const e = rustIn(t)[1] || '', c = e && rustClass(e), unit = c && c.kind === 'enum' && (/^\s*([A-Z]\w*)\s*,?\s*(\/\/.*)?$/m.exec((M.sources[c.path] || '').split('\n').slice(c.range.startLine - 1, c.range.endLine).join('\n')) || [])[1]; return unit ? 'Err(' + c.name + '::' + unit + ')' : e === 'String' || /^Box<dyn/.test(e) ? 'Err("not available".into())' : ownError.rust; }
-/* What a value is before anything is typed. */
-function ownStart(L, type) { type = formAs(L, type, null).type; const b = L.base(type || ''); if (b === L.text) return {kind: 'text', value: ''}; const t = L.template(type || ''); return t ? {kind: 'expr', value: t} : null; }
-const ownWords = (L, v) => !v ? '' : v.kind === 'text' ? JSON.stringify(v.value) : v.value;
-const ownName = s => s.qualname.replace(/~\d+$/, '');
-const ownCut = (s, n = 60) => s.length > n ? s.slice(0, n - 1) + '…' : s;
-
 /* ---- The draft in the form ---- */
 let own = null;
-function ownNew(o = {}) { return {name: '', kind: 'steps', language: null, steps: [], mocks: [], ...o}; }
-const ownLang = f => f.language || (f.kind === 'command' ? f.mocks[0] && f.mocks[0].language : (f.steps.find(s => s.kind !== 'value') || {}).language || (f.mocks[0] || {}).language) || null;
-const nodeAt = s => s.outside ? ownLibs().get(mockId(s)) : N.get(s.file + '#' + s.qualname);
 /* A step that calls a function. Values come from a recorded call when there is one. */
 function ownStep(n, from, before = []) {
   const {L, ps, make, method} = callShape(n), inFrom = f => from && from.run ? withRun(from.run, f) : f(), real = k => from && k in from.args ? inFrom(() => { const v = rval(from.args[k]); return typeof v === 'string' ? {kind: 'text', value: v} : (t => t === null ? null : {kind: 'expr', value: t})(L.back(from.args[k], k === L.me ? classOf(n) : (ps.find(p => p.name === k) || {}).type)); }) : null;
@@ -78,35 +25,6 @@ function ownMock(n, c) {
   const seen = {}; if (c && (!n.lib || c.lib)) inRun(() => { for (const p of callShape(n).ps) if (p.name in c.args) { const v = rval(c.args[p.name]); if (v === null || typeof v !== 'object') seen[p.name] = typeof v === 'string' && (!p.type || L.base(p.type) === L.text) ? {kind: 'text', value: v} : {kind: 'expr', value: L.back(v, p.type)}; } });
   return {on: true, language: L.id, file: n.path, ...(n.lib ? {outside: n.name} : {}), qualname: n.lib ? n.name : n.id.split('#')[1], rules: [rule], calls: null, seen, err};
 }
-/* The flow as it is sent and saved: with all the names the values use, and the inputs of each function as written now. */
-function ownPack(f) {
-  const lang = ownLang(f), L = SPEAK[lang || 'python'], texts = [], see = v => { if (v && v.kind === 'expr') texts.push(v.value); return v; }, out = {name: f.name.trim(), kind: f.kind, language: lang};
-  if (f.kind === 'command') out.command = f.command || ''; else out.steps = f.steps.map(s => {
-    if (s.kind === 'value') return {kind: 'value', as: s.as, value: see(s.value)}; const n = nodeAt(s), {ps, method} = n ? callShape(n) : {ps: [], method: false}, args = [];
-    for (const p of ps) { const v = s.vals[p.name]; if (v) args.push({name: p.star + p.name, ...see(v)}); else if (L.id === 'javascript') args.push({name: p.star + p.name, kind: 'none'}); } if (L.id === 'javascript') while (args.length && args[args.length - 1].kind === 'none') args.pop();
-    const q = {kind: 'call', language: s.language, file: s.file, qualname: s.qualname, signature: n ? n.signature : s.signature, args}; if (method && s.self) q.self = see(s.self); if (s.as) q.as = s.as; if (s.make) q.make = true; if (s.nothing) q.nothing = true; if (s.check) { q.check = {kind: s.check.kind, value: s.check.kind === 'fails' ? s.check.value || '' : see(s.check.value)}; } return q; });
-  out.mocks = f.mocks.map(m => { const n = nodeAt(m), mine = [], add = v => { if (v && v.kind === 'expr') mine.push(v.value); return v; };
-    const rules = m.rules.map(r => { const q = {when: r.when, then: r.then, times: r.times || null}; if (r.when === 'test') { q.test = r.test || ''; mine.push(q.test); } if (r.when === 'values') q.values = Object.fromEntries(Object.entries(r.values || {}).filter(e => e[1]).map(([k2, v]) => [k2, add(v)])); if (r.then !== 'real') q.value = add(r.value) || null; return q; });
-    if (m.outside) return {on: m.on !== false, language: m.language, file: n ? n.path : m.file, outside: m.outside, qualname: m.outside, params: n ? n.ps.map(p => ({name: p.name, type: p.type})) : m.params || [], rules, calls: m.calls === undefined ? null : m.calls, names: ownNames(L, mine)};
-    return {on: m.on !== false, language: m.language, file: m.file, qualname: m.qualname, signature: n ? n.signature : m.signature, type: n && n.parent && /class|interface/.test(n.parent.kind) ? n.parent.signature : undefined, params: n ? callShape(n).ps.map(p => ({name: p.name, type: p.type})) : m.params || [], rules, calls: m.calls === undefined ? null : m.calls, names: ownNames(L, mine)}; });
-  out.names = ownNames(L, texts); return out;
-}
-/* A saved or run flow, opened for changes. */
-function ownUnpack(f) {
-  const d = ownNew({...ownCopy(f), saved: null}); d.steps = (d.steps || []).map(s => { if (s.kind === 'value') return s; const vals = {}; for (const a of s.args || []) vals[a.name.replace(/^(\*+|\.\.\.)/, '')] = a.kind === 'none' ? null : {kind: a.kind, value: a.value}; return {...s, vals, args: undefined}; }); d.mocks = d.mocks || []; return d;
-}
-/* What still has to be filled in, or ''. */
-function ownMissing(f) {
-  if (f.kind === 'command') { if (!(f.command || '').trim()) return 'Type the command to run.'; } else if (!f.steps.some(s => s.kind !== 'value')) return 'Add a step that calls a function.';
-  const names = new Set(); let i = 0; if (f.kind !== 'command') for (const s of f.steps) { i++; const at = 'Step ' + i + ': ';
-    if (s.as) { if (!/^[A-Za-z_]\w*$/.test(s.as)) return at + '"' + s.as + '" cannot be a name. Use letters, digits and _.'; if (s.as === 'result') return at + '"result" is kept for checks. Choose another name.'; if (names.has(s.as)) return at + 'the name ' + s.as + ' is already used.'; names.add(s.as); }
-    if (s.kind === 'value') { if (!s.as) return at + 'give the value a name.'; if (!s.value || s.value.kind === 'expr' && !s.value.value.trim()) return at + 'type the value of ' + s.as + '.'; continue; }
-    const n = nodeAt(s); if (!n) return at + ownName(s) + ' is ' + goneSay(s) + '.'; const {ps, method} = callShape(n); if (method && !s.self) return at + 'say on which ' + classOf(n) + ' it is called.'; for (const p of ps) if (p.def === null && !p.star && !s.vals[p.name]) return at + p.name + ' needs a value.';
-    if (s.check && s.check.kind !== 'fails' && !s.check.value) return at + 'type what the check should find.'; }
-  for (const m of f.mocks) { if (m.on === false) continue; const n = nodeAt(m); if (!n) return ownName(m) + (m.outside ? ' is no longer called by the code.' : ' is ' + goneSay(m) + '.'); const L = SPEAK[m.language]; for (const r of m.rules) { if (r.when === 'test' && !(r.test || '').trim()) return 'Mock of ' + ownName(m) + ': type when it should answer.'; if (r.then === 'give' && !r.value && !m.outside && !nothingBack(L, backType(n)) && (L.id === 'java' || backType(n))) return 'Mock of ' + ownName(m) + ': type what it gives back.'; if (r.then === 'fail' && !r.value) return 'Mock of ' + ownName(m) + ': type the error.'; } }
-  return '';
-}
-
 /* ---- The form is the scenario builder, in scene.js ---- */
 const ownHit = (n, q) => (n.lib ? n.name.split('.').pop() : n.name).toLowerCase().startsWith(q) || n.lib && n.name.toLowerCase().startsWith(q) ? 1 : 0;
 /* What reaches outside the code, such as a database, is what one usually wants to mock. */
@@ -156,16 +74,19 @@ async function ownRun(f = own, o = {}) {
 async function ownSend(what) { try { const res = await fetch('/flows', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({token: M.live.token, ...what})}), r = await res.json(); return res.ok ? r : {error: r.error || 'It could not be saved.'}; } catch { return {error: 'The map is no longer running in your terminal. Start it again with --live.'}; } }
 async function ownSave() {
   const f = own; if (!f.name.trim()) { ownSay('Give your scenario a name first.', true); $('scene').querySelector('.nm').focus(); return; } const no = ownMissing(f); if (no) return ownSay(no, true);
-  const q = ownPack(f), there = (M.live.flows || []).some(x => x.name === q.name); if (there && f.saved !== q.name && f.sure !== q.name) { f.sure = q.name; return ownSay('There is already a scenario called "' + q.name + '". Save again to replace it.', true); }
-  const r = await ownSend({save: q, was: there ? q.name : f.saved || undefined}); if (r.error) return ownSay(r.error, true); M.live.flows = r.flows; f.saved = q.name; ownDraw(); ownSay('Saved in ' + r.file + '. Run it from a terminal with --flow "' + q.name + '".');
+  if (f.by === 'ai') f.hand = true; const q = ownPack(f), there = (M.live.flows || []).some(x => x.name === q.name); if (there && f.saved !== q.name && f.sure !== q.name) { f.sure = q.name; return ownSay('There is already a scenario called "' + q.name + '". Save again to replace it.', true); }
+  const r = await ownSend({save: q, was: there ? q.name : f.saved || undefined}); if (r.error) return ownSay(r.error, true); ownKeep(r); f.saved = q.name; ownDraw(); ownSay('Saved in ' + r.file + '. Run it from a terminal with --flow "' + q.name + '".');
 }
-async function ownDelete() { const f = own; if (f.sureGone !== f.saved) { f.sureGone = f.saved; return ownSay('Delete "' + f.saved + '" from the project? Press Delete again.', true); } const r = await ownSend({remove: f.saved}); if (r.error) return ownSay(r.error, true); M.live.flows = r.flows; f.saved = null; ownDraw(); ownSay('Deleted. What you see here is still open, and can be saved again.'); }
-/* The saved flows, in the list under the bar. */
+async function ownDelete() { const f = own; if (f.sureGone !== f.saved) { f.sureGone = f.saved; return ownSay('Delete "' + f.saved + '" from the project? Press Delete again.', true); } const r = await ownSend({remove: f.saved}); if (r.error) return ownSay(r.error, true); ownKeep(r); f.saved = null; ownDraw(); ownSay('Deleted. What you see here is still open, and can be saved again.'); }
+/* All scenarios of the project, and what the command found when it looked one up in the code. A page that is a file brings its own copies. */
+const ownAll = () => runLive() ? M.live.flows || [] : (M.scenarios || []).map(s => s.flow), ownLook = f => f && (M.scenarios || []).find(s => s.name === (f.saved || f.name)) || null, ownKeep = r => { M.live.flows = r.flows; if (r.scenarios) M.scenarios = r.scenarios; };
+function ownSaved(q) { const d = ownUnpack(q); d.saved = q.name; return d; }
+/* The scenarios of the project, in the list under the bar. */
 function ownRows(pickRow, has) {
   const out = [], seen = ownRows.seen = f => f.kind === 'command' ? f.command : (f.steps || []).filter(s => s.kind !== 'value').map(s => ownName(s)).join(', then '), mocked = f => { const k = (f.mocks || []).filter(m => m.on !== false).length; return k ? ' · ' + words(k, 'mock') : ''; };
-  const list = (M.live && M.live.flows || []).filter(f => has(f.name)); if (list.length) out.push(el('h4', {textContent: 'Your scenarios'}), ...list.map(f => pickRow(f.name, seen(f) + mocked(f), () => { const d = ownUnpack(f); d.saved = f.name; ownOpen(d); })));
-  const make = []; if (has('build a scenario')) make.push(pickRow('+ Build a scenario', 'Pick a function or a method, fill in its values in a form, and skip parts of the code with mocks', () => ownOpen(ownNew()))); if (ownKept && has('go on with the scenario you were building')) make.push(pickRow('Go on with the scenario you were building', (ownKept.name || ownRows.seen(ownKept) || 'not run yet') + mocked(ownKept), () => ownOpen(ownKept, {open: ownKept.at && ownKept.at[0] === 'step' ? ownKept.at[1] : undefined})));
-  if (make.length) out.unshift(el('h4', {textContent: 'Build a scenario'}), ...make); return out;
+  const broken = f => { const s = ownLook(f); return s && s.problems.length ? ' · has something to repair' : ''; }, list = ownAll().filter(f => has(f.name + ' ' + (f.about || ''))); if (list.length) out.push(el('h4', {textContent: 'Your scenarios'}), ...list.map(f => pickRow(f.name, (f.by === 'ai' ? 'By your AI. ' : '') + (f.about ? ownCut(f.about, 120) : seen(f)) + mocked(f) + broken(f), () => ownOpen(ownSaved(f)))));
+  const make = []; if (has('build a scenario by hand')) make.push(pickRow('+ Build it by hand', 'Pick a function or a method, fill in its values in a form, and skip parts of the code with mocks', () => ownOpen(ownNew(), {open: -1}))); if (ownKept && has('go on with the scenario you were building')) make.push(pickRow('Go on with the scenario you were building', (ownKept.name || ownRows.seen(ownKept) || 'not run yet') + mocked(ownKept), () => ownOpen(ownKept, {open: ownKept.at && ownKept.at[0] === 'step' ? ownKept.at[1] : undefined})));
+  if (has('let your ai build a scenario')) out.unshift(el('h4', {textContent: 'A new scenario'}), pickRow('✦ Let your AI build it', 'Say in your own words what should happen. Your AI writes the scenario, Overfly checks it against the code, and you press Run', () => ownOpen(ownNew(), {ask: true}))); if (make.length) out.push(el('h4', {textContent: 'By hand'}), ...make); return out;
 }
 /* "Mock it" on a step: the flow behind this run, with a mock for the function of that step. */
 function ownFrom(run) {

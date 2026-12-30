@@ -60,6 +60,8 @@ load(first); setPeek(peek); const linked = !framed && location.hash.length > 1; 
 if (first.diagram && !linked && flowsHere().some(d => d.key === first.diagram)) { const at = {k, cx, cy}; setTimeout(() => { if (!mask && !act && at.k === k && at.cx === cx) maskOpen(flowsHere().find(d => d.key === first.diagram)); }, calm.matches ? 0 : 1300); }
 if (first.alone && !linked) { const d = first.sketch && sketchesHere().find(d => d.key === first.sketch); d ? maskOpen(d) : sketchesShow(); } else if (first.sketch && !linked) { const at = {k, cx, cy}, d = sketchesHere().find(d => d.key === first.sketch); if (d) setTimeout(() => { if (!mask && !act && at.k === k && at.cx === cx) maskOpen(d); }, calm.matches ? 0 : 1300); }
 if ((first.story || first.answer) && !linked) { const d = first.story ? storiesHere().find(d => d.key === first.story) : answersHere().find(d => d.key === first.answer), at = {k, cx, cy}; if (d) setTimeout(() => { if (!mask && !act && !tale && at.k === k && at.cx === cx) taleOpen(d); }, calm.matches ? 0 : 900); }
+/* A scenario is only opened. It runs when you press the button. */
+if (first.scenario && !linked) { const at = {k, cx, cy}, f = ownAll().find(f => f.name === first.scenario); if (f) setTimeout(() => { if (!mask && !act && !tale && !own && at.k === k && at.cx === cx) ownOpen(ownSaved(f)); }, calm.matches ? 0 : 900); }
 if (document.fonts) Promise.all(['500 20px "Space Grotesk"', '400 20px "Space Grotesk"', '400 20px "JetBrains Mono"', '600 20px "JetBrains Mono"'].map(f => document.fonts.load(f))).then(() => { widths.clear(); nodes.forEach(n => { for (const x in n) if (x.startsWith('wrap')) delete n[x]; }); dirty(); }, () => {});
 }
 </script>

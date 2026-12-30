@@ -328,7 +328,6 @@ function describe(n) {
 }
 const biggest = n => n.kids.filter(c => c.kind !== 'block' && c.kind !== 'docs').sort((a, b) => b.loc - a.loc);
 const AXES = ['Size', 'Parts inside', 'Uses', 'Used by', 'Folders linked'];
-const group = n => /class|interface|enum|module|type/.test(n.kind) ? 'type' : /function|method/.test(n.kind) ? 'function' : n.kind;
 /* Five measures of each part, and where it stands among parts of its kind. */
 function measure() {
   for (const n of nodes) { n.uses = new Set(); n.usedBy = new Set(); n.reach = new Set(); n.fans = new Set(); }
