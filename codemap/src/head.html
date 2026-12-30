@@ -333,7 +333,7 @@ function prose(n) {
   return lineSet(n.path).slice(n.range.startLine - 1, n.range.endLine).map(l => l.replace(/^\s*(\/\*+|\/\/[\/!]*|#+!?|\*+(?!\/)|--|[rubf]*("{3}|'{3}|"(?=.*"\s*$)))\s?/i, '').replace(/\s*(\*+\/|"{3}|'{3})\s*$/, '').replace(/<\/?[a-z][^>]*>/gi, '').replace(/`+/g, '').trim()).filter(l => !/^@(author|since|version|license|see)/.test(l)).join('\n').replace(/\{@\w+\s+(?:[\w.#()]+\s+(?=[^}]))?([^}]*)\}/g, '$1').replace(/\n{2,}/g, '\n\n').trim();
 }
 /* What a function takes and gives back. */
-const takes = n => { const s = n.signature || '', i = s.indexOf(n.name), j = i < 0 ? -1 : s.indexOf('(', i + n.name.length); return j < 0 ? '' : s.slice(j).replace(/^\(\s*/, '(').replace(/^\((self|cls|&self|&mut self|mut self)(,\s*|(?=\)))/, '(').replace(/,?\s*\)/, ')').replace(/\s*[{:]$/, ''); };
+const takes = n => { const s = n.signature || '', i = s.indexOf(n.name), j = i < 0 ? -1 : s.indexOf('(', i + n.name.length); return j < 0 ? '' : s.slice(j).replace(/^\(\s*/, '(').replace(/^\((self|cls|&self|&mut self|mut self)(,\s*|(?=\)))/, '(').replace(n.language === 'rust' ? /^\(&?\s*('\w+\s+)?(mut\s+)?self(\s*:\s*[^,()]+)?(,\s*|(?=\)))/ : /^$/, '(').replace(/,?\s*\)/, ')').replace(/\s*[{:]$/, ''); };
 
 /* What a part says about itself. */
 function describe(n) {
