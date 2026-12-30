@@ -89,8 +89,8 @@ const REPORT = (() => {
     for (const n of nodes) { const f = files.get(fileOf(n.id)); if (!f) continue; const rust = f.language === 'rust' && isTest(n), up = rust && byId.get(n.parent && n.parent.id || n.parent); if (rust && n.range && !(up && inTests(up.id))) f.loc -= n.range.endLine - n.range.startLine + 1; if (/^(function|method)$/.test(n.kind) && n.loc && (!f.long || n.loc > f.long.loc) && !(f.language === 'rust' && inTests(n.id))) f.long = {id: n.id, name: n.name, loc: n.loc}; }
     return {byId, files, fileOf, linesOf, inTests};
   }
-  /* data: nodes and edges of the map. text(path): the code. test(path): left out. history: {files: {path: changes}} or nothing. */
-  function make({nodes, edges, text, gone = () => false, history = null}) {
+  /* Which file uses which: the links that are sure, and all of them with the best guesses. */
+  function uses({nodes, edges, text, gone = () => false}) {
     const beside = side(nodes), test = p => beside.test(p) || gone(p);
     const {byId, files, fileOf, linesOf, inTests} = measure({nodes, text, test});
     const sure = new Map([...files.keys()].map(id => [id, new Map()])), all = new Map([...files.keys()].map(id => [id, new Map()])), firm = new Map();
@@ -108,6 +108,13 @@ const REPORT = (() => {
         if (isSure) put(sure, a, b, step, f, true); put(all, a, b, step, f, isSure);
       }
     }
+    return {beside, byId, files, sure, all};
+  }
+  /* The sure ones as a list, for the layers (layers.js). */
+  function links(o) { const {files, sure, beside} = uses(o); return {files, left: beside.only ? 'without tests' : 'without tests and examples', pairs: [...sure.values()].flatMap(m => [...m.values()])}; }
+  /* data: nodes and edges of the map. text(path): the code. gone(path): left out. history: {files: {path: changes}} or nothing. */
+  function make({history = null, ...o}) {
+    const {beside, files, sure, all} = uses(o);
     const lang = g => g.every(id => BYIMPORT.test(files.get(id).language)), heads = g => g.every(id => HEADERS.test(files.get(id).language)), crosses = ring => new Set(ring.map(id => id.split('/').slice(0, -1).join('/'))).size > 1;
     /* How firm a group is, and how many of its files are tied that firmly. The others may hang on it by less. */
     const tied = (g, f) => { const own = new Set(g); return groups(new Map(g.map(a => [a, new Map([...sure.get(a)].filter(([b, l]) => own.has(b) && l.firm >= f))]))).reduce((s, x) => s + x.length, 0); }, firmest = g => { const top = tied(g, TOP), run = top === g.length ? top : tied(g, LATER); return {firm: top ? TOP : run ? LATER : TYPES, top, run}; };
@@ -156,6 +163,6 @@ const REPORT = (() => {
     return out.join('\n') + '\n';
   }
   const ofMap = data => { const text = p => data.sources[p]; return told(make({nodes: data.nodes, edges: data.edges, text, history: data.history}), data.project.name, text, data.project.calls.unknown); };
-  return {make, lengths: m => measure(m).files, side, ofMap, means, whyHot, span, several, TOP, LATER, TYPES};
+  return {make, links, lengths: m => measure(m).files, side, ofMap, means, whyHot, span, several, TOP, LATER, TYPES};
 })();
 module.exports = REPORT;

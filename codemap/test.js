@@ -1,7 +1,7 @@
 'use strict';
 /* node test.js: for each language, a small project whose links are known.
    One part at a time, for instance side by side: node test.js code, salesforce, model, run, compare, changes, edit, both, hover, keys, calm, trail, theme, ai, tests, services,
-   route, access, safe, hand,
+   route, layers, access, safe, hand,
  flows or forms. */
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
 const {map} = require('./codemap.js');
@@ -214,6 +214,7 @@ const pageParts = () => fs.readFileSync(path.join(__dirname, 'speak.js'), 'utf8'
   if (!process.argv[2] || /^(code|states)$/.test(process.argv[2])) await require('./test-machines.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|sequences)$/.test(process.argv[2])) await require('./test-sequences.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|report)$/.test(process.argv[2])) await require('./test-report.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
+  if (!process.argv[2] || /^(code|layers)$/.test(process.argv[2])) await require('./test-layers.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|timelines)$/.test(process.argv[2])) await require('./test-timelines.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|diagrams)$/.test(process.argv[2])) await require('./test-diagrams.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|sketches)$/.test(process.argv[2])) await require('./test-sketches.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
@@ -615,7 +616,7 @@ const pageParts = () => fs.readFileSync(path.join(__dirname, 'speak.js'), 'utf8'
     /* Hidden at the start, unless the page is about changes or you chose. A run through a test brings them back, but not when you hid them yourself. */
     const open = (kept, changes) => {
       const store = {'codemap-tests': kept}, root = {kind: 'root', name: '', kids: []}, file = path => ({id: path, kind: 'file', name: path.split('/').pop(), path, loc: 1, kids: [], parent: root}), all = ['app.py', 'test_app.py'].map(file); root.kids = [...all]; const els = {}, said = [];
-      const b = {M: {sources: {'app.py': '', 'test_app.py': py}, changes, project: {}}, localStorage: {getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; }}, $: k => els[k] ||= {lastElementChild: {}, setAttribute() {}}, addEventListener() {}, plainPath: s => s, lineSet: () => [], nodes: all, root, N: new Map(all.map(n => [n.id, n])), words: (n, w) => n + ' ' + w, document: {body: {classList: {contains: () => false}}}, toast: t => said.push(t), showOns() {}, renewMap() { b.nodes = all; root.kids = [...all]; b.N = new Map(all.map(n => [n.id, n])); b.leaveTests(); }};
+      const b = {M: {sources: {'app.py': '', 'test_app.py': py}, changes, project: {}}, localStorage: {getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; }}, $: k => els[k] ||= {lastElementChild: {}, setAttribute() {}}, addEventListener() {}, plainPath: s => s, lineSet: () => [], nodes: all, root, N: new Map(all.map(n => [n.id, n])), words: (n, w) => n + ' ' + w, document: {body: {classList: {contains: () => false}}}, toast: t => said.push(t), showOns() {}, layersPanel: () => false, renewMap() { b.nodes = all; root.kids = [...all]; b.N = new Map(all.map(n => [n.id, n])); b.leaveTests(); }};
       vm.createContext(b); vm.runInContext(fs.readFileSync(path.join(__dirname, 'src', 'tests.js'), 'utf8'), b); b.leaveTests(); return {b, store, said, seen: () => b.nodes.length === 2};
     };
     const through = f => ({files: [f], events: [['t', 0], ['c', 0, 2, 'f', {}]]}), is = (what, got, want) => { if (got !== want) wrong.push(what + ': ' + got); };
