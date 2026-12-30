@@ -17,7 +17,7 @@ const goBack = keyed => travel(past, ahead, keyed), goOn = keyed => travel(ahead
    later code: a part that is gone leads to what held it. The address of the page always has the link of the place you are at. ---- */
 const framed = (() => { try { return self !== top || !/^(https?|file):$/.test(location.protocol); } catch { return true; } })();
 const linkId = n => n.kind === 'system' ? '~' + n.type + '~' + n.name + '~' + n.parent.id : n.id;
-function byLink(id) { if (N.has(id)) return N.get(id); const all = [root]; for (let i = 0; i < all.length && i < 2e5; i++) for (const c of all[i].kids.concat(all[i].sys || [])) { if (linkId(c) === id) return c; all.push(c); } return null; }
+function byLink(id) { if (N.has(id)) return N.get(id); if (id[0] === '~') for (const p of nodes) for (const t of p.sys) if (id.startsWith(linkId(t) + ' > ')) furnish(t); const all = [root]; for (let i = 0; i < all.length && i < 2e5; i++) for (const c of all[i].kids.concat(all[i].sys || [])) { if (linkId(c) === id) { if (isSys(c)) furnish(c); return c; } all.push(c); } return null; }
 const screenMid = () => { const m = room(); return [(m.l - m.r) / 2, (m.t - m.b) / 2]; };
 function linkHere() {
   if (act) return ''; const v = standing(), old = [cx, cy, k], out = [], add = (key, s) => out.push(key + '=' + encodeURIComponent(s).replace(/%2F/g, '/').replace(/%2C/g, ',').replace(/%20/g, '+')); [cx, cy, k] = [v.x, v.y, v.k];
@@ -120,7 +120,7 @@ function arrow(dx, dy, linked) {
 /* Into the part you are on. What has nothing inside opens in the sidebar. */
 function enter() {
   if (live()) { live().auto = true; live().keys = true; return dirty(); } land(); if (!hot) return current().code ? undefined : arrow(0, 1); if (hot.link) return hot.link.to && go(hot.link.to); if (picking && pickClick({n: hot})) return; if (routeClick({n: hot})) return;
-  let n = hot, to = n; if (n.kind === 'system') { if (n.side === 'in') { const ls = [...n.links.values()].sort((a, b) => b.count - a.count); to = ls.length ? ls[0].part : n; } else furnish(n); }
+  let n = hot, to = n; if (n.kind === 'system') furnish(n); else to = realPlace(n);
   if (!to.kids.length && !to.code) return choose(n); const q = spot(n); byKey = true; dives = []; const d = dive(to, {x: q.x, y: q.y, w: Math.max(q.w, 40), h: Math.max(q.h, 16)}, q.x + q.w / 2, q.y + q.h / 2); d.wide = openness(to) > .5; d.auto = true; dirty();
 }
 /* Out again: first the card closes, then you go to what holds this place, on the part you came from. */

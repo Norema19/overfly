@@ -107,7 +107,7 @@ function edges(n, fw, fh, s) {
     const room = fh - top * 1.65, h = Math.min(w * .27, room / list.length * .84), gap = Math.min(h * 1.32, room / list.length), y0 = top * 1.2 + h / 2, y1 = top * 1.2 + room - h / 2;
     for (const t of list) { let v = 0, c = 0; for (const l of t.links.values()) { v += (l.part.ry + l.part.h / 2) * l.count; c += l.count; } t.want = c ? v / c : fh / 2; }
     list.sort((a, b) => a.want - b.want); let y = -1e9; for (const t of list) t.at = y = Math.max(t.want, y + gap, y0); y = 1e9; for (const t of [...list].reverse()) { t.at = y = Math.min(t.at, y - gap, y1); }
-    for (const t of list) { t.w = w; t.h = h; t.slot = w; t.x = n.x + n.w * .018 + x; t.y = n.y + n.head + t.at - h / 2; t.head = 0; if (t.ents) deepen(t); }
+    for (const t of list) { t.w = w; t.h = h; t.slot = w; t.x = n.x + n.w * .018 + x; t.y = n.y + n.head + t.at - h / 2; t.head = 0; deepen(t); }
   }
 }
 function restSys(n) { const w = n.w * k, h = tileH(n) * k; return {x: sx(n.x), y: sy(n.y + (n.h - tileH(n)) / 2), w, h, s: Math.min(w / 185, h / 46, 1.4), t: 0}; }
@@ -133,25 +133,26 @@ function shutSys(n, a, joined) {
 }
 /* Each place once, those that do it themselves first. */
 function placesOf(n) { if (n.places) return n.places; const seen = new Set(); return n.places = n.items.map(i => i.t).sort((a, b) => (a.via && a.via.length ? 1 : 0) - (b.via && b.via.length ? 1 : 0)).filter(t => { const key = t.n.id + doing(t) + (t.detail || ''); return !seen.has(key) && seen.add(key); }); }
-const sysWants = (n, most) => { if (n.ents) { furnish(n); const c = cardTables(n).length; return 112 + 19 * Math.min(c, most ? Math.floor((most - 112) / 19) : 7); } const c = placesOf(n).length; return 88 + 18 * Math.min(c, most ? Math.floor((most - 88) / 18) : 4); };
+const sysWants = (n, most) => { furnish(n); if (n.deed) { const own = 96 + 17 * Math.min(n.deed.says.length, 6); return own + 26 + 18 * Math.min(placesOf(n).length, most ? Math.max(1, Math.floor((most - own - 26) / 18)) : 3); } if (n.ents || n.grid) { const c = n.ents ? cardTables(n).length : n.deeds.length; return 112 + 19 * Math.min(c, most ? Math.floor((most - 112) / 19) : 7); } const c = placesOf(n).length; return 88 + 18 * Math.min(c, most ? Math.floor((most - 88) / 18) : 4); };
 /* The tables a database shows first: those the code uses most. */
 const cardTables = n => n.first ||= n.kids.flatMap(function all(c) { return c.ent ? [c] : c.kids.flatMap(all); }).sort((a, b) => (b.ent.used || 0) - (a.ent.used || 0) || b.fanin - a.fanin || b.loc - a.loc);
 const sysOpen = (n, a, q, p) => { if (p > .01) sysCard(n, q, a * p); };
 function sysCard(n, q, a) {
-  if (n.ents) furnish(n); const u = cardUnit(q.w), pad = 16 * u, x = q.x + pad, r = q.x + q.w - pad, w = r - x, c = hueOf(n.type), list = n.ents ? cardTables(n) : placesOf(n), own = dives.find(e => e.n === n && !e.done); let y = q.y + 20 * u; g.globalAlpha = a;
+  furnish(n); const u = cardUnit(q.w), pad = 16 * u, x = q.x + pad, r = q.x + q.w - pad, w = r - x, c = hueOf(n.type), list = n.ents ? cardTables(n) : n.grid ? deedNodes(n) : placesOf(n), own = dives.find(e => e.n === n && !e.done); let y = q.y + 20 * u; g.globalAlpha = a;
   mark3(n.type, x + 7 * u, y, 15 * u, c); g.fillStyle = c; put(SYS[n.type].one.toUpperCase(), x + 21 * u, y + .5, 10 * u, CODEB, w * .5); sideKey(n, r, y, u, own); y += 25 * u;
-  g.fillStyle = P.ink; put(n.name + (n.mono ? ' ' + n.sub : ''), x, y, 17 * u, BOLD, w); y += 21 * u; g.fillStyle = P.soft; put(n.ents ? n.about : n.mono ? SYS[n.type].say : n.unknown ? 'The code does not say where this goes.' : n.sub, x, y, 11.5 * u, n.mono || n.unknown || n.ents ? TEXT : CODE, w); y += 20 * u;
-  if (n.ents) {
+  g.fillStyle = P.ink; put(n.name + (n.mono ? ' ' + n.sub : ''), x, y, 17 * u, BOLD, w); y += 21 * u; g.fillStyle = P.soft; put(n.ents || n.grid || n.deed && n.about ? n.about : n.mono ? SYS[n.type].say : n.unknown ? 'The code does not say where this goes.' : n.sub, x, y, 11.5 * u, n.mono || n.unknown || n.ents || n.grid || n.deed ? TEXT : CODE, w); y += 20 * u;
+  if (n.ents || n.grid) {
     g.fillStyle = P.line; g.fillRect(x, y - 9 * u, w, 1); y += 4 * u; const rows = Math.min(list.length, Math.floor((q.y + q.h - 8 * u - y) / (19 * u) + .6));
     for (let i = 0; i < rows; i++, y += 19 * u) {
       if (i === rows - 1 && list.length > rows) { g.fillStyle = P.dim; put('and ' + (list.length - rows + 1) + ' more, zoom in to see all', x, y, 11.5 * u, TEXT, w); break; }
-      const t = list[i], hit = overRow === t; if (hit) { g.fillStyle = P.line; g.fillRect(x - 5 * u, y - 9 * u, w + 10 * u, 18 * u); } g.strokeStyle = g.fillStyle = hit ? c : t.hub ? P.red : P.soft; g.lineWidth = 1; tableMark(x + 5 * u, y - .5 * u, 4.4 * u);
-      g.fillStyle = P.ink; const nw = put(clipMid(t.name, BOLD, 12 * u, w * .56), x + 17 * u, y, 12 * u, BOLD), note = usedSay(t.ent) || t.size; g.fillStyle = P.dim; right(note, r, y, 10 * u, CODE, w - nw - 28 * u); spots.push({x: x - 5 * u, y: y - 9 * u, w: w + 10 * u, h: 18 * u, n: t, of: n, link: true, dive: own});
+      const t = list[i], hit = overRow === t; if (hit) { g.fillStyle = P.line; g.fillRect(x - 5 * u, y - 9 * u, w + 10 * u, 18 * u); } g.strokeStyle = g.fillStyle = hit ? c : t.hub ? P.red : P.soft; g.lineWidth = 1; n.ents ? tableMark(x + 5 * u, y - .5 * u, 4.4 * u) : mark3(n.type, x + 5 * u, y - .5 * u, 11 * u, hit ? c : P.soft, 1);
+      g.fillStyle = P.ink; const nw = put(clipMid(t.name, BOLD, 12 * u, w * .56), x + 17 * u, y, 12 * u, BOLD), note = n.ents ? usedSay(t.ent) || t.size : deedLine(t.deed); g.fillStyle = P.dim; right(note, r, y, 10 * u, CODE, w - nw - 28 * u); spots.push({x: x - 5 * u, y: y - 9 * u, w: w + 10 * u, h: 18 * u, n: t, of: n, link: true, dive: own});
     } return;
   }
+  if (n.deed) { const says = n.deed.says, most = Math.min(says.length, Math.max(1, Math.floor((q.y + q.h - 34 * u - y) / (17 * u)))); for (let i = 0; i < most; i++, y += 17 * u) { g.fillStyle = c; put(says[i][0], x, y, 10.5 * u, CODE, 88 * u); g.fillStyle = P.ink; put(says[i][1], x + 96 * u, y, 12 * u, TEXT, w - 96 * u); } g.fillStyle = P.line; g.fillRect(x, y - 5 * u, w, 1); g.fillStyle = P.dim; y += 6 * u; if (y > q.y + q.h - 10 * u) return; put('zoom in to see the code', x, y, 10.5 * u, CODE, w); y += 18 * u; }
   const rows = Math.min(list.length, Math.floor((q.y + q.h - 6 * u - y) / (18 * u) + .55));
   for (let i = 0; i < rows; i++, y += 18 * u) {
-    if (i === rows - 1 && list.length > rows) { g.fillStyle = P.dim; put('and ' + (list.length - rows + 1) + ' more', x, y, 11.5 * u, TEXT); break; }
+    if (i === rows - 1 && list.length > rows) { g.fillStyle = P.dim; put('and ' + (list.length - rows + 1) + ' more, zoom in to see all', x, y, 11.5 * u, TEXT); break; }
     const t = list[i], hit = overRow === t.n, by = n.side === 'in'; g.fillStyle = c; const vw = put(by && n.type === 'endpoint' ? doing(t) + ' ' + about2(t) : by ? about2(t) : doing(t), x, y, 10.5 * u, CODE, w * (by ? .62 : .36)) + 9 * u; g.fillStyle = hit ? c : P.ink; const nw = put(by ? '→ ' + t.n.name : title(t.n), x + vw, y, 12 * u, TEXT, w - vw);
     const note = !by && !n.table && t.detail ? t.detail : through(t); if (note && w - vw - nw > 60 * u) { g.fillStyle = P.dim; right(note, r, y, 10 * u, CODE, w - vw - nw - 14 * u); } spots.push({x, y: y - 9 * u, w, h: 18 * u, n: t.n, of: n, link: true});
   }
@@ -203,8 +204,8 @@ function sysTip(l) { const t = $('tip'); t.textContent = ''; t.className = 'wire
 const more = (slot, s, list, add, most) => { slot.append(...list.slice(0, most).map(add)); if (list.length > most) s.append(el('button', {className: 'more', textContent: 'Show ' + (list.length - most) + ' more', onclick: e => { slot.append(...list.slice(most).map(add)); e.target.remove(); }})); };
 const hued = (b, type) => { b.classList.add('typed'); b.style.setProperty('--c', 'var(--' + SYS[type].hue + ')'); return b; };
 function chooseSys(n) {
-  if (n.ents) furnish(n);
-  const {body} = head(n, n.name + (n.mono ? ' ' + n.sub : ''), n.unknown ? 'The code asks for an address that it only knows while it runs, so where this goes cannot be read from the code.' : n.ents ? n.about + ' All of it is read from the code: nothing was run and no database was opened.' : SYS[n.type].say, n.mono ? '' : n.sub), list = placesOf(n), slot = el('div', {className: 'rows'}), s = (n.ents && storePart(body, n), part(body, n.side === 'in' ? 'Leads to' : 'Used in', words(list.length, 'place'), slot)); if (!list.length) s.remove(); if (n.ents) { const h = el('button', {textContent: 'Go to it', onclick: () => go(n)}); $('panel').querySelector('.top').append(el('div', {className: 'acts'}, h, routeButton(n))); } else $('panel').querySelector('.top').append(el('div', {className: 'acts'}, routeButton(n)));
+  furnish(n);
+  const {body} = head(n, n.name + (n.mono ? ' ' + n.sub : ''), n.unknown ? 'The code asks for an address that it only knows while it runs, so where this goes cannot be read from the code.' : n.ents ? n.about + ' All of it is read from the code: nothing was run and no database was opened.' : SYS[n.type].say, n.mono ? '' : n.sub), list = placesOf(n), slot = el('div', {className: 'rows'}), s = (n.ents ? storePart(body, n) : n.deed ? deedPart(body, n.deed) : gridPart(body, n), part(body, n.side === 'in' ? 'Leads to' : 'Used in', words(list.length, 'place'), slot)); if (!list.length || !n.ents) s.remove(); { const h = el('button', {textContent: 'Go to it', onclick: () => go(n)}); $('panel').querySelector('.top').append(el('div', {className: 'acts'}, h, routeButton(n))); }
   $('panel').style.setProperty('--mark', 'var(--' + SYS[n.type].hue + ')'); more(slot, s, list, t => { const b = hued(row(t.n, n.side === 'in' ? title(t.n) : title(t.n), [n.side === 'in' && n.type !== 'endpoint' ? '' : about2(t), through(t), where(t.n), t.guess ? 'best guess' : ''].filter(Boolean).join(', '), doing(t)), n.type); if (t.lines && t.lines[0]) b.onclick = () => go(t.n, t.lines[0]); return b; }, 12); if (n.object && savesFor(n.object)) { s.remove(); savePart(body, savesFor(n.object)); } dirty();
 }
 function sysParts(body, n) {

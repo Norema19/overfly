@@ -90,7 +90,7 @@ const tileH = t => t.h * (t.low || 1);
 function deepen(t) { const h = Math.max(t.h * 1.01, t.w * clamp(root.h / root.w, .5, 1.1)); t.low = t.h / h; t.y -= (h - t.h) / 2; t.h = h; }
 /* Fill a tile with its tables. The tiles at the top are filled when the map is loaded, the others when you go in. */
 function furnish(t) {
-  if (!t.ents || t.kids.length) return; const top = t.parent === root, langs = p => { const f = N.get(p); return f ? f.language : p.split('.').pop(); }, {nodes: list, edges, unit} = modelMap(t.ents, langs, top ? '' : t.id + ' '), at = new Map(), was = ASPECT;
+  if (t.kids.length) return; if (!t.ents) return fillPlain(t); const top = t.parent === root, langs = p => { const f = N.get(p); return f ? f.language : p.split('.').pop(); }, {nodes: list, edges, unit} = modelMap(t.ents, langs, top ? '' : t.id + ' '), at = new Map(), was = ASPECT;
   t.unit = unit; t.nativeKind = 'database'; t.outs = []; t.ins = []; t.wired = []; const blank = {pairs: [], sys: [], wired: [], touch: [], marks: [], level: [0, 0, 0, 0, 0], raw: [0, 0, 0, 0, 0], fanin: 0, fans: new Set(), uses: new Set(), usedBy: new Set(), reach: new Set(), testy: false, keepsOf: [], swaps: [], fitsTo: [], keptBy: [], swappedBy: [], fitBy: []};
   for (const r of list) {
     const u = r.twin, n = Object.assign(u ? {kind: u.kind, nativeKind: u.nativeKind, name: u.name, language: u.language, path: u.path, range: u.range, loc: u.loc, signature: u.signature, summary: u.summary, raw: u.raw, level: u.level, peak: u.peak} : {}, r); for (const key in blank) n[key] ??= blank[key];
@@ -238,6 +238,7 @@ function usesPart(body, e) {
   const near = usesOf(e); for (const side in SIDES) { const l = near.filter(u => u.side === side); if (!l.length) continue; const slot = el('div', {className: 'rows'}), s = part(body, SIDES[side][0], String(near.count[side]), slot); more(slot, s, l, u => { const b = row(u.n, title(u.n), where(u.n), / and /.test(u.op) ? u.op : side === 'w' && /delete/.test(u.op) ? 'deletes' : ''); return side === 'w' ? hued(b, 'database') : b; }, 6); }
 }
 function chooseModel(n) {
+  if (n.deed) return chooseDeed(n);
   const e = n.ent || (n.parent && n.parent.ent), {top, body} = head(n, title(n), n.about, n.kind === 'folder' ? n.size : n.path ? where(n) : ''), acts = el('div', {className: 'acts'}, el('button', {textContent: 'Go to it', onclick: () => go(n)})), c = e && !e.seen && (N.get(e.node || e.path) || N.get(e.path));
   if (c && !c.store) acts.append(el('button', {textContent: 'See it in the code', title: 'Go to where this is written, on the map', onclick: () => go(c, c.range && c.kind !== 'file' ? 0 : n.fld && n.fld.line || e.line)}));
   if (n.range) { const b = el('button', {textContent: 'Copy code'}); b.onclick = () => navigator.clipboard.writeText(rawSet(n.path).slice(n.range.startLine - 1, n.range.endLine).join('\n')).then(() => b.textContent = 'Copied', () => b.textContent = 'Copying was blocked'); acts.append(b); } acts.append(routeButton(n)); top.append(acts);

@@ -391,8 +391,8 @@ function zones(n, fw, fh) {
   bridge(n, main.filter(z => group(z.list[0]) === 'function')); return [12, 8];
 }
 function place(n, x, y) {
-  n.x = x; n.y = y; n.head = n === root ? 0 : n.def ? Math.min(n.h * HEAD, n.w * .13) : n.ents ? n.h * .13 : n.h * (n.kind === 'variable' ? .4 : HEAD); const fx = n.w * .018, fw = n.w - 2 * fx, fh = n.h - n.head - fx;
-  if (n.kids.length) { const edge = strips(n), iw = fw * (1 - edge.l - edge.r), plain = n === root || n.kind === 'folder' || n.ents || new Set(n.kids.map(c => c.kind === 'docs' || c.kind === 'block' || c.kind === 'variable' ? c.kind : group(c))).size < 2; n.zones = null; [n.cols, n.rows] = n.inflow ? flowPlace(n, iw, fh) : n.flow && n.kids.some(c => c.step) ? chart(n, iw, fh) : n.ent ? sheet(n, iw, fh) : n.bands ? bandsPlace(n, iw, fh) : plain ? order(n, n.kids, iw, fh) : zones(n, iw, fh); if (n.sys.length) edges(n, fw, fh, edge); if (n === root && n.zones && !n.inflow) for (const z of n.zones) z.x += fx; /* the whole map draws from its edge, its parts stand further in */ n.least = Math.min(...n.kids.map(c => c.w)); for (const c of n.kids) place(c, x + fx + c.rx, y + n.head + c.ry); return; }
+  n.x = x; n.y = y; n.head = n === root ? 0 : n.def ? Math.min(n.h * HEAD, n.w * .13) : isSys(n) ? n.h * .13 : n.h * (n.kind === 'variable' ? .4 : HEAD); const fx = n.w * .018, fw = n.w - 2 * fx, fh = n.h - n.head - fx;
+  if (n.kids.length) { const edge = strips(n), iw = fw * (1 - edge.l - edge.r), plain = n === root || n.kind === 'folder' || n.ents || new Set(n.kids.map(c => c.kind === 'docs' || c.kind === 'block' || c.kind === 'variable' ? c.kind : group(c))).size < 2; n.zones = null; [n.cols, n.rows] = n.inflow ? flowPlace(n, iw, fh) : n.flow && n.kids.some(c => c.step) ? chart(n, iw, fh) : n.ent ? sheet(n, iw, fh) : n.deed ? deedSheet(n, iw, fh) : n.grid ? deedGrid(n, iw, fh) : n.bands ? bandsPlace(n, iw, fh) : plain ? order(n, n.kids, iw, fh) : zones(n, iw, fh); if (n.sys.length) edges(n, fw, fh, edge); if (n === root && n.zones && !n.inflow) for (const z of n.zones) z.x += fx; /* the whole map draws from its edge, its parts stand further in */ n.least = Math.min(...n.kids.map(c => c.w)); for (const c of n.kids) place(c, x + fx + c.rx, y + n.head + c.ry); return; }
   n.code = !!n.range && n.kind !== 'file'; if (!n.code) return;
   /* Code fills the card, in as many columns as let it be largest. */
   if (n.says && isXml(n)) n.sayw = fw * .5; const fc = fw - (n.sayw || 0);
@@ -1713,16 +1713,16 @@ let layerAjar = null;   /* the layer whose inside shows below its words, before 
 const opened = n => { if (n === layerAjar) return 1; const e = dives.find(e => e.n === n && !e.done); return !e ? openness(n) : held(e) ? settle(n, 'open', e.wide || e.t > (n.inflow ? .3 : .7) ? 1 : 0, 260) : 0; };
 /* Behind a dive, the card it came from is still closed. */
 const held = e => Math.abs(k - diveRect(e).w / e.n.w) < 1e-9 * k + 1e-12;
-const openness = n => n === root ? 1 : n.kids.length || n.code ? settle(n, 'open', n.w * k > openAt() * (n.inflow ? .66 : .92) && (n.kind !== 'system' || nearest(n)) ? 1 : 0, 340) : 0;
+const openness = n => n === root ? 1 : n.kids.length || n.code ? settle(n, 'open', n.w * k > (n.deed && !isSys(n) ? Math.max(openAt() * .92, W * .52) : openAt() * (n.inflow ? .66 : .92)) && (n.kind !== 'system' || nearest(n)) ? 1 : 0, 340) : 0;
 /* The places of two databases can lie over each other, so only the one you are closest to is open. The parts beside it are out of sight then. */
 const nearest = n => !n.parent.sys.some(t => t !== n && t.kids.length && Math.abs(t.x + t.w / 2 - cx) + Math.abs(t.y + t.h / 2 - cy) < Math.abs(n.x + n.w / 2 - cx) + Math.abs(n.y + n.h / 2 - cy));
 const doors = n => n.sys && n.sys.some(t => t.kids.length) ? n.kids.concat(n.sys.filter(t => t.kids.length)) : n.kids, within1 = n => n.sys && n.sys.find(t => t.kids.length && opened(t) > .5) || null;
-const tint = n => n.kind === 'system' ? hueOf(n.type) : n.hub ? P.red : P.hue;
-const tall = (n, s) => CHIP > 130 && !n.twin && group(n) === 'function' && n.h * k > 46 * s;
+const tint = n => n.kind === 'system' ? hueOf(n.type) : n.deed ? hueOf(n.deed.type) : n.hub ? P.red : P.hue;
+const tall = (n, s) => CHIP > 130 && (!n.twin || n.short) && group(n) === 'function' && n.h * k > 46 * s;
 /* Where a part is drawn right now. Tiles keep one size until there is room for a card. */
 function rest(n) {
   if (n.card) return restLayer(n);
-  if (n.kind === 'system') return restSys(n); if (n.msg !== undefined) return restMsg(n); if (n.part) return restPart(n); if (n.ent || shelf(n)) return restEnt(n); if (n.fld || n.def) return restFld(n);
+  if (n.kind === 'system') return restSys(n); if (n.msg !== undefined) return restMsg(n); if (n.part) return restPart(n); if (n.ent || n.deed || shelf(n)) return restEnt(n); if (n.fld || n.def) return restFld(n);
   const rw = n.w * k, rh = n.h * k, s = Math.min(1, n.slot * k * .9 / CHIP), t = ease(CHIP, CHIP * 1.65, rw), chip = Math.max(CHIP * s, Math.min(n.slot * k * .84, (textW(withTakes(n), BOLD) * 13.5 + 68) * s)), w = lerp(chip, Math.max(rw, CHIP * s), t), h = lerp((hasLine(n) && rh > 46 * s ? 57 : tall(n, s) ? 54 : 36) * s, rh, t), x = sx(n.x + n.w / 2), y = sy(n.y + n.h / 2);
   return {x: x - w / 2, y: y - h / 2, w, h, s, t};
 }
@@ -1752,7 +1752,7 @@ function spot(n) {
 
 function icon(n, x, y, r, colour) {
   g.strokeStyle = g.fillStyle = colour; g.lineWidth = Math.max(1, r * .22); g.beginPath();
-  if (ofTime(n.part)) return mark3(timeSign(n.part), x, y, r * 2.6, colour); if (n.nativeKind === 'logic') return mark3(partSign(n.part), x, y, r * 2.6, colour); if (n.msg !== undefined || isSeq(n.inflow) && n.part) return mark3('sequence', x, y, r * 2.6, colour); if (n.inflow && n.part) return mark3('flow', x, y, r * 2.8, colour); if (n.fld) return fieldMark(n.fld, x, y, r * 1.1, colour); if (n.kind === 'system') return mark3(n.type, x, y, r * 2.6, colour); if (n.ent) return tableMark(x, y, r * 1.1);
+  if (ofTime(n.part)) return mark3(timeSign(n.part), x, y, r * 2.6, colour); if (n.nativeKind === 'logic') return mark3(partSign(n.part), x, y, r * 2.6, colour); if (n.msg !== undefined || isSeq(n.inflow) && n.part) return mark3('sequence', x, y, r * 2.6, colour); if (n.inflow && n.part) return mark3('flow', x, y, r * 2.8, colour); if (n.fld) return fieldMark(n.fld, x, y, r * 1.1, colour); if (n.kind === 'system') return mark3(n.type, x, y, r * 2.6, colour); if (n.ent) return tableMark(x, y, r * 1.1); if (n.deed) return mark3(n.deed.type, x, y, r * 2.6, colour);
   const K = group(n); if (n.svc) return mark3(n.svc.kind === 'app' ? 'screen' : 'service', x, y, r * 2.4, colour, Math.max(1, r * .22)); if (n.step && DRAWN[n.step.type]) return mark3(n.step.type, x, y, r * 2.5, colour, Math.max(1, r * .24));
   if (K === 'folder' || K === 'project') { g.moveTo(x - r * .45, y - r); g.lineTo(x - r, y - r); g.lineTo(x - r, y + r); g.lineTo(x - r * .45, y + r); g.moveTo(x + r * .45, y - r); g.lineTo(x + r, y - r); g.lineTo(x + r, y + r); g.lineTo(x + r * .45, y + r); g.moveTo(x - r * .3, y); g.lineTo(x + r * .3, y); g.stroke(); }
   else if (K === 'file') { g.arc(x, y, r, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, r * .36, 0, 7); g.fill(); }
@@ -1941,7 +1941,7 @@ function shut(n, a, joined) {
 function inputs(n) {
   if (n.short !== undefined) return n.short; const s = takes(n); let depth = 0, part = ''; const out = [];
   for (const c of s.slice(1)) { if (/[([{<]/.test(c)) depth++; else if (/[)\]}>]/.test(c)) { if (!depth) break; depth--; } if (c === ',' && !depth) { out.push(part); part = ''; } else part += c; } if (part.trim()) out.push(part);
-  const names = out.filter(x => !/^\s*this\s+\w/.test(x)).map(x => { x = x.replace(/=[^]*/, '').trim(); const i = x.search(/\??:/); if (i > 0) x = x.slice(0, i); const w = x.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean); return /^(go|ruby|python|rust|swift|kotlin|javascript|typescript|tsx)$/.test(n.language) ? w[0] : w[w.length - 1]; }).filter(Boolean);
+  const names = out.filter(x => !/^\s*this\s+\w/.test(x)).map(x => { x = x.replace(/@\w+(\([^()]*\))?\s*/g, '').replace(/=[^]*/, '').trim(); const i = x.search(/\??:/); if (i > 0) x = x.slice(0, i); const w = x.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean); return /^(go|ruby|python|rust|swift|kotlin|javascript|typescript|tsx)$/.test(n.language) ? w[0] : w[w.length - 1]; }).filter(Boolean);
   return n.short = names.length ? '(' + names.join(', ') + ')' : words(n.loc, 'line');
 }
 /* In a crowded place a tile has room for one thing, and that is its name. A folder ends in a slash, as in a path. */
@@ -1951,7 +1951,7 @@ function nameOnly(n, q) {
 }
 function tile(n, q, a) {
   if (n.part) return partTile(n, q, a);
-  if (n.ent || shelf(n)) return entTile(n, q, a); if (n.fld || n.def) return fldTile(n, q, a);
+  if (n.deed) return deedTile(n, q, a); if (n.ent || shelf(n)) return entTile(n, q, a); if (n.fld || n.def) return fldTile(n, q, a);
   const s = q.s, y = q.y + 18 * s, px = 13.5 * s; g.globalAlpha = a;
   if (px < 7.4 && q.w > 34 && q.h > 9) return nameOnly(n, q);
   if (px < 6.2) { if (q.w > 16) icon(n, q.x + q.w / 2, q.y + q.h / 2, Math.min(4.5, q.h * .24), n.hub ? P.red : P.soft); return; }
@@ -1984,18 +1984,18 @@ function steps(n, w) {
   const out = [], fn = group(n) === 'function', small = n.kind === 'variable', docs = n.kind === 'docs', fit = WRAPS.findLast(c => c <= (w - 32) / 12.5) || WRAPS[0];
   const text = wrapped(n, fit), says = docs ? 24 : n.kids.length && !n.summary ? 0 : 4, lines = n.about ? Math.min(says, text.length) : 0, seen = !small && !docs && !isXml(n) && !n.store, told = n.says ? sayRows(n, WRAPS.findLast(c => c <= (w - 32 - 96) / 12) || 12) : [];
   const add = (part, i, h, glance) => out.push({part, i, h, glance});
-  const sig = small ? (n.signature !== n.name ? n.signature : '') : fn ? takes(n) : ''; if (sig) add('sig', 0, 18, true); accessSteps(n, add); if (fn && usedBy(n).kind) add('used', 0, 17.5, true); if (n.delta && n.delta.n) add('change', 0, 19, true);
+  const sig = small ? (n.signature !== n.name ? n.signature : '') : fn ? takes(n) : ''; if (sig) add('sig', 0, 18, true); accessSteps(n, add); if (fn && !n.twin && usedBy(n).kind) add('used', 0, 17.5, true); if (n.delta && n.delta.n) add('change', 0, 19, true);
   const types = sysLines(n); types.forEach((t, i) => add('type', i, 23, i < 3));
   for (let i = 0; i < Math.min(lines, docs ? 3 : 1); i++) add('about', i, 16.5, true);
   for (let i = 0; i < Math.min(12, told.length); i++) add('say', i, 17, i < (small ? 3 : 5));
   const ai = aiLines(n, fit * 12.5 / 11.5 - 2); for (let i = 0; i < Math.min(ai.length, 3); i++) add('ai', i, 15, i < 2);
   if (seen && !madeUp(n)) add('bars', 0, 49, true);
-  const all = n.kids.length ? insides(n) : [], rows = Math.ceil(all.length / 2), links = docs || n.inflow ? [] : strongest(n), code = n.code && !docs && !small && !isXml(n) ? n.range.endLine - n.range.startLine + 1 : 0;
+  const all = n.kids.length && !n.deed ? insides(n) : [], rows = Math.ceil(all.length / 2), links = docs || n.inflow ? [] : strongest(n), from = n.deed && codeOfDeed(n.deed), code = from ? from.count : n.code && !docs && !small && !isXml(n) ? n.range.endLine - n.range.startLine + 1 : 0;
   let r = 0, l = 0, c = 0; const inside = to => { if (!r && rows && to) add('insidehead', 0, 24, true); for (; r < Math.min(to, rows); r++) add('inside', r, 28, !r); }, link = to => { if (!l && links.length && to) add('linkhead', 0, 24, small); for (; l < Math.min(to, links.length); l++) add('link', l, 17.5, small && l < 2); }, body = to => { if (!c && code && to) add('codehead', 0, 26); for (; c < Math.min(to, code); c++) add('code', c, 15); };
   inside(3); for (let i = docs ? 3 : 1; i < lines; i++) add('about', i, 16.5);
   for (let i = 12; i < told.length; i++) add('say', i, 17);
   link(3); body(5); if (seen && !code) add('radar', 0, 88); inside(6); link(6); body(16); inside(10); link(10); inside(99); body(60); link(24);
-  return {out, text, ai, lines, sig, all, links, fit, types, told};
+  return {out, text, ai, lines, sig, all, links, fit, types, told, from};
 }
 const CAP = 62, FOOT = 10;
 /* How high a card wants to be: the glance, or as much as fits in a comfortable size. */
@@ -2050,18 +2050,19 @@ function card(n, a, q, p) {
     if (k0 > 0 && rest > 60 * u) { const o = g.globalAlpha; g.globalAlpha = o * k0; g.fillStyle = P.dim; right(where(v.n), r, y, 10 * u, CODE, rest, p); g.globalAlpha = o; }
     if (p > .8) spots.push({x, y: y - 8 * u, w, h: 16 * u, n: v.n, of: n, link: true, dive: own});
   });
-  row('codehead', 26, caption('code', 'line ' + (n.range ? n.range.startLine : '')));
-  if (has.code) { const e = 11 * u, cw = textW('0', CODE) * e; g.save(); g.beginPath(); g.rect(x, q.y, w, q.h); g.clip(); row('code', 15, (i, y, p) => { for (const [col, s, colour] of lineRuns(n, n.range.startLine + i)) { if (col * cw > w) break; g.fillStyle = P[colour]; put(s, x + col * cw, y + 2 * u, e, CODE, undefined, p); } }); g.restore(); }
+  row('codehead', 26, caption('code', plan.from ? plan.from.n.path.split('/').pop() + ', line ' + plan.from.line : 'line ' + (n.range ? n.range.startLine : '')));
+  if (has.code) { const e = 11 * u, cw = textW('0', CODE) * e; g.save(); g.beginPath(); g.rect(x, q.y, w, q.h); g.clip(); row('code', 15, (i, y, p) => { for (const [col, s, colour] of plan.from ? lineRuns(plan.from.n, plan.from.line + i) : lineRuns(n, n.range.startLine + i)) { if (col * cw > w) break; g.fillStyle = P[colour]; put(s, x + (col - (plan.from ? plan.from.ind : 0)) * cw, y + 2 * u, e, CODE, undefined, p); } }); g.restore(); }
 }
 /* The open form: a heading across the top, then the parts or the code. */
 function inner(n, a) {
   const o = ease(.55, 1, opened(n)), x = sx(n.x), y = sy(n.y), w = n.w * k, hh = n.head * k; if (o <= 0) return;
   if (y + hh > 0 && y < H) {
     const u = hh / 126 / (n.kids.length ? Math.max(1, k / fitAll(n).k) : 1), pad = 20 * u, m = room(), r = Math.max(x + Math.min(w, 700 * u), Math.min(x + w, W - m.r + 14)) - pad; g.globalAlpha = a * Math.min(1, o * 1.5);
-    const wideHead = w / u > 760 && !madeUp(n) && !stored(n) && !/variable|docs/.test(n.kind) && !isXml(n), width = r - x - pad, space = width - (wideHead ? 330 * u : 0); let ty = y + 23 * u; const s = Math.max(u, .72);
+    const wideHead = w / u > 760 && !madeUp(n) && !isSys(n) && !stored(n) && !/variable|docs/.test(n.kind) && !isXml(n), width = r - x - pad, facts = n.deed && w / u > 640 ? Math.min(560 * u, width * .5) : 0, space = width - (wideHead ? 330 * u : facts ? facts + 20 * u : 0); let ty = y + 23 * u; const s = Math.max(u, .72);
     icon(n, x + pad + 5 * s, ty, 5 * s, tint(n)); g.fillStyle = tint(n); const kw = put(kindOf(n).toUpperCase(), x + pad + 19 * s, ty, 11 * s, CODEB, space, o); g.fillStyle = P.dim; /* The buttons behind a long path keep their room: the path is cut in its middle, so the file and the line stay. */ const keys = (canEdit(n) ? textW('Edit', CODE) * 10 + 42 : 0) + (canExplain(n) && !act ? textW('Explaining…', CODE) * 10 + 28 : 0), pw = put(clipMid(plainPath(n.path) + (n.code ? ' : ' + n.range.startLine : ''), CODE, 11 * s, space - kw - (34 + keys) * s), x + pad + 19 * s + kw + 10 * s, ty, 11 * s, CODE, space - kw - 30 * s, o); const ew = canEdit(n) && o > .5 ? editKey(n, x + pad + 19 * s + kw + pw + 24 * s, ty, s) : 0, xw = canExplain(n) && !act && o > .5 ? explainKey(n, x + pad + 19 * s + kw + pw + ew + 24 * s, ty, s) : 0; if (space - kw - pw - ew - xw - 60 * s > 150 * s) changeNote(n, x + pad + 19 * s + kw + pw + ew + xw + 28 * s, ty, 11 * s, o, space - kw - pw - ew - xw - 60 * s);
     ty += 28 * u; g.fillStyle = P.ink; const tw = put(n.fld ? n.name : title(n), x + pad, ty, 24 * u, BOLD, space, Math.max(o, .7)); if (sysLines(n).length && space - tw > 150 * u && 11 * u > 6) { const t = group(n) === 'function' ? sysLines(n)[0] : null; sysRow(t, n, x + pad + tw + 16 * u, ty, space - tw - 16 * u, Math.max(u, .8)); } ty += 26 * u; g.fillStyle = P.soft;
     const byAi = !n.summary && aiOf(n), lines = byAi ? aiLines(n, 41) : wrapped(n, 44), rows = 14 * u > 9 ? 2 : 0; for (let i = 0; i < Math.min(rows, lines.length); i++) { put(i === 1 && lines.length > 2 ? lines[i] + '…' : lines[i], x + pad + (byAi ? aiMark.width * u : 0), ty, (byAi ? 13 : 14) * u, TEXT, space, o); if (byAi && !i) { aiMark(x + pad, ty, u); g.fillStyle = P.soft; } ty += 19 * u; }
+    if (facts) deedFacts(n, r - facts, y + 23 * u, facts, u, o);
     if (wideHead) for (let i = 0; i < 5; i++) { const ly = y + (22 + i * 20) * u, bx = r - 130 * u; g.fillStyle = i === n.peak ? P.ink : P.soft; put(AXES[i], r - 280 * u, ly, 12.5 * u, TEXT, 140 * u, o); g.fillStyle = P.line; g.fillRect(bx, ly - 1, 80 * u, Math.max(1, 2.5 * u)); g.fillStyle = i === n.peak ? tint(n) : P.dim; g.fillRect(bx, ly - 1, 80 * u * n.level[i] * o, Math.max(1, 2.5 * u)); g.fillStyle = P.soft; right(short(n.raw[i]), r, ly, 11.5 * u, CODE, undefined, o); }
     g.globalAlpha = a * o; g.fillStyle = P.line; g.fillRect(x + pad, y + hh - 3 * u, w - 2 * pad, 1);
   }
@@ -2070,6 +2071,8 @@ function inner(n, a) {
 function code(n, a) {
   const e = n.em * k, x0 = sx(n.x + n.fx) + GUT * e, y0 = sy(n.y + n.head) + e, lh = LH * e, cw = CW * e, near = ease(4.4, 6.2, e), step = n.colw * e;
   if (marked && marked.n === n) { const i = rowOf(n, marked.line); g.globalAlpha = a * .2; g.fillStyle = P.hue; g.fillRect(x0 + Math.floor(i / n.per) * step - GUT * e * .9, y0 + (i % n.per) * lh, step - e, lh); }
+  /* Shown inside an element of the outside: the very lines that use it. */
+  if (n.uses1) for (const line of n.uses1) { const i = rowOf(n, line); if (i < 0) continue; g.globalAlpha = a * .16; g.fillStyle = hueOf(n.store.type); g.fillRect(x0 + Math.floor(i / n.per) * step - GUT * e * .9, y0 + (i % n.per) * lh, step - e, lh); }
   for (let c = 0; c < n.fold; c++) {
     const bx = x0 + c * step; if (bx > W || bx + step < 0) continue;
     const i0 = Math.max(0, Math.floor(-y0 / lh)), i1 = Math.min(n.per, Math.ceil((H - y0) / lh)), rows = []; for (let i = i0; i < i1; i++) { const r = rowAt(n, c * n.per + i); if (!r) break; rows.push(r); }
@@ -2210,7 +2213,7 @@ function moveTo(v) {
 /* The way back starts at the view you leave. Going somewhere new ends the way forward. */
 function remember(v = standing()) { past.push(v); if (past.length > 60) past.shift(); ahead.length = 0; backs(); }
 let marked = null;
-function go(n, line, from) { remember(); hot = null; if (n.twin && n.kind === 'file') n = n.twin; marked = line ? {n, line} : null; choose(n); moveTo(fit(n, line, from && mid(from))); }
+function go(n, line, from) { remember(); hot = null; if (isSys(n)) furnish(n); if (n.twin && n.kind === 'file') n = n.twin; marked = line ? {n, line} : null; choose(n); moveTo(fit(n, line, from && mid(from))); }
 /* How far in it makes sense to go: until code is large, or until the parts inside fill the screen. */
 function deepest(x, y) { let n = root; for (;;) { const c = opened(n) > .5 && doors(n).find(c => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h); if (!c) break; n = c; } return n.code ? Math.max(22 / n.em, W * .8 / n.w) : n.kids.length ? W * 1.2 / n.least : W * 1.2 / n.w; }
 /* ---- Going into a card. The card under the pointer grows until it fills the view; everything behind it stays where it is.
@@ -2241,13 +2244,15 @@ function arrive(d) {
 /* A long swipe stops at each card, so you do not fall through several at once. */
 function settled() { pend = 0; calmUntil = performance.now() + 520; }
 function current() { const m = room(), x = ((m.l + W - m.r) / 2 - W / 2) / k + cx, y = ((m.t + H - m.b) / 2 - H / 2) / k + cy; const big = c => c.w * k > (W - m.l - m.r) * .85 || c.h * k > (H - m.t - m.b) * .85; let n = root; for (;;) { const c = doors(n).find(c => opened(c) > .5 && x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h && big(c)); if (!c) return n; n = c; } }
+/* A part shown inside an element of the outside, but with no code of its own to show, such as a drawn flow: going in leads to its own place. */
+const realPlace = n => n.twin && !n.code && !n.kids.length && (n.twin.kids.length || n.twin.code) ? n.twin : n;
 /* What zooming in at this point leads to. */
 function target(x, y, near) {
   const u = under(x, y); if (u.behind) return null;
   /* A database that lies open is a place like any other: its empty part leads to the nearest table, not into the database once more. */
-  if (u.n.kind === 'system' && !(u.open && u.n.kids.length && opened(u.n) > .5)) { const ls = [...u.n.links.values()].sort((a, b) => b.count - a.count); return u.n.side === 'in' ? {n: (u.row && ls.find(l => inside(u.row, l.part)) || ls[0]).part} : (furnish(u.n), {n: u.n}); } if (u.link && u.n === current()) return null; if (u.row && !u.box.link) return {n: u.row, from: u.box};
+  if (u.n.kind === 'system' && !(u.open && u.n.kids.length && opened(u.n) > .5)) { furnish(u.n); return {n: u.n}; } if (u.link && u.n === current()) return null; if (u.row && !u.box.link) return {n: u.row, from: u.box};
   /* A card that lies open inside this one grows first, unless you point at something readable in it. */
-  if (!u.dive) { const c = current(); let s = u.n; while (s && s.parent !== c) s = s.parent; if (s && s !== root && openness(s) > .5 && (u.open || u.n.slot * k < 70)) return {n: s, from: rectOf(s)}; } if (u.n !== root && !u.open) return {n: u.n};
+  if (!u.dive) { const c = current(); let s = u.n; while (s && s.parent !== c) s = s.parent; if (s && s !== root && openness(s) > .5 && (u.open || u.n.slot * k < 70)) return {n: s, from: rectOf(s)}; } if (u.n !== root && !u.open) { const real = realPlace(u.n); return real === u.n ? {n: u.n} : {n: real, from: spot(u.n)}; }
   let best = null, bd = near && u.n.kids.length && u.n.kids[0].slot * k > 70 ? 1e9 : near; for (const c of u.n.kids) { const q = u.dive ? within(u.dive, () => spot(c)) : spot(c), dd = Math.hypot(Math.max(q.x - x, 0, x - q.x - q.w), Math.max(q.y - y, 0, y - q.y - q.h)); if (dd < bd) { bd = dd; best = c; } } return best && {n: best};
 }
 function boxOf(b) { return {x: b.x, y: b.y, w: b.w, h: b.h}; }
@@ -2386,19 +2391,20 @@ let trailKey = null, taught = false, shownIn = false, teaching = false, hintOver
 const quiet = () => { if (!teaching) $('hint').style.opacity = 0; };
 /* The first time a type is open, say how to go on. */
 function teach(n) {
-  if (group(n) === 'function') taught = true; if (n.ents && !shownIn) { shownIn = teaching = true; $('hint').textContent = 'Point at ' + anA(unitOf(n)) + ' for its links, zoom for its fields and the code that uses it'; $('hint').style.opacity = 1; const over = () => { if (hintOver !== over) return; hintOver = null; teaching = false; quiet(); }; hintOver = over; setTimeout(over, 6000); return; } if (hintOver) hintOver(); const t = !taught && !n.ent && group(n) === 'type' && n.kids.some(c => group(c) === 'function'); if (t === teaching) return; teaching = t;
+  if (group(n) === 'function') taught = true; if (n.ents && !shownIn) { shownIn = teaching = true; $('hint').textContent = 'Point at ' + anA(unitOf(n)) + ' for its links, zoom for its fields and the code that uses it'; $('hint').style.opacity = 1; const over = () => { if (hintOver !== over) return; hintOver = null; teaching = false; quiet(); }; hintOver = over; setTimeout(over, 6000); return; } if (hintOver) hintOver(); const t = !taught && !n.store && group(n) === 'type' && n.kids.some(c => group(c) === 'function'); if (t === teaching) return; teaching = t;
   if (t) $('hint').textContent = 'Point at a method and zoom in to open it'; $('hint').style.opacity = t ? 1 : 0;
 }
+const trailName = q => q.mono ? q.name + ' ' + q.sub : q.name, clip44 = s => s.length > 44 ? s.slice(0, 43) + '…' : s;
 const LEVELS = ['Project', 'Folder', 'File', 'Type', 'Code'];
 function chrome() {
   let n = current();
   const e = live(); if (hintOver && e && e.n.store) hintOver(); if (e && e.t > .7) n = e.n; else if (e && e.out) n = e.n.parent;
   atPlace(n, !!fly); knob();
   if (n !== trailKey) {
-    trailKey = n; teach(n); bar(n); const db = stored(n); for (const e of document.querySelectorAll('#key .dm')) e.hidden = !db; for (const e of document.querySelectorAll('#key .cm')) e.hidden = !!db; const t = $('trail'); t.textContent = '';
-    for (let p = n, all = []; ; p = p.parent) { if (!p) { all.reverse().forEach(q => t.append(el('button', {textContent: q.name.length > 44 ? q.name.slice(0, 43) + '…' : q.name, title: q.name.length > 44 ? q.name : '', onclick: () => q === root ? whole() : go(q)}))); break; } all.push(p); }
-    t.scrollLeft = 9999; const at = n === root ? 0 : n.ents ? 1 : n.twin ? 4 : n.store ? n.kind === 'folder' ? 1 : n.ent ? 2 : 3 : n.code ? 4 : n.kind === 'folder' ? 1 : n.kind === 'file' ? 2 : 3;
-    $('depth').textContent = ''; (stored(n) ? ['Project', 'Database', upper(unitOf(n)), 'Field', 'Code'] : LEVELS).forEach((l, i) => $('depth').append(el('span', {textContent: l, className: i === at ? 'on' : ''})));
+    trailKey = n; teach(n); bar(n); const db = n.store || isSys(n) && n; for (const e of document.querySelectorAll('#key .dm')) e.hidden = !db || !db.ents; for (const e of document.querySelectorAll('#key .cm')) e.hidden = !!db && !!db.ents; const t = $('trail'); t.textContent = '';
+    for (let p = n, all = []; ; p = p.parent) { if (!p) { all.reverse().forEach(q => t.append(el('button', {textContent: clip44(trailName(q)), title: trailName(q).length > 44 ? trailName(q) : '', onclick: () => q === root ? whole() : go(q)}))); break; } all.push(p); }
+    t.scrollLeft = 9999; const at = n === root ? 0 : isSys(n) ? 1 : n.twin ? db.ents ? 4 : db.grid ? 3 : 2 : n.store ? n.kind === 'folder' ? 1 : n.ent || n.deed ? 2 : 3 : n.code ? 4 : n.kind === 'folder' ? 1 : n.kind === 'file' ? 2 : 3;
+    $('depth').textContent = ''; (db && db.ents ? ['Project', 'Database', upper(unitOf(n)), 'Field', 'Code'] : db ? ['Project', SYS[db.type].one, ...(db.grid && upper(db.unit) !== SYS[db.type].one ? [upper(db.unit)] : db.grid ? ['One ' + db.unit] : []), 'Code'] : LEVELS).forEach((l, i) => $('depth').append(el('span', {textContent: l, className: i === at ? 'on' : ''})));
   }
   /* Told from the place you are in: 100% is all of it on the screen. Told from the whole project, a deep one would read millions of percent. */
   $('pct').textContent = Math.round(100 * k / fitAll(n).k) + '%';
@@ -2411,7 +2417,7 @@ const kindName = n => n.kind === 'system' ? SYS[n.type].one : kindOf(n);
 const kindOf = n => n.layer ? 'Layer' : ofTime(n.part) ? timeKind(n.part) + (n.part.idea ? ', not proven' : '') : n.part && n.part.idea ? ideaKind(n.part) + ', no code yet' : n.inflow && isStates(n.inflow) && n.part ? 'States' : n.msg !== undefined ? 'Message ' + (n.msg + 1) : n.nativeKind === 'logic' ? LOGIC[n.part.kind][0] : n.part && n.part.ids.length === 1 && n.kind !== 'folder' ? (n.nativeKind === 'table' ? 'Table' : KIND[n.kind] || 'Item') + ' · ' + n.name : n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
 /* Of several methods with one name, which: area(int). */
 const withTakes = n => n.takes === undefined ? n.name : n.name + '(' + n.takes + ')', exactName = n => n.takes === undefined ? title(n) : title(n) + '(' + n.takes + ')';
-const title = n => n.part ? n.part.name : n.parent && n.parent.part && /^(part|state|event)$/.test(n.parent.nativeKind) && n.kind === 'method' ? nameIn(realId(n)) : n.twin ? title(n.twin) : n.lib ? n.name : n.step ? n.step.type === 'start' ? n.parent.name : n.name : (n.kind === 'method' || n.kind === 'variable') && n.parent && !/file|folder|module/.test(n.parent.kind) ? n.parent.name.replace(/^(impl|extension) (.* for )?/, '') + '.' + n.name : n.name;
+const title = n => n.mono ? n.name + ' ' + n.sub : n.part ? n.part.name : n.parent && n.parent.part && /^(part|state|event)$/.test(n.parent.nativeKind) && n.kind === 'method' ? nameIn(realId(n)) : n.twin ? title(n.twin) : n.lib ? n.name : n.step ? n.step.type === 'start' ? n.parent.name : n.name : (n.kind === 'method' || n.kind === 'variable') && n.parent && !/file|folder|module/.test(n.parent.kind) ? n.parent.name.replace(/^(impl|extension) (.* for )?/, '') + '.' + n.name : n.name;
 const where = n => n.kind === 'folder' || n.kind === 'file' ? plainPath(n.path) : plainPath(n.path) + (n.range ? ', line ' + n.range.startLine : '');
 const closer = () => { const b = el('button', {className: 'x', ariaLabel: 'Close details', title: 'Close (D)', onclick: () => { shutSide(); cv.focus({preventScroll: true}); }}); b.append($('shut').firstElementChild.cloneNode(true)); return b; };
 const TESTS = /(^|[\/_.-])(tests?|specs?|__tests__|testing|examples?|benchmarks?|docs?|samples?)([\/_.-]|$)|Tests?(\/|\.\w+$)/;
@@ -2599,7 +2605,7 @@ function edges(n, fw, fh, s) {
     const room = fh - top * 1.65, h = Math.min(w * .27, room / list.length * .84), gap = Math.min(h * 1.32, room / list.length), y0 = top * 1.2 + h / 2, y1 = top * 1.2 + room - h / 2;
     for (const t of list) { let v = 0, c = 0; for (const l of t.links.values()) { v += (l.part.ry + l.part.h / 2) * l.count; c += l.count; } t.want = c ? v / c : fh / 2; }
     list.sort((a, b) => a.want - b.want); let y = -1e9; for (const t of list) t.at = y = Math.max(t.want, y + gap, y0); y = 1e9; for (const t of [...list].reverse()) { t.at = y = Math.min(t.at, y - gap, y1); }
-    for (const t of list) { t.w = w; t.h = h; t.slot = w; t.x = n.x + n.w * .018 + x; t.y = n.y + n.head + t.at - h / 2; t.head = 0; if (t.ents) deepen(t); }
+    for (const t of list) { t.w = w; t.h = h; t.slot = w; t.x = n.x + n.w * .018 + x; t.y = n.y + n.head + t.at - h / 2; t.head = 0; deepen(t); }
   }
 }
 function restSys(n) { const w = n.w * k, h = tileH(n) * k; return {x: sx(n.x), y: sy(n.y + (n.h - tileH(n)) / 2), w, h, s: Math.min(w / 185, h / 46, 1.4), t: 0}; }
@@ -2625,25 +2631,26 @@ function shutSys(n, a, joined) {
 }
 /* Each place once, those that do it themselves first. */
 function placesOf(n) { if (n.places) return n.places; const seen = new Set(); return n.places = n.items.map(i => i.t).sort((a, b) => (a.via && a.via.length ? 1 : 0) - (b.via && b.via.length ? 1 : 0)).filter(t => { const key = t.n.id + doing(t) + (t.detail || ''); return !seen.has(key) && seen.add(key); }); }
-const sysWants = (n, most) => { if (n.ents) { furnish(n); const c = cardTables(n).length; return 112 + 19 * Math.min(c, most ? Math.floor((most - 112) / 19) : 7); } const c = placesOf(n).length; return 88 + 18 * Math.min(c, most ? Math.floor((most - 88) / 18) : 4); };
+const sysWants = (n, most) => { furnish(n); if (n.deed) { const own = 96 + 17 * Math.min(n.deed.says.length, 6); return own + 26 + 18 * Math.min(placesOf(n).length, most ? Math.max(1, Math.floor((most - own - 26) / 18)) : 3); } if (n.ents || n.grid) { const c = n.ents ? cardTables(n).length : n.deeds.length; return 112 + 19 * Math.min(c, most ? Math.floor((most - 112) / 19) : 7); } const c = placesOf(n).length; return 88 + 18 * Math.min(c, most ? Math.floor((most - 88) / 18) : 4); };
 /* The tables a database shows first: those the code uses most. */
 const cardTables = n => n.first ||= n.kids.flatMap(function all(c) { return c.ent ? [c] : c.kids.flatMap(all); }).sort((a, b) => (b.ent.used || 0) - (a.ent.used || 0) || b.fanin - a.fanin || b.loc - a.loc);
 const sysOpen = (n, a, q, p) => { if (p > .01) sysCard(n, q, a * p); };
 function sysCard(n, q, a) {
-  if (n.ents) furnish(n); const u = cardUnit(q.w), pad = 16 * u, x = q.x + pad, r = q.x + q.w - pad, w = r - x, c = hueOf(n.type), list = n.ents ? cardTables(n) : placesOf(n), own = dives.find(e => e.n === n && !e.done); let y = q.y + 20 * u; g.globalAlpha = a;
+  furnish(n); const u = cardUnit(q.w), pad = 16 * u, x = q.x + pad, r = q.x + q.w - pad, w = r - x, c = hueOf(n.type), list = n.ents ? cardTables(n) : n.grid ? deedNodes(n) : placesOf(n), own = dives.find(e => e.n === n && !e.done); let y = q.y + 20 * u; g.globalAlpha = a;
   mark3(n.type, x + 7 * u, y, 15 * u, c); g.fillStyle = c; put(SYS[n.type].one.toUpperCase(), x + 21 * u, y + .5, 10 * u, CODEB, w * .5); sideKey(n, r, y, u, own); y += 25 * u;
-  g.fillStyle = P.ink; put(n.name + (n.mono ? ' ' + n.sub : ''), x, y, 17 * u, BOLD, w); y += 21 * u; g.fillStyle = P.soft; put(n.ents ? n.about : n.mono ? SYS[n.type].say : n.unknown ? 'The code does not say where this goes.' : n.sub, x, y, 11.5 * u, n.mono || n.unknown || n.ents ? TEXT : CODE, w); y += 20 * u;
-  if (n.ents) {
+  g.fillStyle = P.ink; put(n.name + (n.mono ? ' ' + n.sub : ''), x, y, 17 * u, BOLD, w); y += 21 * u; g.fillStyle = P.soft; put(n.ents || n.grid || n.deed && n.about ? n.about : n.mono ? SYS[n.type].say : n.unknown ? 'The code does not say where this goes.' : n.sub, x, y, 11.5 * u, n.mono || n.unknown || n.ents || n.grid || n.deed ? TEXT : CODE, w); y += 20 * u;
+  if (n.ents || n.grid) {
     g.fillStyle = P.line; g.fillRect(x, y - 9 * u, w, 1); y += 4 * u; const rows = Math.min(list.length, Math.floor((q.y + q.h - 8 * u - y) / (19 * u) + .6));
     for (let i = 0; i < rows; i++, y += 19 * u) {
       if (i === rows - 1 && list.length > rows) { g.fillStyle = P.dim; put('and ' + (list.length - rows + 1) + ' more, zoom in to see all', x, y, 11.5 * u, TEXT, w); break; }
-      const t = list[i], hit = overRow === t; if (hit) { g.fillStyle = P.line; g.fillRect(x - 5 * u, y - 9 * u, w + 10 * u, 18 * u); } g.strokeStyle = g.fillStyle = hit ? c : t.hub ? P.red : P.soft; g.lineWidth = 1; tableMark(x + 5 * u, y - .5 * u, 4.4 * u);
-      g.fillStyle = P.ink; const nw = put(clipMid(t.name, BOLD, 12 * u, w * .56), x + 17 * u, y, 12 * u, BOLD), note = usedSay(t.ent) || t.size; g.fillStyle = P.dim; right(note, r, y, 10 * u, CODE, w - nw - 28 * u); spots.push({x: x - 5 * u, y: y - 9 * u, w: w + 10 * u, h: 18 * u, n: t, of: n, link: true, dive: own});
+      const t = list[i], hit = overRow === t; if (hit) { g.fillStyle = P.line; g.fillRect(x - 5 * u, y - 9 * u, w + 10 * u, 18 * u); } g.strokeStyle = g.fillStyle = hit ? c : t.hub ? P.red : P.soft; g.lineWidth = 1; n.ents ? tableMark(x + 5 * u, y - .5 * u, 4.4 * u) : mark3(n.type, x + 5 * u, y - .5 * u, 11 * u, hit ? c : P.soft, 1);
+      g.fillStyle = P.ink; const nw = put(clipMid(t.name, BOLD, 12 * u, w * .56), x + 17 * u, y, 12 * u, BOLD), note = n.ents ? usedSay(t.ent) || t.size : deedLine(t.deed); g.fillStyle = P.dim; right(note, r, y, 10 * u, CODE, w - nw - 28 * u); spots.push({x: x - 5 * u, y: y - 9 * u, w: w + 10 * u, h: 18 * u, n: t, of: n, link: true, dive: own});
     } return;
   }
+  if (n.deed) { const says = n.deed.says, most = Math.min(says.length, Math.max(1, Math.floor((q.y + q.h - 34 * u - y) / (17 * u)))); for (let i = 0; i < most; i++, y += 17 * u) { g.fillStyle = c; put(says[i][0], x, y, 10.5 * u, CODE, 88 * u); g.fillStyle = P.ink; put(says[i][1], x + 96 * u, y, 12 * u, TEXT, w - 96 * u); } g.fillStyle = P.line; g.fillRect(x, y - 5 * u, w, 1); g.fillStyle = P.dim; y += 6 * u; if (y > q.y + q.h - 10 * u) return; put('zoom in to see the code', x, y, 10.5 * u, CODE, w); y += 18 * u; }
   const rows = Math.min(list.length, Math.floor((q.y + q.h - 6 * u - y) / (18 * u) + .55));
   for (let i = 0; i < rows; i++, y += 18 * u) {
-    if (i === rows - 1 && list.length > rows) { g.fillStyle = P.dim; put('and ' + (list.length - rows + 1) + ' more', x, y, 11.5 * u, TEXT); break; }
+    if (i === rows - 1 && list.length > rows) { g.fillStyle = P.dim; put('and ' + (list.length - rows + 1) + ' more, zoom in to see all', x, y, 11.5 * u, TEXT); break; }
     const t = list[i], hit = overRow === t.n, by = n.side === 'in'; g.fillStyle = c; const vw = put(by && n.type === 'endpoint' ? doing(t) + ' ' + about2(t) : by ? about2(t) : doing(t), x, y, 10.5 * u, CODE, w * (by ? .62 : .36)) + 9 * u; g.fillStyle = hit ? c : P.ink; const nw = put(by ? '→ ' + t.n.name : title(t.n), x + vw, y, 12 * u, TEXT, w - vw);
     const note = !by && !n.table && t.detail ? t.detail : through(t); if (note && w - vw - nw > 60 * u) { g.fillStyle = P.dim; right(note, r, y, 10 * u, CODE, w - vw - nw - 14 * u); } spots.push({x, y: y - 9 * u, w, h: 18 * u, n: t.n, of: n, link: true});
   }
@@ -2695,8 +2702,8 @@ function sysTip(l) { const t = $('tip'); t.textContent = ''; t.className = 'wire
 const more = (slot, s, list, add, most) => { slot.append(...list.slice(0, most).map(add)); if (list.length > most) s.append(el('button', {className: 'more', textContent: 'Show ' + (list.length - most) + ' more', onclick: e => { slot.append(...list.slice(most).map(add)); e.target.remove(); }})); };
 const hued = (b, type) => { b.classList.add('typed'); b.style.setProperty('--c', 'var(--' + SYS[type].hue + ')'); return b; };
 function chooseSys(n) {
-  if (n.ents) furnish(n);
-  const {body} = head(n, n.name + (n.mono ? ' ' + n.sub : ''), n.unknown ? 'The code asks for an address that it only knows while it runs, so where this goes cannot be read from the code.' : n.ents ? n.about + ' All of it is read from the code: nothing was run and no database was opened.' : SYS[n.type].say, n.mono ? '' : n.sub), list = placesOf(n), slot = el('div', {className: 'rows'}), s = (n.ents && storePart(body, n), part(body, n.side === 'in' ? 'Leads to' : 'Used in', words(list.length, 'place'), slot)); if (!list.length) s.remove(); if (n.ents) { const h = el('button', {textContent: 'Go to it', onclick: () => go(n)}); $('panel').querySelector('.top').append(el('div', {className: 'acts'}, h, routeButton(n))); } else $('panel').querySelector('.top').append(el('div', {className: 'acts'}, routeButton(n)));
+  furnish(n);
+  const {body} = head(n, n.name + (n.mono ? ' ' + n.sub : ''), n.unknown ? 'The code asks for an address that it only knows while it runs, so where this goes cannot be read from the code.' : n.ents ? n.about + ' All of it is read from the code: nothing was run and no database was opened.' : SYS[n.type].say, n.mono ? '' : n.sub), list = placesOf(n), slot = el('div', {className: 'rows'}), s = (n.ents ? storePart(body, n) : n.deed ? deedPart(body, n.deed) : gridPart(body, n), part(body, n.side === 'in' ? 'Leads to' : 'Used in', words(list.length, 'place'), slot)); if (!list.length || !n.ents) s.remove(); { const h = el('button', {textContent: 'Go to it', onclick: () => go(n)}); $('panel').querySelector('.top').append(el('div', {className: 'acts'}, h, routeButton(n))); }
   $('panel').style.setProperty('--mark', 'var(--' + SYS[n.type].hue + ')'); more(slot, s, list, t => { const b = hued(row(t.n, n.side === 'in' ? title(t.n) : title(t.n), [n.side === 'in' && n.type !== 'endpoint' ? '' : about2(t), through(t), where(t.n), t.guess ? 'best guess' : ''].filter(Boolean).join(', '), doing(t)), n.type); if (t.lines && t.lines[0]) b.onclick = () => go(t.n, t.lines[0]); return b; }, 12); if (n.object && savesFor(n.object)) { s.remove(); savePart(body, savesFor(n.object)); } dirty();
 }
 function sysParts(body, n) {
@@ -4575,7 +4582,7 @@ const goBack = keyed => travel(past, ahead, keyed), goOn = keyed => travel(ahead
    later code: a part that is gone leads to what held it. The address of the page always has the link of the place you are at. ---- */
 const framed = (() => { try { return self !== top || !/^(https?|file):$/.test(location.protocol); } catch { return true; } })();
 const linkId = n => n.kind === 'system' ? '~' + n.type + '~' + n.name + '~' + n.parent.id : n.id;
-function byLink(id) { if (N.has(id)) return N.get(id); const all = [root]; for (let i = 0; i < all.length && i < 2e5; i++) for (const c of all[i].kids.concat(all[i].sys || [])) { if (linkId(c) === id) return c; all.push(c); } return null; }
+function byLink(id) { if (N.has(id)) return N.get(id); if (id[0] === '~') for (const p of nodes) for (const t of p.sys) if (id.startsWith(linkId(t) + ' > ')) furnish(t); const all = [root]; for (let i = 0; i < all.length && i < 2e5; i++) for (const c of all[i].kids.concat(all[i].sys || [])) { if (linkId(c) === id) { if (isSys(c)) furnish(c); return c; } all.push(c); } return null; }
 const screenMid = () => { const m = room(); return [(m.l - m.r) / 2, (m.t - m.b) / 2]; };
 function linkHere() {
   if (act) return ''; const v = standing(), old = [cx, cy, k], out = [], add = (key, s) => out.push(key + '=' + encodeURIComponent(s).replace(/%2F/g, '/').replace(/%2C/g, ',').replace(/%20/g, '+')); [cx, cy, k] = [v.x, v.y, v.k];
@@ -4678,7 +4685,7 @@ function arrow(dx, dy, linked) {
 /* Into the part you are on. What has nothing inside opens in the sidebar. */
 function enter() {
   if (live()) { live().auto = true; live().keys = true; return dirty(); } land(); if (!hot) return current().code ? undefined : arrow(0, 1); if (hot.link) return hot.link.to && go(hot.link.to); if (picking && pickClick({n: hot})) return; if (routeClick({n: hot})) return;
-  let n = hot, to = n; if (n.kind === 'system') { if (n.side === 'in') { const ls = [...n.links.values()].sort((a, b) => b.count - a.count); to = ls.length ? ls[0].part : n; } else furnish(n); }
+  let n = hot, to = n; if (n.kind === 'system') furnish(n); else to = realPlace(n);
   if (!to.kids.length && !to.code) return choose(n); const q = spot(n); byKey = true; dives = []; const d = dive(to, {x: q.x, y: q.y, w: Math.max(q.w, 40), h: Math.max(q.h, 16)}, q.x + q.w / 2, q.y + q.h / 2); d.wide = openness(to) > .5; d.auto = true; dirty();
 }
 /* Out again: first the card closes, then you go to what holds this place, on the part you came from. */
@@ -4864,7 +4871,7 @@ const tileH = t => t.h * (t.low || 1);
 function deepen(t) { const h = Math.max(t.h * 1.01, t.w * clamp(root.h / root.w, .5, 1.1)); t.low = t.h / h; t.y -= (h - t.h) / 2; t.h = h; }
 /* Fill a tile with its tables. The tiles at the top are filled when the map is loaded, the others when you go in. */
 function furnish(t) {
-  if (!t.ents || t.kids.length) return; const top = t.parent === root, langs = p => { const f = N.get(p); return f ? f.language : p.split('.').pop(); }, {nodes: list, edges, unit} = modelMap(t.ents, langs, top ? '' : t.id + ' '), at = new Map(), was = ASPECT;
+  if (t.kids.length) return; if (!t.ents) return fillPlain(t); const top = t.parent === root, langs = p => { const f = N.get(p); return f ? f.language : p.split('.').pop(); }, {nodes: list, edges, unit} = modelMap(t.ents, langs, top ? '' : t.id + ' '), at = new Map(), was = ASPECT;
   t.unit = unit; t.nativeKind = 'database'; t.outs = []; t.ins = []; t.wired = []; const blank = {pairs: [], sys: [], wired: [], touch: [], marks: [], level: [0, 0, 0, 0, 0], raw: [0, 0, 0, 0, 0], fanin: 0, fans: new Set(), uses: new Set(), usedBy: new Set(), reach: new Set(), testy: false, keepsOf: [], swaps: [], fitsTo: [], keptBy: [], swappedBy: [], fitBy: []};
   for (const r of list) {
     const u = r.twin, n = Object.assign(u ? {kind: u.kind, nativeKind: u.nativeKind, name: u.name, language: u.language, path: u.path, range: u.range, loc: u.loc, signature: u.signature, summary: u.summary, raw: u.raw, level: u.level, peak: u.peak} : {}, r); for (const key in blank) n[key] ??= blank[key];
@@ -5012,6 +5019,7 @@ function usesPart(body, e) {
   const near = usesOf(e); for (const side in SIDES) { const l = near.filter(u => u.side === side); if (!l.length) continue; const slot = el('div', {className: 'rows'}), s = part(body, SIDES[side][0], String(near.count[side]), slot); more(slot, s, l, u => { const b = row(u.n, title(u.n), where(u.n), / and /.test(u.op) ? u.op : side === 'w' && /delete/.test(u.op) ? 'deletes' : ''); return side === 'w' ? hued(b, 'database') : b; }, 6); }
 }
 function chooseModel(n) {
+  if (n.deed) return chooseDeed(n);
   const e = n.ent || (n.parent && n.parent.ent), {top, body} = head(n, title(n), n.about, n.kind === 'folder' ? n.size : n.path ? where(n) : ''), acts = el('div', {className: 'acts'}, el('button', {textContent: 'Go to it', onclick: () => go(n)})), c = e && !e.seen && (N.get(e.node || e.path) || N.get(e.path));
   if (c && !c.store) acts.append(el('button', {textContent: 'See it in the code', title: 'Go to where this is written, on the map', onclick: () => go(c, c.range && c.kind !== 'file' ? 0 : n.fld && n.fld.line || e.line)}));
   if (n.range) { const b = el('button', {textContent: 'Copy code'}); b.onclick = () => navigator.clipboard.writeText(rawSet(n.path).slice(n.range.startLine - 1, n.range.endLine).join('\n')).then(() => b.textContent = 'Copied', () => b.textContent = 'Copying was blocked'); acts.append(b); } acts.append(routeButton(n)); top.append(acts);
@@ -5029,6 +5037,116 @@ function modelPart(body, n) {
   if (!M.model || !tableOf.size) return; const ix = root.tableIndex ||= (() => { const m = new Map(), put = (id, e, op) => { if (!id) return; if (!m.has(id)) m.set(id, new Map()); if (!m.get(id).has(e)) m.get(id).set(e, op); }; for (const e of tableOf.values()) { put(e.node, e, ''); put(e.as, e, ''); } return m; })();
   const list = [...(ix.get(n.id) || [])].filter(([e]) => N.has(e.id)); if (!list.length) return; const slot = el('div', {className: 'rows'}), s = part(body, 'In the database', '', slot); more(slot, s, list, ([e]) => el('button', {className: 'row', title: 'See it in the database', onclick: () => toTable(e)}, el('b', {textContent: e.name}), el('span', {textContent: [words(e.fields.length, 'field'), usedSay(e)].filter(Boolean).join(', ')})), 6);
 }
+/* ---- What is inside an element of "Comes in" or "Outside". A database holds its tables: see model.js. Every other one holds what it is
+   made of: its endpoints, its commands, its jobs, the services it stands for. Each of these is a part with `deed`, and holds the code
+   that answers, sends, reads or writes it, as parts with `twin`, so zooming in always ends in the code itself.
+   An element that stands for one single thing holds that code directly. All of it is made when you go in. ---- */
+const DEEDS = {endpoint: 'endpoint', command: 'command', schedule: 'schedule', record: 'record', event: 'event', screen: 'screen', person: 'person', queue: 'job', cache: 'key', files: 'file', request: 'service', email: 'mail service', database: 'table'};
+const MAINLY = {endpoint: 'Answered by', command: 'Runs', schedule: 'Runs', record: 'Runs on save', event: 'Starts', screen: 'Opens', person: 'Leads to'}, MOSTPLACES = 60;
+/* What one place does with it, as the heading over that place. */
+function deedSides(t) {
+  if (SYS[t.type].side === 'in') return [MAINLY[t.type]]; const op = t.op || '', out = [];
+  if (/handle/.test(op)) out.push('Handled by'); if (/send|publish/.test(op) || t.type === 'queue' && !op) out.push('Sent by'); if (/write|delete|save/.test(op)) out.push('Written by'); if (/read/.test(op)) out.push('Read by'); if (/define/.test(op)) out.push('Defined in');
+  return out.length ? out : [t.type === 'request' ? 'Asked by' : t.type === 'email' ? 'Sent by' : 'Used by'];
+}
+const DEEDORDER = [...new Set(Object.values(MAINLY)), 'Handled by', 'Sent by', 'Asked by', 'Written by', 'Read by', 'Used by', 'Defined in', 'Then reaches'];
+/* What a piece of code goes on to do outside, itself or through what it calls: "reads" with the names it reads. */
+function effectsOf(ts) {
+  const by = new Map(), seen = new Set(); for (const t of ts) for (const r of [...t.n.touch.filter(x => !x.table && SYS[x.type].side === 'out' && (!shares(t) || x.lines && x.lines.some(l => l >= t.lines[0] && l <= (t.end || t.lines[0])))), ...(t.reach || [])]) { const verb = doing(r), what = r.detail || (r.s.unknown ? 'an address known only while it runs' : r.s.name), key = verb + ' ' + what; if (seen.has(key)) continue; seen.add(key); if (!by.has(verb)) by.set(verb, []); by.get(verb).push(what); } return by;
+}
+/* One function can set up several commands or endpoints. Of what it does, only what stands in the lines of this one belongs to it. */
+const shares = t => !!(t.lines && t.lines.length) && new Set(t.n.touch.filter(x => SYS[x.type].side === 'in').map(x => x.type + (x.detail || '') + (x.op || ''))).size > 1 && t.n.range && t.lines[0] > t.n.range.startLine + 1;
+const someOf = (list, most) => list.slice(0, most).join(', ') + (list.length > most ? ' and ' + (list.length - most) + ' more' : '');
+/* The things in one tile, each with the places in the code that belong to it. */
+function deedsOf(tile) {
+  const by = new Map(); for (const {t} of tile.items) { const key = t.type === 'endpoint' ? (t.method || 'ANY') + ' ' + (t.route || '/') : t.type === 'schedule' ? (t.op || '') + ' ' + (t.detail || t.n.id) : t.type === 'command' || t.type === 'screen' ? t.detail || t.n.id : tile.object && t.detail === tile.object ? tile.object : t.system + ' ' + (t.detail || (t.type === 'queue' && /handle/.test(t.op || '') ? t.n.id : '')); if (!by.has(key)) by.set(key, []); by.get(key).push(t); }
+  const one = by.size === 1, several = new Set(tile.items.map(i => i.t.system)).size > 1, out = [];
+  for (const [key, ts] of by) {
+    const t = ts[0], into = tile.side === 'in', name = t.type === 'endpoint' ? t.route || '/' : t.detail || (into || t.type === 'queue' && /handle/.test(t.op || '') ? t.n.name : t.s.unknown ? 'Address unknown' : several || t.type === 'request' || t.type === 'email' ? t.s.name : t.type === 'files' ? 'Path not written in the code' : 'Not named in the code');
+    const sides = new Map(), put1 = (side, n, t, note) => { if (!sides.has(side)) sides.set(side, new Map()); const m = sides.get(side), v = m.get(n); if (!v) m.set(n, {n, lines: [...(t.lines || [])], ops: [note || doing(t)], guess: !!t.guess, via: note ? null : t.via}); else { for (const l of t.lines || []) if (!v.lines.includes(l)) v.lines.push(l); if (!v.ops.includes(note || doing(t))) v.ops.push(note || doing(t)); } };
+    for (const t of ts) for (const side of deedSides(t)) put1(side, t.n, t); if (into) for (const t of ts) for (const r of t.reach) { const last = r.via && r.via[r.via.length - 1]; if (last && last !== t.n) put1('Then reaches', last, {}, doing(r) + ' ' + (r.detail || r.s.name)); }
+    const zones = [...sides].sort((a, b) => DEEDORDER.indexOf(a[0]) - DEEDORDER.indexOf(b[0])).map(([name, m]) => ({name, count: m.size, list: [...m.values()].slice(0, MOSTPLACES), minor: name === 'Then reaches'}));
+    out.push({key, type: t.type, verb: t.type === 'endpoint' ? t.method || 'ANY' : '', name, one, zones, touches: ts, s: t.s, unknown: !!t.s.unknown, says: deedSays(ts, zones, name, one && !tile.mono, tile.name)});
+  }
+  const order = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']; return tile.type === 'endpoint' ? out.sort((a, b) => a.name.localeCompare(b.name, 'en') || order.indexOf(a.verb) - order.indexOf(b.verb)) : out.sort((a, b) => (/not (written|named)/i.test(a.name) - /not (written|named)/i.test(b.name)) || a.name.localeCompare(b.name, 'en'));
+}
+/* What is known of it, as short rows: who, when, with what, and what it sets off. */
+function deedSays(ts, zones, name, one, whole) {
+  const says = [], t = ts[0], into = SYS[t.type].side === 'in', names = z => someOf(z.list.map(v => title(v.n)), 3);
+  if (t.type === 'schedule' && t.op) says.push(['When', cap1(t.op)]); if ((t.type === 'record' || t.type === 'event') && ts.some(x => x.op)) says.push(['When', someOf([...new Set(ts.flatMap(x => (x.op || '').split(', ')).filter(Boolean))], 4)]);
+  if (!into && t.s.unknown) says.push(['Goes to', 'An address the code only knows while it runs']); else if (!into && name !== t.s.name && !one && whole !== t.s.name) says.push(['Part of', t.s.name]);
+  for (const z of zones) if (!z.minor) says.push([z.name, names(z) + (z.list.length === 1 && z.list[0].n.range ? ', in ' + z.list[0].n.path.split('/').pop() + ', line ' + (z.list[0].lines[0] || z.list[0].n.range.startLine) : '')]);
+  if (t.type === 'queue') { const has = s => zones.some(z => z.name === s); if (!has('Sent by')) says.push(['Sent by', 'No place found in this code']); if (!has('Handled by')) says.push(['Handled by', 'No place found in this code']); }
+  if (into) { const sig = ts.length === 1 && group(t.n) === 'function' && !shares(t) && /^\(/.test(inputs(t.n)) ? inputs(t.n).slice(1, -1) : ''; if (sig) says.push(['Takes', sig]); for (const [verb, list] of effectsOf(ts)) says.push([cap1(verb), someOf(list, 6)]); }
+  else { const line = lineOfPlace(zones[0].list[0]); if (zones.length === 1 && zones[0].list.length === 1 && line) says.push(['The code', line]); }
+  if (ts.every(x => x.guess)) says.push(['Note', 'A best guess, read from names alone']); return says;
+}
+const has = list => list.length ? list : undefined;
+const lineOfPlace = v => v && v.lines.length && v.n.path ? (rawSet(v.n.path)[v.lines[0] - 1] || '').trim() : '';
+const deedLine = d => d.type === 'endpoint' || SYS[d.type].side === 'in' ? '→ ' + someOf(d.zones[0].list.map(v => v.n.name), 1) : d.zones.map(z => z.name.toLowerCase() + ' ' + (z.count === 1 ? z.list[0].n.name : words(z.count, 'part'))).join(', ');
+
+/* Fill a tile. More things than can be read side by side stand in groups, one for each file that they are written in. */
+function fillPlain(t) {
+  const deeds = deedsOf(t); if (!deeds.length) return; const at = new Map(), id0 = linkId(t) + ' > ', kids = [], unit = DEEDS[t.type]; t.unit = unit; t.nativeKind = SYS[t.type].one.toLowerCase(); t.outs = []; t.ins = []; t.wired = [];
+  const make = (r, parent) => { const n = {pairs: [], sys: [], wired: [], touch: [], marks: [], level: [0, 0, 0, 0, 0], raw: [0, 0, 0, 0, 0], fanin: 0, fans: new Set(), uses: new Set(), usedBy: new Set(), reach: new Set(), testy: false, keepsOf: [], swaps: [], fitsTo: [], keptBy: [], swappedBy: [], fitBy: [], tally: new Map(), far: new Set(), roles: new Map(), outs: [], ins: [], kids: [], path: '', language: '', loc: 0, about: '', hub: false, ...r, store: t, parent, seq: nextSeq++}; n.all = n.kids; parent.kids.push(n); return n; };
+  const places = (d, parent, id) => { for (const z of d.zones) for (const v of z.list) { const u = v.n, code = lineOfPlace(v), here = z.minor ? someOf(v.ops, 4) : ''; make({id: id + ' ' + z.name + ' ' + u.id, twin: u, zone: z.name, kind: u.kind, nativeKind: u.nativeKind, name: u.name, language: u.language, path: u.path, range: u.range, loc: u.loc, signature: u.signature, summary: u.summary, about: u.about, raw: u.raw, level: u.level, peak: u.peak, takes: u.takes, uses1: z.minor || z.name === 'Handled by' || v.lines[0] === (u.range && u.range.startLine) ? undefined : v.lines, short: z.minor ? '→ ' + someOf(v.ops, 2) : undefined, says: has([...(here ? [['Does', cap1(here)]] : []), ...(v.via && v.via.length ? [['Through', someOf(v.via.map(title), 3)]] : []), ...(code && !z.minor && z.name !== 'Handled by' && SYS[d.type].side === 'out' ? [['Line ' + v.lines[0], code]] : []), ...(v.guess ? [['Note', 'A best guess']] : []), ...(isXml(u) ? u.says || [] : [])])}, parent); } };
+  const about = d => { const n = d.touches[0].n; return SYS[d.type].side === 'in' && n.about && n.summary && new Set(d.touches.map(t => t.n)).size === 1 ? n.about : ''; };
+  const add = (d, parent) => { const n = make({id: id0 + d.key, kind: 'class', nativeKind: unit, name: (d.verb ? d.verb + ' ' : '') + d.name, deed: d, says: d.says, about: about(d), loc: d.zones.reduce((s, z) => s + z.count, 0), path: SYS[d.type].side === 'in' ? d.touches[0].n.path : ''}, parent); const to = '→ ' + d.zones[0].list[0].n.name; n.size = n.stats = SYS[d.type].side === 'in' ? to.length > 34 ? to.slice(0, 33) + '…' : to : words(n.loc, 'place'); places(d, n, n.id); };
+  if (deeds.length === 1) { t.deed = deeds[0]; places(deeds[0], t, id0); t.about = about(t.deed) || (t.unknown ? 'The code does not say where this goes.' : SYS[t.type].say); }
+  else {
+    t.grid = true; t.nativeKind = t.type === 'database' ? 'database' : SYS[t.type].many.toLowerCase(); const by = new Map(); if (deeds.length > 24) for (const d of deeds) { const p = d.touches[0].n.path; if (!by.has(p)) by.set(p, []); by.get(p).push(d); }
+    if (by.size > 1) { const lone = [], stem = p => p.split('/').pop().replace(/(.)\.\w+$/, '$1'), stems = [...by.keys()].map(stem); for (const [p, list] of [...by].sort((a, b) => b[1].length - a[1].length)) { if (list.length < 2) { lone.push(...list); continue; } const name = stems.filter(s => s === stem(p)).length > 1 ? p.split('/').slice(-2, -1).concat(stem(p)).join('/') : stem(p), n = make({id: id0 + 'group ' + p, kind: 'folder', nativeKind: 'group', name, grid: true, path: p, loc: list.length, size: words(list.length, unit)}, t); n.about = plainPath(p); list.forEach(d => add(d, n)); } lone.forEach(d => add(d, t)); }
+    else deeds.forEach(d => add(d, t));
+    const parts = new Set(t.items.map(i => i.t.n)).size; t.about = words(deeds.length, unit) + ', ' + (t.side === 'in' ? 'leading to ' : 'used in ') + words(parts, 'part') + ' of the code.';
+  }
+  t.deeds = deeds; t.all = t.kids; t.stats = t.size = words(deeds.length, unit); const was = ASPECT; ASPECT = innerWidth < 700 ? 1 : 1.3; t.head = 0; place(t, t.x, t.y); ASPECT = was; keepBase(t); spread(t);
+}
+
+/* ---- Laying it out: in rows, as large as they can be. ---- */
+function cellsIn(list, x, y, w, h, shape, most = 1e9) {
+  const m = list.length; let best = null; for (let C = 1; C <= m; C++) { const R = Math.ceil(m / C), cw = Math.min(w / C, h / R * shape * 1.25, most); if (!best || cw > best.cw * 1.02) best = {C, R, cw}; } if (!best) return;
+  const {C, R} = best, cw = w / C, ch = h / R; list.forEach((c, i) => { c.w = Math.min(cw * .93, ch * .86 * Math.max(shape, 2.4), most); c.h = Math.min(ch * .86, c.w / shape * 1.25); c.slot = Math.min(cw, ch * 3.9); c.rx = x + cw * (i % C + .5) - c.w / 2; c.ry = y + ch * (Math.floor(i / C) + .5) - c.h / 2; });
+}
+function deedGrid(n, fw, fh) {
+  const tall = n.w * .034, rim = tall * .3, all = n.kids.every(c => c.deed), U = upper((n.store || n).unit) + 's'; n.zones = [{name: all ? U : 'By file', count: n.kids.length, x: 0, y: 0, w: fw, h: fh, note: '', hue: SYS[(n.store || n).type].hue}];
+  cellsIn(n.kids, rim, tall, fw - rim * 2, fh - tall - rim, n.kids.length > 12 ? 2.2 : 1.7, fw * .46); return [12, 8];
+}
+/* One thing: the code it starts at large, and what that goes on to reach beside it. Outside, each kind of use has its own area. */
+function deedSheet(n, fw, fh) {
+  const zs = n.deed.zones, gap = fw * .02, tall = n.w * .034, rim = tall * .3, share = zs.map(z => (z.minor ? .6 : 1) * (1 + Math.log2(z.list.length) * .35)), sum = share.reduce((a, b) => a + b, 0), all = fw - gap * (zs.length - 1); let x = 0; n.zones = [];
+  zs.forEach((z, i) => { const w = all * share[i] / sum, list = n.kids.filter(c => c.zone === z.name); n.zones.push({name: z.name, count: z.count, x, y: 0, w, h: fh, note: '', minor: z.minor, hue: z.minor ? undefined : SYS[n.deed.type].hue}); cellsIn(list, x + rim, tall, w - rim * 2, fh - tall - rim, list.length === 1 && !z.minor ? w / fh : 1.6); if (list.length === 1 && !z.minor) { const c = list[0]; c.h = fh - tall - rim * 2; c.ry = tall; } x += w + gap; }); return [12, 8];
+}
+
+/* ---- Drawing ---- */
+/* The tile of one thing: what it is called, where it leads, and with more room what is known of it. */
+function deedTile(n, q, a) {
+  const d = n.deed, c = hueOf(d.type); g.globalAlpha = a; if (q.w < 34 || q.h < 10) { if (q.w > 12 && q.h > 8) mark3(d.type, q.x + q.w / 2, q.y + q.h / 2, Math.min(10, q.h * .6), c, 1); return; }
+  const px = clamp(Math.min(q.w * .062, q.h * .3), 7.5, 14), pad = px * .8, big = q.w > 110, x = q.x + pad + (big ? px * 1.5 : 0), w = q.x + q.w - pad - x, rh = px * 1.45, many = Math.floor((q.h - pad * 1.2) / rh); let y = q.y + (many < 2 ? q.h / 2 : pad * .6 + rh / 2);
+  if (big) mark3(d.type, q.x + pad + px * .5, y, px * 1.15, c, 1.2); g.fillStyle = c; const vw = d.verb ? put(d.verb, x, y + .5, px * .86, CODEB) : 0; const nx = x + (vw ? vw + px * .6 : 0); g.fillStyle = P.ink; put(d.verb ? clipStart(d.name, CODEB, px * .86, x + w - nx) || '…' : clipMid(d.name, BOLD, px, x + w - nx), nx, y + .5, d.verb ? px * .86 : px, d.verb ? CODEB : BOLD); if (many < 2) return;
+  y += rh; g.fillStyle = P.soft; put(clip(deedLine(d), CODE, px * .8, w), x, y, px * .8, CODE); const into = SYS[d.type].side === 'in', rest = n.says.filter(([k]) => into ? !Object.values(MAINLY).includes(k) : /code|Part of|When|Note/.test(k)); for (let i = 0; i < Math.min(many - 2, rest.length); i++) { y += rh; g.fillStyle = c; const s = rest[i], l = put(s[0].toLowerCase(), x, y, px * .76, CODE, w * .4); g.fillStyle = P.soft; put(clip(s[1], TEXT, px * .82, w - l - px * .6), x + l + px * .6, y, px * .82, TEXT); }
+  const f = codeOfDeed(d), e = px * .74, lh = e * 1.45, free = Math.min(f ? f.count : 0, Math.floor((q.y + q.h - y - rh * 1.2) / lh)); if (free < 3) return; y += rh * .7; g.fillStyle = P.line; g.fillRect(q.x + pad, y, q.w - pad * 2, 1); y += lh * .8; const cw = textW('0', CODE) * e; g.save(); g.beginPath(); g.rect(q.x, q.y, q.w - pad, q.h); g.clip(); g.globalAlpha = a * .8;
+  for (let i = 0; i < free; i++) for (const [col, s, colour] of lineRuns(f.n, f.line + i)) { if ((col - f.ind) * cw > q.w) break; g.fillStyle = P[colour]; put(s, q.x + pad + (col - f.ind) * cw, y + i * lh, e, CODE); } g.restore();
+}
+/* What is known, at the right of the heading of an open one. */
+function deedFacts(n, x, y, w, u, o) { const says = n.deed.says; for (let i = 0; i < Math.min(5, says.length); i++) { g.fillStyle = hueOf(n.deed.type); const l = put(says[i][0], x, y + i * 20 * u, 11 * u, CODE, 96 * u, o); g.fillStyle = P.ink; put(clip(says[i][1], TEXT, 12.5 * u, w - 104 * u), x + 104 * u, y + i * 20 * u, 12.5 * u, TEXT, undefined, o); } }
+
+/* The code to show of it before you go in: the function that answers, or the very lines that use what is outside. */
+function codeOfDeed(d) {
+  if (d.from !== undefined) return d.from; const v = d.zones.flatMap(z => z.list).find(v => v.n.range && v.n.path && !isXml(v.n) && v.n.kind !== 'file'); if (!v) return d.from = null; const r = v.n.range, L = v.lines[0], inner = L > r.startLine && L <= r.endLine, line = SYS[d.type].side === 'in' && !(inner && shares(d.touches[0])) || !inner ? r.startLine : L, end = Math.min(r.endLine, line + 39), l = lineSet(v.n.path); const deep = s => s.length - s.trimStart().length, ind = deep(l[line - 1] || ''); let last = line; for (let i = line; i <= end; i++) { const s = l[i - 1] || ''; if (s.trim() && deep(s) < ind) break; if (s.trim()) last = i; }
+  return d.from = {n: v.n, line, count: last - line + 1, ind: Math.max(0, ind - (v.n.ind || 0))};
+}
+const deedNodes = n => n.firstDeeds ||= n.kids.flatMap(function all(c) { return c.deed ? [c] : c.kids.flatMap(all); });
+
+/* ---- The sidebar ---- */
+function deedPart(body, d) {
+  part(body, 'About it', '', el('dl', {className: 'doc1'}, ...d.says.flatMap(([a, b]) => [el('dt', {textContent: a}), el('dd', {textContent: b})])));
+  for (const z of d.zones) { const slot = el('div', {className: 'rows'}), s = part(body, z.name, String(z.count), slot); more(slot, s, z.list, v => { const b = hued(row(v.n, title(v.n), [v.lines[0] ? plainPath(v.n.path) + ', line ' + v.lines[0] : where(v.n), v.via && v.via.length ? 'through ' + title(v.via[v.via.length - 1]) : '', v.guess ? 'best guess' : ''].filter(Boolean).join(', '), z.minor ? '' : v.ops[0]), d.type); if (z.minor) b.title = someOf(v.ops, 9); if (v.lines[0]) b.onclick = () => go(v.n, v.lines[0]); return b; }, 10); }
+}
+function gridPart(body, n) { const slot = el('div', {className: 'rows'}), list = deedNodes(n), s = part(body, upper(n.unit) + 's', String(list.length), slot); more(slot, s, list, c => hued(row(c, c.deed.name, deedLine(c.deed), c.deed.verb), n.type), 14); }
+function chooseDeed(n) {
+  const {top, body} = head(n, n.name, n.about || SYS[n.deed.type].say, n.path ? plainPath(n.path) : n.deed.s.name), first = n.deed.zones[0].list[0].n; top.append(el('div', {className: 'acts'}, el('button', {textContent: 'Go to it', onclick: () => go(n)}), el('button', {textContent: 'See the code', title: 'Go to this code at its own place on the map', onclick: () => go(first)})));
+  $('panel').style.setProperty('--mark', 'var(--' + SYS[n.deed.type].hue + ')'); deedPart(body, n.deed); dirty();
+}
 /* ---- The route between two parts: how one reaches the other, over calls, web requests, messages and tables. Both ends are picked
    on the map or by name. The route is read from the same links as the rest of the map, so it says what can happen, not what did.
    Calls count as near; what only names, imports or holds something is far, so such a step is taken only where no call leads on. ---- */
@@ -5037,7 +5155,7 @@ const NEAR = {next: 1, calls: 2, asks: 2, sends: 2, readies: 2, fires: 2, runs: 
 /* Steps that are no proof that one sets off the other. */
 const LOOSE = new Set(['points', 'holds', 'names', 'extends', 'imports']);
 /* A part stands for itself, whatever copy of it was picked: a field for its table, code beside a table for that code. */
-function routeEnd(n) { if (n.twin) return n.twin; if (n.fld || n.def) n = n.parent; return n.ent && N.get(n.ent.id) || n; }
+function routeEnd(n) { if (n.twin) return n.twin; if (n.deed && !isSys(n)) return n.deed.zones[0].list[0].n; if (n.fld || n.def) n = n.parent; return n.ent && N.get(n.ent.id) || n; }
 /* All that can be the start or the end when this part is picked: everything in it. */
 function routeParts(n) {
   const out = new Set(); if (isSys(n)) { out.add(n); for (const e of n.ents || []) if (N.has(e.id)) out.add(N.get(e.id)); return out; }
