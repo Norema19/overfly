@@ -92,7 +92,7 @@ Move the boxes and change the words by hand, and save a drawing as a picture wit
 - **Review changes:** `overfly --changes` shows your uncommitted work on the map, and `overfly --changes main` compares with a branch.
 - **Edit code** in its card. You see the change before it is saved, and you can undo it.
 - **Ask a question:** your AI writes an answer, or a story that shows you round the map. Under each sentence stands what Overfly itself found in the code, and what the code does not show says "not proven".
-- **Have a part explained** by any AI service with your own key, a model on your own computer, or Claude Code. It is off until you choose one under **Explore**.
+- **Have a part explained** by any AI service with your own key, or by a model on your own computer. It is off until you choose one under **Explore**.
 - **Keep or pass on a map:** `overfly --page` writes it as one file. That file has the source code in it, so mind who gets it.
 
 [The manual](codemap/README.md) has all of it, and `overfly --help` lists the options.
@@ -101,11 +101,11 @@ Move the boxes and change the words by hand, and save a drawing as a picture wit
 
 ## Connect your AI
 
-Flows, sequences, states, timelines, answers, stories and scenarios are made by the AI tool you already use. In the folder of your project, for Claude Code:
+Flows, sequences, states, timelines, answers, stories and scenarios are made by the AI tool you already use. Any tool that takes a local (stdio) MCP server will do. Many of them read it from a settings file, in this form:
 
-    claude mcp add overfly -- overfly --mcp
+    {"mcpServers": {"overfly": {"command": "overfly", "args": ["--mcp", "/full/path/of/your/project"]}}}
 
-In another AI tool, add `overfly --mcp` as a local (stdio) MCP server. Then ask in your own words, such as "Draw with Overfly how someone signs in".
+Others have a command or a form for it: fill in the command `overfly`, and the arguments `--mcp` and the full path of your project. Then ask in your own words, such as "Draw with Overfly how someone signs in".
 
 ## What to expect
 

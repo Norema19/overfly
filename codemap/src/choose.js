@@ -1,4 +1,4 @@
-/* ---- Which AI explains the code: none, Claude Code, a service with your own key, or a model on your computer. The command keeps the choice
+/* ---- Which AI explains the code: none, a service with your own key, a model on your computer, or an AI tool there. The command keeps the choice
    (ai.js there). A key goes from this field to the command and never comes back: the page only knows that there is one. ---- */
 let mindAt = null;                                     /* what is filled in, while the box is open */
 const mindSet = () => M.live.ai, mindOf = id => mindSet().services.find(s => s.id === id);

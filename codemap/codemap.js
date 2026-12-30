@@ -47,9 +47,8 @@ const HELP = `Usage: overfly [<folder> ...] [options]
       --story "<name>"  open the page on a guided story: a walk over the map, stop by stop
       --mcp             let an AI look things up in the map and build flows from what it finds, write answers and guided
                         stories in which every claim is looked up in the code, or write a scenario that only you can
-                        run. An AI tool starts this by itself, as a local (stdio) MCP server. For Claude Code, in the folder of the
-                        project:
-                        claude mcp add overfly -- overfly --mcp
+                        run. An AI tool starts this by itself, as a local (stdio) MCP server: add it
+                        there with the command "overfly" and the arguments "--mcp" and the full path of the project
       --diagram-guide   what makes a drawn flow, an answer or a story, and how to write one by hand
       --compare         open the page on its last two runs side by side, to see where their paths split
       --python <path>   the Python that runs a single function from the page (default: python3)
@@ -57,8 +56,8 @@ const HELP = `Usage: overfly [<folder> ...] [options]
       --java <path>     the java that runs a single method from the page (default: java)
       --lldb <path>     the LLDB that records Rust programs (default: lldb)
       --live            keep running. This is what overfly does by itself; "node codemap.js" writes a page without it
-      --ai              switch on explanations in plain words, by the AI you chose in the page (Explore, "AI explanations"), or by
-                        Claude Code when you chose none. What you press "Explain" on is sent to that AI. Off until you choose
+      --ai              switch on explanations in plain words, by the AI you chose last in the page (Explore, "AI explanations").
+                        What you press "Explain" on is sent to that AI. Off until you choose
       --no-ai           leave them off this time
       --ai-url <url>    use this AI service this time: https://api.openai.com/v1, http://localhost:11434 for Ollama, and so on.
                         Its key is the one kept from the page, or the one in the environment variable OVERFLY_AI_KEY

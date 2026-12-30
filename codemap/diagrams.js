@@ -72,8 +72,7 @@ const GUIDE = `How to draw a flow for Overfly
 
 The best way is to let your AI build it with the tools of Overfly, which only take what is in the code:
 
-  claude mcp add overfly -- overfly --mcp        for Claude Code, in the folder of the project
-  or run "overfly --mcp <folder>" as a local (stdio) MCP server in any other AI tool
+  add "overfly --mcp <folder>" as a local (stdio) MCP server to the AI tool you use
 
 Then describe the process to it. By hand, a flow is a JSON file in the project: ${HOME}/<name>.json
 

@@ -3,8 +3,8 @@
  * Parts of the code explained in plain words by an AI, for the map. Off until someone chooses an AI (ai.js), and even then
  * nothing leaves this computer until they press "Explain" on a part.
  *
- * The AI gets text and gives text: no tools, no files. When it is Claude Code, the `claude` command that is installed and signed in on
- * this computer, it gets none of your settings either. What it wrote is kept on this computer, so that the same code is not sent twice.
+ * The AI gets text and gives text: no tools, no files. When it is an AI tool that is installed and signed in on
+ * this computer (so far Claude Code), it gets none of your settings either. What it wrote is kept on this computer, so that the same code is not sent twice.
  */
 const fs = require('fs'), os = require('os'), path = require('path'), {createHash} = require('crypto'), {spawn} = require('child_process');
 const {folder} = require('./saved.js'), {Plain} = require('./ai.js');
