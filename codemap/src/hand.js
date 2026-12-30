@@ -55,24 +55,24 @@ function handShift(c, dx, dy) { c.x += dx; c.y += dy; for (const o of c.kids) ha
 
 /* ---- What is changed. A change is {what, …}, the same as the command takes; handBack gives the one that puts it back. ---- */
 const handOrder = d => d.parts.map(p => p.id), handWas = (o, fields, q) => { const w = {...o.was}; for (const f of fields) if (typeof q[f] === 'string' && q[f] !== (o[f] || '')) { if (typeof w[f] !== 'string') w[f] = o[f] || ''; else if (w[f] === q[f]) delete w[f]; } if (Object.keys(w).length) o.was = w; else delete o.was; };
-const handFreeWhen = d => isStates(d) || isSketch(d);
+const handFreeWhen = d => isStates(d);
 function handBack(d, q) {
   if (q.what === 'layout') return {what: 'layout', layout: d.layout ? {...d.layout} : null}; if (q.what === 'order') return {what: 'order', order: handOrder(d)}; if (q.what === 'title') return {what: 'title', title: d.title, about: d.about || ''}; if (q.what === 'area') return {what: 'area', area: q.name, name: q.area};
   if (q.what === 'part') { const p = partOf1(d, q.id); return {what: 'part', id: q.id, name: p.name, say: p.say || ''}; } const s = d.steps[q.i]; return {what: 'step', i: q.i, say: s.say || '', ...(handFreeWhen(d) ? {when: s.when || ''} : {})};
 }
 /* The change with what the page shows now, so that the command can see whether the file still says so. */
 function handAsk(d, q) {
-  const {i, ...ask} = q, now1 = handBack(d, q), out = {...ask, key: d.key, sketch: isSketch(d)}; if (q.what === 'title') out.seen = {title: d.title, about: d.about || ''}; if (q.what === 'part') out.seen = {name: now1.name, say: now1.say};
+  const {i, ...ask} = q, now1 = handBack(d, q), out = {...ask, key: d.key}; if (q.what === 'title') out.seen = {title: d.title, about: d.about || ''}; if (q.what === 'part') out.seen = {name: now1.name, say: now1.say};
   if (q.what === 'step') { const s = d.steps[i], same = d.steps.filter(o => o.from === s.from && o.to === s.to && o.say === s.say); Object.assign(out, {from: s.from, to: s.to, nth: same.indexOf(s), of: same.length, seen: now1}); } return out;
 }
 function handApply(d, q) {
   if (q.what === 'layout') { if (q.layout) d.layout = q.layout; else delete d.layout; } else if (q.what === 'order') { const by = new Map(d.parts.map(p => [p.id, p])); d.parts.splice(0, d.parts.length, ...q.order.map(id => by.get(id))); seqRows1.delete(d); }
   else if (q.what === 'title') { d.title = q.title; d.about = q.about; } else if (q.what === 'area') { d.areas = (d.areas || []).map(a => a === q.area ? q.name : a); for (const p of d.parts) if (p.area === q.area) p.area = q.name; }
-  else { const o = q.what === 'part' ? partOf1(d, q.id) : d.steps[q.i], fields = q.what === 'part' ? ['name', 'say'] : ['say', 'when']; if (!isSketch(d)) handWas(o, fields, q); for (const f of fields) if (typeof q[f] === 'string') o[f] = q[f]; }
+  else { const o = q.what === 'part' ? partOf1(d, q.id) : d.steps[q.i], fields = q.what === 'part' ? ['name', 'say'] : ['say', 'when']; handWas(o, fields, q); for (const f of fields) if (typeof q[f] === 'string') o[f] = q[f]; }
 }
 let handLine = Promise.resolve();
 function handSend(ask) { if (!handSaves()) return Promise.resolve({}); return handLine = handLine.then(() => editAsk(ask, '/drawing')).then(r => r.off ? {error: 'Overfly is no longer running in your terminal, so this was not written.'} : r); }
-const handList = d => { const id = (isSketch(d) ? 's ' : 'f ') + d.key; if (!handPast.has(id)) handPast.set(id, []); return handPast.get(id); };
+const handList = d => { const id = d.key; if (!handPast.has(id)) handPast.set(id, []); return handPast.get(id); };
 /* Places are seen at once and written after that. Words are written first, so that nothing typed is lost when that fails. */
 async function handDo(q, {back, done, undo} = {}) {
   const d = hand.L.inflow, moves = /^(layout|order)$/.test(q.what), list = handList(d), ask = handAsk(d, q); back ||= handBack(d, q); if (moves && !done) { handApply(d, q); handLay(hand.L); moveTo(fitAll(hand.L)); } if (moves) { undo ? list.pop() : list.push(back); handBar(); }
@@ -85,7 +85,7 @@ async function handUndo() { if (!hand || hand.busy) return; handShut(); const l 
 function handAgain() {
   if (!mask) return; const held = [cx, cy, k], mode = hand, roads = [past, ahead].map(l => l.map(v => ({...v, sel: v.sel && v.sel.id, at: v.at && v.at.id}))), shown1 = !$('panel').hidden, box = $('panel').querySelector('.body'), top = box ? box.scrollTop : 0, id = hand && hand.L.id;
   /* The bar of this mode takes no part in the size of the map. */
-  land(); hand = null; maskAgain({key: mask.d.key, sketch: isSketch(mask.d), lv: mask.lv.id, step: mask.step, view: heldView()}); hand = mode; [cx, cy, k] = held; mask.laps = 9; [past, ahead].forEach((l, i) => { l.length = 0; l.push(...roads[i].map(v => ({...v, sel: v.sel ? N.get(v.sel) || null : v.sel, at: v.at ? N.get(v.at) || null : v.at}))); }); backs();
+  land(); hand = null; maskAgain({key: mask.d.key, lv: mask.lv.id, step: mask.step, view: heldView()}); hand = mode; [cx, cy, k] = held; mask.laps = 9; [past, ahead].forEach((l, i) => { l.length = 0; l.push(...roads[i].map(v => ({...v, sel: v.sel ? N.get(v.sel) || null : v.sel, at: v.at ? N.get(v.at) || null : v.at}))); }); backs();
   if (!shown1) { $('panel').hidden = true; document.body.classList.remove('open'); } else { const b = $('panel').querySelector('.body'); if (b) b.scrollTop = top; } if (hand) { hand.L = N.get(id) || root; hand.over = null; handBar(); } $('hint').style.opacity = 0; dirty();
 }
 
@@ -163,7 +163,7 @@ addEventListener('keydown', e => {
 /* ---- The words, in a small form beside what they belong to ---- */
 /* What stands behind the words in the code, and what the words do not change. */
 function handProof(d, t) {
-  if (isSketch(d)) return ['', 'This is a sketch: no code stands behind it.']; if (t.what === 'part') { const p = partOf1(d, t.id); return p.logic ? [logicText(p.logic) + ', line ' + p.logic.line, 'This is what the code asks or does here. Your words do not change it.'] : [p.state || p.ids.slice(0, 3).map(id => /^table /.test(id) ? 'table ' + (p.tables.find(x => x.id === id) || {}).name : id.replace('#', ', ')).join('; ') || p.system || '', p.ids.length || p.state ? 'It stands for this in the code. Your words do not change that.' : '']; }
+  if (t.what === 'part') { const p = partOf1(d, t.id); return p.logic ? [logicText(p.logic) + ', line ' + p.logic.line, 'This is what the code asks or does here. Your words do not change it.'] : [p.state || p.ids.slice(0, 3).map(id => /^table /.test(id) ? 'table ' + (p.tables.find(x => x.id === id) || {}).name : id.replace('#', ', ')).join('; ') || p.system || '', p.ids.length || p.state ? 'It stands for this in the code. Your words do not change that.' : '']; }
   const s = d.steps[t.i], [how] = stepProof(s, d); return [(s.when && !handFreeWhen(d) ? upper(s.when) + ': ' : '') + how + (s.line ? ', line ' + s.line : '') + (s.text ? '\n' + s.text : ''), `The code proves this ${stepWord(d)}, not your words for it. Keep them true to this line.`];
 }
 function handForm(t) {

@@ -2,7 +2,7 @@
 /* Drawings that a person changes by hand in the page: where the boxes stand, and the words. What a drawing claims about the code is never
    touched here: not who a step goes from and to, not its answer in a flow, not its line. So a step stays exactly as proven as it was. The words are
    another matter, no line proves those. When someone changes the words of a flow, states or a sequence, the file keeps in "was" what they were
-   before, and the page says next to the step that they were changed. A sketch proves nothing, so there it needs no such mark. */
+   before, and the page says next to the step that they were changed. */
 const text = (v, most = 400) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, most) : '', list = v => Array.isArray(v) ? v : [], isOne = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const MOST = {title: 120, about: 400, name: 60, say: 200, when: 40, area: 40}, FAR = 1000;
 class Refused extends Error {}
@@ -18,7 +18,7 @@ const wasOf = (v, fields) => { if (!isOne(v)) return null; const out = {}; for (
 function pairs(raw, steps) { const all = stepsOf(raw), used = new Set(); return steps.map(s => { const j = all.findIndex((r, j) => !used.has(j) && isOne(r) && String(r.from) === s.from && String(r.to) === s.to && text(r.say, MOST.say) === s.say); used.add(j); return all[j]; }); }
 /* A checked drawing `d` with what was done to it by hand, as its file `raw` has it. */
 function seen(raw, d) {
-  if (!isOne(raw)) return d; const at = d.type === 'sequence' ? null : layoutOf(raw.layout, d.parts.map(p => p.id)); if (at) d.layout = at; if (d.type === 'sketch') return d;
+  if (!isOne(raw)) return d; const at = d.type === 'sequence' ? null : layoutOf(raw.layout, d.parts.map(p => p.id)); if (at) d.layout = at;
   const by = new Map(partsOf(raw).map(p => [idOf(p), p])); for (const p of d.parts) { const was = by.has(p.id) && wasOf(by.get(p.id).was, ['name', 'say']); if (was) p.was = was; }
   pairs(raw, d.steps).forEach((r, i) => { const was = r && wasOf(r.was, ['say', 'when']); if (was) d.steps[i].was = was; }); return d;
 }
@@ -40,7 +40,7 @@ const told = raw => [...partsOf(raw).filter(p => isOne(p) && isOne(p.was)).map(p
 
 /* One change from the page, made in what the file has. `q.seen` are the words that the page showed: when the file has others by now, nothing is done. */
 function change(raw, q) {
-  const out = JSON.parse(JSON.stringify(raw)), marks = out.type !== 'sketch', gone = what => { throw new Refused(`${what} is different in the file by now. Nothing was written. Reload the page to see the drawing as it is.`); };
+  const out = JSON.parse(JSON.stringify(raw)), gone = what => { throw new Refused(`${what} is different in the file by now. Nothing was written. Reload the page to see the drawing as it is.`); };
   const put = (o, fields, was) => { if (!isOne(q.seen)) throw new Refused('It does not say what the words were.'); for (const f of fields) if (text(o[f], MOST[f]) !== text(q.seen[f], MOST[f])) gone('This');
     for (const f of fields) { if (typeof q[f] !== 'string') continue; const v = text(q[f], MOST[f]), old = text(o[f], MOST[f]); if (v === old) continue; if (was) { const w = isOne(o.was) ? o.was : {}; if (typeof w[f] !== 'string') w[f] = old; else if (text(w[f], MOST[f]) === v) delete w[f]; if (Object.keys(w).length) o.was = w; else delete o.was; } if (v) o[f] = v; else delete o[f]; } };
   if (out.type === 'timeline' || Array.isArray(out.events)) throw new Refused('A timeline cannot be changed by hand.');
@@ -48,12 +48,12 @@ function change(raw, q) {
   else if (q.what === 'order') { const who = partsOf(out), by = new Map(who.map(p => [idOf(p), p])), ids = list(q.order); if (out.type !== 'sequence') throw new Refused('Only who takes part in a sequence has an order.'); if (ids.length !== who.length || new Set(ids).size !== ids.length || !ids.every(id => by.has(id))) gone('Who takes part'); out.who = ids.map(id => by.get(id)); }
   else if (q.what === 'title') { if (!text(q.title)) throw new Refused('A drawing needs a title.'); put(out, ['title', 'about'], false); }
   else if (q.what === 'area') { const to = text(q.name, MOST.area), from = text(q.area, MOST.area), all = new Set([...list(out.areas), ...partsOf(out).map(p => isOne(p) ? p.area : '')].map(a => text(a, MOST.area)).filter(Boolean)); if (!to) throw new Refused('An area needs a name.'); if (!all.has(from)) gone('This area'); if (to !== from && all.has(to)) throw new Refused(`There is an area "${to}" already.`); if (Array.isArray(out.areas)) out.areas = out.areas.map(a => text(a, MOST.area) === from ? to : a); for (const p of partsOf(out)) if (isOne(p) && text(p.area, MOST.area) === from) p.area = to; }
-  else if (q.what === 'part') { const p = partsOf(out).find(p => idOf(p) === q.id); if (!p) gone('This part'); if (!text(q.name)) throw new Refused('A part needs a name.'); const id = idOf(p); if (!text(p.name)) p.name = id; p.id = id; put(p, ['name', 'say'], marks); }
+  else if (q.what === 'part') { const p = partsOf(out).find(p => idOf(p) === q.id); if (!p) gone('This part'); if (!text(q.name)) throw new Refused('A part needs a name.'); const id = idOf(p); if (!text(p.name)) p.name = id; p.id = id; put(p, ['name', 'say'], true); }
   else if (q.what === 'step') {
     const same = stepsOf(out).filter(s => isOne(s) && String(s.from) === q.from && String(s.to) === q.to && text(s.say, MOST.say) === text(isOne(q.seen) ? q.seen.say : '', MOST.say)), s = same[q.nth]; if (!s || same.length !== q.of) gone('This step');
-    /* The answer of a step in a flow and the condition of a message belong to the code. In states and sketches they are only words. */
-    const free = /^(states|sketch)$/.test(out.type); if (!text(q.say) && !(free ? text(q.when) : s.when !== undefined)) throw new Refused('A step needs words.'); const say = text(q.say, MOST.say);
-    if (out.type === 'sketch') for (const r of list(out.refused)) if (isOne(r) && r.from === s.from && r.to === s.to && text(r.say, MOST.say) === text(s.say, MOST.say)) r.say = say; put(s, free ? ['say', 'when'] : ['say'], marks);
+    /* The answer of a step in a flow and the condition of a message belong to the code. In states they are only words. */
+    const free = out.type === 'states'; if (!text(q.say) && !(free ? text(q.when) : s.when !== undefined)) throw new Refused('A step needs words.');
+    put(s, free ? ['say', 'when'] : ['say'], true);
   } else throw new Refused('That cannot be changed by hand.'); return out;
 }
 /* From the page into the file. `D` is diagrams.js or a stand-in for it. */

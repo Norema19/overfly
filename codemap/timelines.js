@@ -1,7 +1,7 @@
 'use strict';
 /* Timelines: when something happened to the code. Each event is a commit or a tag of the project, and its moment is read from git, never from
    whoever draws it. The code of an event is what is still there of it: the lines that git says this commit wrote last. What git cannot show, such as
-   an outage, a meeting or a plan, is refused here. That can be drawn as a sketch, which says on the drawing that nothing proves it. */
+   an outage, a meeting or a plan, is refused here. */
 const fs = require('fs'), os = require('os'), path = require('path'), {createHash} = require('crypto'), {execFileSync} = require('child_process'), {git, later} = require('./git.js'), saved = require('./saved.js');
 const MOSTEVENTS = 40, MOSTFILES = 12, MOSTPIECES = 6, DAY = 864e5;
 const RULES = `An event is a commit or a tag of this project. Nothing else can prove when something happened, so an alert, a meeting, a deadline or a plan is
@@ -100,7 +100,7 @@ function check(d, data, F, root) {
   for (const [i, e] of events.slice(0, MOSTEVENTS).entries()) {
     if (!e || typeof e !== 'object') { bad(`event ${i + 1} is not an object`); continue; } const name = text(e.name, 80), say = text(e.say, 200), no = `event ${i + 1}`; let id = text(e.id, 60) || name || no; if (ids.has(id)) { if (e.id !== undefined) { bad(`two events have the id "${id}"`); continue; } id += ' ' + (i + 1); } ids.add(id); if (!name) bad(`${no} has no "name"`);
     const refuse = why => { out.refused.push({from: id, to: id, say: name, no: i + 1, why}); bad(`${no}, "${name}", is not proven by git: ${why}`); }, tag = text(e.tag, 200), hash = text(e.commit, 200), proof = e.proof && typeof e.proof === 'object' ? e.proof : null; let c = null, iso = '', changed = '';
-    if (!tag && !hash) { refuse('it names no "commit" and no "tag", and only these prove when something happened. What git cannot show, such as an outage or a plan, can only be drawn with save_sketch'); continue; } if (tag && hash) { refuse('it names a commit and a tag. Take the one that it is about'); continue; }
+    if (!tag && !hash) { refuse('it names no "commit" and no "tag", and only these prove when something happened. What git cannot show, such as an outage or a plan, cannot be drawn'); continue; } if (tag && hash) { refuse('it names a commit and a tag. Take the one that it is about'); continue; }
     if (tag) { const t = (tags ||= tagsOf(root)).find(t => t.tag === tag); if (!t) { refuse(`there is no tag "${tag}"${tags.length ? '. The last ones: ' + tags.slice(-6).map(t => t.tag).join(', ') : ', and there are no other tags either'}${part1 ? '. This copy has only a part of the history' : ''}`); continue; } c = commitOf(root, t.commit); iso = t.iso; }
     else { if (!HASH.test(hash)) { refuse(`"${hash}" is not the hash of a commit. A branch does not count, because it moves`); continue; } const full = line(root, ['rev-parse', '--verify', '--quiet', hash + '^{commit}']); c = full && commitOf(root, full); if (!c) { refuse(`git has no commit ${hash} here${part1 ? '. This copy has only a part of the history: "git fetch --unshallow" gets the rest' : ''}`); continue; } iso = c.iso; }
     if (!c || Number.isNaN(Date.parse(iso))) { refuse('git gives no moment for it'); continue; } const key = c.commit + (tag ? ' ' + tag : ''); if (used.has(key)) { refuse(`event ${used.get(key)} is the same ${tag ? 'tag' : 'commit'}`); continue; }
@@ -150,24 +150,4 @@ function history(root, data, F, {code, words: find, since, until, limit}) {
   if (!all.length && !tags.length) return `Nothing in the history fits.${note}`; return [tags.length ? `Tags (${tags.length}), the oldest first:\n${cut(tags.map(t => `${t.tag}  ${t.iso}  on ${t.commit.slice(0, 10)}`)).join('\n')}` : '', all.length ? `Commits (${all.length}${all.length === 5000 ? ' or more' : ''})${paths.length ? ' of ' + paths[0] : q ? ` with "${q}"` : ' on the main line'}, the oldest first:\n${cut(all.map(row)).join('\n')}` : ''].filter(Boolean).join('\n\n') + note;
 }
 
-/* ---- A timeline without proof, for a sketch: what someone tells, such as a plan or an outage. ---- */
-const KINDS = ['change', 'alert', 'action', 'recovery', 'plan'], IDEAS = `A timeline can be a sketch as well: "events" in the place of "parts" and "steps", for what git does not know, such as a plan or an outage that the user tells about.
-events   "name", "say", "lane" (one of "lanes", the rows from top to bottom), "kind" (${KINDS.join(', ')}) and "at": 2027, 2027-03, 2027-03-15, or a moment
-         with its time zone such as 2027-03-15T10:05:00+01:00. All of them have a time of day or none has. Never make up a moment: ask the user, or
-         leave the event out.
-zone     The time zone to show moments in, such as Europe/Paris.`;
-function momentOf(v) {
-  const s = text(typeof v === 'number' ? String(v) : v, 40); let m = /^(\d{4})(?:-(\d\d)(?:-(\d\d))?)?$/.exec(s); if (m) { const t = new Date(Date.UTC(+m[1], (m[2] || 1) - 1, m[3] || 1)); return t.toISOString().startsWith(s) ? {when: +t, by: m[3] ? 'day' : m[2] ? 'month' : 'year', at: s} : {no: `"${s}" is no date`}; }
-  m = /^(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.exec(s); if (!m) return {no: /T\d/.test(s) ? `"${s}" does not say its time zone. End it with Z or, for example, +01:00` : `"${s}" is no moment. Write 2027, 2027-03, 2027-03-15 or 2027-03-15T10:05:00+01:00`}; const day = new Date(m[1] + 'T00:00:00Z'), t = Date.parse(s); return Number.isNaN(t) || Number.isNaN(+day) || !day.toISOString().startsWith(m[1]) ? {no: `"${s}" is no moment`} : {when: t, by: 'time', at: s};
-}
-/* Fills in a sketch that has events. */
-function idea(raw, out, bad, coded) {
-  out.form = 'timeline'; out.areas = many(raw.lanes).map(a => text(a, 40)).filter(Boolean); const z = zoneOf(raw.zone), events = many(raw.events), ids = new Set(), were = many(raw.refused).filter(r => r && typeof r === 'object'), all = []; if (z.no) bad(z.no); else if (z.zone) out.zone = z.zone; if (many(raw.parts).length || many(raw.steps).length) bad('it has "events", so it can have no "parts" and "steps"'); if (!events.length) bad('it has no "events"'); if (events.length > MOSTEVENTS) bad(`it has ${events.length} events; more than ${MOSTEVENTS} cannot be read`);
-  for (const [i, e] of events.slice(0, MOSTEVENTS).entries()) {
-    const no = `event ${i + 1}`; if (!e || typeof e !== 'object') { bad(no + ' is not an object'); continue; } const name = text(e.name, 80), kind = text(e.kind, 20), m = momentOf(e.at), has = [...coded(e).filter(f => f !== 'at'), ...['commit', 'tag', 'since'].filter(f => e[f] !== undefined)]; let id = text(e.id, 60) || name || no; if (ids.has(id)) id += ' ' + (i + 1); ids.add(id);
-    if (!name) bad(no + ' has no "name"'); if (has.length) bad(`${no} has "${has.join('", "')}". A sketch cannot name code or commits. What a commit proves belongs in a timeline that is no sketch`); if (kind && !KINDS.includes(kind)) bad(`${no} has the kind "${kind}". There are: ${KINDS.join(', ')}`); if (m.no) { bad(`${no}: ${e.at === undefined ? 'it has no "at"' : m.no}`); continue; }
-    const q = {id, name, say: text(e.say, 200), area: text(e.lane, 40), kind: KINDS.includes(kind) ? kind : '', idea: true, system: '', when: m.when, by: m.by, at: m.at, ids: [], tables: [], gone: []}, r = were.find(r => r.from === id && text(r.say, 200) === name); if (q.area && !out.areas.includes(q.area)) out.areas.push(q.area); all.push([q, i, r]);
-  }
-  if (new Set(all.map(([q]) => q.by === 'time')).size > 1) bad('some events have a time of day and others do not, so they cannot stand on one line'); all.sort(([a, i], [b, j]) => a.when - b.when || i - j); for (const [q, , r] of all) { if (!q.area && out.areas.length) q.area = out.areas[0]; out.parts.push(q); out.steps.push({from: q.id, to: q.id, say: q.name, how: 'idea', via: [], ...(r ? {refused: text(r.why, 400) || 'git does not prove it'} : {})}); } return out;
-}
-module.exports = {check, plain, proves, report, history, idea, momentOf, RULES, IDEAS, KINDS};
+module.exports = {check, plain, proves, report, history, RULES};

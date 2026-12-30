@@ -470,7 +470,7 @@ function stepStrands(p) {
   if (code && s.line && !gives) out.push({word: 'line ' + s.line, says: code, way: 1}); if (/read/.test(s.does || '') && /^table /.test(s.goal || '')) out.push({word: '', says: 'what it finds', way: -1}); return out;
 }
 function stepCable(st, x, y) {
-  const L = st.L, d = L.inflow; if (!L.lvl || isSketch(d) || isTime(d) || isStates(d)) return false; const p = stepPlace(L, st.i); if (!p) return false; const s = d.steps[st.i], line = (L.lvl.lines || []).find(l => l.i === st.i);
+  const L = st.L, d = L.inflow; if (!L.lvl || isTime(d) || isStates(d)) return false; const p = stepPlace(L, st.i); if (!p) return false; const s = d.steps[st.i], line = (L.lvl.lines || []).find(l => l.i === st.i);
   mask.on = false; if (mask.lv === L) { mask.step = st.i; mask.clock = 0; maskMark(); }
   return cableBegin({w: {list: () => maskPick(st)}, st, tree: {kind: 'all', w: 1, kids: [p]}, places: [p], C: p.hue, L: partOf1(d, p.flip ? s.to : s.from).name, Rt: partOf1(d, p.flip ? s.from : s.to).name, flip: p.flip, both: false, at: [x, y], wires: line ? [line.way] : null, total: 1, say: upper(stepWord(d)) + ' ' + (st.i + 1) + (stepSays(s) ? ': ' + stepSays(s) : '')});
 }
