@@ -2,7 +2,7 @@
 /* The styles: node test.js theme. All colors stand in src/theme.js, every style has every color, and what has to be read can be read in each. */
 const fs = require('fs'), path = require('path'), vm = require('vm'), src = path.join(__dirname, 'src'), read = f => fs.readFileSync(path.join(src, f), 'utf8');
 const lum = c => { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
-const apart = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); }, blue = c => parseInt(c.slice(5, 7), 16) - parseInt(c.slice(1, 3), 16);
+const apart = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
 module.exports = tell => {
   let bad = [];
   /* A color written anywhere else would be right in one style and wrong in the others. PAPER is a printed page: that is not on the screen. */
@@ -15,17 +15,15 @@ module.exports = tell => {
   tell('every style has every color', bad); bad = [];
   /* Text on the grounds it stands on, and text on filled colors. The styles for high contrast have to do much better. */
   for (const [s, p] of Object.entries(styles)) {
-    const need = /strong|print/.test(s) ? 7 : 4.5, dark = /warm|cool|plan/.test(s), low = c => dark && /^(dim|c|red|k)$/.test(c) ? 3.4 : need;
+    const need = /strong|print/.test(s) ? 7 : 4.5, dark = /warm|cool/.test(s), low = c => dark && /^(dim|c|red|k)$/.test(c) ? 3.4 : need;
     for (const c of ['ink', 'soft', 'dim', 'hue', 'red', 'back', 'turn', 'sIn', 'sKeep', 'sQueue', 'sOut', 'add', 'mod', 'del', 'other', 'k', 's', 'c', 'n', 'd', 'p', 'l']) { for (const on of ['bg', 'tile', 'card', 'panel', 'well']) if (apart(p[c], p[on]) < low(c)) bad.push(`${s}: ${c} on ${on} is ${apart(p[c], p[on]).toFixed(2)}, it needs ${low(c)}`); }
     for (const c of ['hue', 'red', 'back', 'turn', 'add', 'mod', 'del', 'other', 'ink', 'wRoot', 'wDir', 'wFile', 'wType', 'wCode', 'wPart']) if (apart(p.on, p[c]) < need) bad.push(`${s}: text on ${c} is ${apart(p.on, p[c]).toFixed(2)}`); for (const on of ['lift', 'played']) if (apart(p.ink, p[on]) < need) bad.push(`${s}: ink on ${on}`);
-    /* A sketch is known by its blue ground. */
-    if (s !== 'plan' && blue(p.bg) > 14) bad.push(s + ' is too blue: people would take it for a sketch');
-  } if (blue(styles.plan.bg) < 40) bad.push('the plan has to be blue');
-  tell('all text can be read in every style, and only sketches are blue', bad); bad = [];
+  }
+  tell('all text can be read in every style', bad); bad = [];
   const now = () => page.dataset.tone, is = (what, a, b) => { if (a !== b) bad.push(`${what}: ${a}, expected ${b}`); };
   is('at the start', now(), 'warm'); run("setStyle('paper')"); is('chosen', now() + page.style.colorScheme + page.style.set['--bg'] + kept['codemap-style'], 'paperlight' + styles.paper.bg + 'paper'); is('code', page.style.set['--code-k'], styles.paper.k);
-  run('planned = true; toneApply()'); is('in a sketch', now(), 'plan'); run("setStyle('day')"); is('chosen in a sketch', now(), 'plan'); run('planned = false; toneApply()'); is('after a sketch', now(), 'day');
-  run("setStyle('auto')"); is('by night', now(), 'warm'); night.matches = true; night.go(); is('by day', now(), 'paper'); run("setStyle('warm')"); is('back', now() + kept['codemap-style'], 'warmundefined'); for (const [k] of run('STYLES')) if (k !== 'auto' && !styles[k] || k === 'plan') bad.push('the menu offers ' + k);
-  tell('the choice is kept, and a sketch stays a plan', bad);
+  run("setStyle('day')"); is('another', now(), 'day');
+  run("setStyle('auto')"); is('by night', now(), 'warm'); night.matches = true; night.go(); is('by day', now(), 'paper'); run("setStyle('warm')"); is('back', now() + kept['codemap-style'], 'warmundefined'); for (const [k] of run('STYLES')) if (k !== 'auto' && !styles[k]) bad.push('the menu offers ' + k);
+  tell('the choice is kept', bad);
 };
 if (require.main === module) module.exports((what, wrong) => console.log((wrong.length ? 'FAIL ' : 'ok   ') + what + wrong.map(w => '\n     ' + w).join('')));

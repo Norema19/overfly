@@ -59,4 +59,4 @@ function reportCycle(move) {
   if (move && route) routeShow(); dirty();
 }
 /* In the sidebar of someone who is new here. */
-function reportPart(body) { if (alone() || nodes.filter(n => n.kind === 'file').length < 4) return; part(body, 'Before you change something', '', el('div', {className: 'rows'}, el('button', {className: 'row', onclick: () => reportOpen()}, el('b', {textContent: 'Cycles and hotspots'}), el('span', {textContent: 'Files that need each other, and files to be careful with'})))); }
+function reportPart(body) { if (nodes.filter(n => n.kind === 'file').length < 4) return; part(body, 'Before you change something', '', el('div', {className: 'rows'}, el('button', {className: 'row', onclick: () => reportOpen()}, el('b', {textContent: 'Cycles and hotspots'}), el('span', {textContent: 'Files that need each other, and files to be careful with'})))); }

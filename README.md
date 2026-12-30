@@ -78,7 +78,6 @@ A **flow** lays one process over the code: a few parts, the steps between them, 
 - **Who calls whom, in order:** a sequence from the first request to the answer.
 - **States:** what an order or a job goes through, and the lines that change it.
 - **When it happened:** a timeline of a feature or of your releases, with every date from git.
-- **Ideas without code yet:** a sketch, which always says "not proven".
 
 Move the boxes and change the words by hand, and save a drawing as a picture without any code in it.
 
@@ -102,7 +101,7 @@ Move the boxes and change the words by hand, and save a drawing as a picture wit
 
 ## Connect your AI
 
-Flows, sequences, states, timelines, sketches, answers, stories and scenarios are made by the AI tool you already use. In the folder of your project, for Claude Code:
+Flows, sequences, states, timelines, answers, stories and scenarios are made by the AI tool you already use. In the folder of your project, for Claude Code:
 
     claude mcp add overfly -- overfly --mcp
 

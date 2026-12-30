@@ -76,7 +76,7 @@ What you switch on, such as a route, shows at the top with a cross to switch it 
 - "List" under "Explore", or the L key, puts all files, types or functions in one table. Sort it by "Used by" for what most depends on, by "Lines" for the largest, or by "Links" for what is tied to the most other parts. Click a column again to turn the order round. Point at a row to see where it is, and click it to go there: the list stays open, so you can go down the rows one by one. "Details" shows the part you are at instead. Tests and examples are left out until you ask for them.
 - Point at a link for what passes along it, zoom in to [look inside it](#inside-a-line), and click it to list every place. Each row goes to the line of code. All of this is read from the code as written, not from running it. Calls written without brackets, as in Ruby, show "…" in place of what is passed.
 - "Sound" under "View" turns on sound: zooming ticks like the knob of an old radio, one by one when you turn slowly and in a quick row when you turn fast, with a thump and a ping when you arrive at another level, higher the deeper you are. It is off at first, and your choice is remembered. A browser keeps a page silent until the first click or key, so after opening a map the button can say "Click to hear". While an action plays, each step has a ping, higher the deeper it is, and a softer one when a result comes back.
-- "Colors" under "View" sets the style: dark or light, each warm, cool or with high contrast. The map starts dark and warm. "Like this computer" follows the light or dark setting of your computer. Your choice is remembered. A sketch keeps its blue in every style, so that nobody takes it for real code.
+- "Colors" under "View" sets the style: dark or light, each warm, cool or with high contrast. The map starts dark and warm. "Like this computer" follows the light or dark setting of your computer. Your choice is remembered.
 - Drag the left edge of the sidebar to make it wider or narrower. The width is remembered, and a double click on the edge resets it.
 
 ## Inside a line
@@ -97,7 +97,7 @@ A line can be zoomed into, like a part. Point at one and zoom: it opens into the
 
 It is read from the code like the rest of the map, and a dashed line is a best guess here too. Imports are only counted, unless there is nothing else.
 
-The same works on the line of a step in a drawn flow and on a message of a sequence: it opens as one wire between the code that does the step and the code it goes to, with what is handed over, the line that does it and what comes back. With the layers on, the arrow between two layers opens as all that the one uses of the other. The lines of a state machine, a timeline, a sketch and a Salesforce flow do not open yet.
+The same works on the line of a step in a drawn flow and on a message of a sequence: it opens as one wire between the code that does the step and the code it goes to, with what is handed over, the line that does it and what comes back. With the layers on, the arrow between two layers opens as all that the one uses of the other. The lines of a state machine, a timeline and a Salesforce flow do not open yet.
 
 ## Who may use what
 
@@ -133,7 +133,7 @@ The map shows what kind of thing each part is, and what lies outside the code.
 - Grey icons are roles inside the code: controller, service, data model, UI component, configuration and test.
 - Pick a type in "Light up" under "View" to keep it bright and dim the rest. The numbers are for the place you are in.
 - Point at a tile at the edge and zoom once for a list of the places it is tied to, and click it to see them all in the sidebar. Zoom into a tile on the left to go to the code it starts.
-- "Find a name or text" also finds addresses, tables and services. The very name you typed comes first, code comes before its tests, and below the names stand drawn flows, sketches, answers and stories with that title, and lines of the code with that text.
+- "Find a name or text" also finds addresses, tables and services. The very name you typed comes first, code comes before its tests, and below the names stand drawn flows, answers and stories with that title, and lines of the code with that text.
 
 Types are recognized from the common libraries of each language, listed in `libraries.js`. A library that is not on that list, or routes and queries that a project builds in its own way, are not recognized. Neither are queries kept outside the code, such as the table names in MyBatis XML files.
 
@@ -241,7 +241,7 @@ A flow shows one process, such as "A page view is counted", as a few parts with 
 
 ### A flow as a picture
 
-To put a flow in a document, on a slide or in a pull request, choose "Save as a picture" under "Explore" or at the end of the sidebar. You get the flow, the states, the sequence, the timeline or the sketch of the level you are in, and see it before you save it.
+To put a flow in a document, on a slide or in a pull request, choose "Save as a picture" under "Explore" or at the end of the sidebar. You get the flow, the states, the sequence or the timeline of the level you are in, and see it before you save it.
 
 - **PNG** can be used everywhere. **SVG** stays sharp at any size. "Copy" puts the PNG on the clipboard, to paste it into a comment, for example.
 - The background is light or dark, and the title can be left out.
@@ -249,7 +249,7 @@ To put a flow in a document, on a slide or in a pull request, choose "Save as a 
 
 There is no code in the file, also not hidden inside it: no lines, no conditions, no addresses, no names of files, functions or tables that Overfly found. The picture has only what the writer of the flow wrote for people: the title, the names of parts, what they do, and the words of the steps. An answer of a decision that is taken from the code, such as `job.recv()` or `Allow`, becomes "case 1"; "yes", "no", "else", "each" and the like are Overfly's own words and stay. Those words can still tell something that is not for everyone, so read them before you share the picture.
 
-In a timeline the dates come along, but not the commits, the tags or what they say. In a sequence the order, the frames and the waits come along, but not the conditions: a frame has the words that its writer gave it, or only says that a condition holds. Where the code leaves the order open, or can end before a message, a line below the picture says so. A sketch always has "SKETCH, NOT PROVEN" in its picture.
+In a timeline the dates come along, but not the commits, the tags or what they say. In a sequence the order, the frames and the waits come along, but not the conditions: a frame has the words that its writer gave it, or only says that a condition holds. Where the code leaves the order open, or can end before a message, a line below the picture says so.
 
 ### From an overview into the flows inside it
 
@@ -357,7 +357,7 @@ For states, ask for example: "Use Overfly to draw what an order goes through." T
 
 For a sequence, ask for example: "Use Overfly to draw who calls whom when an order is placed." The AI can ask for all calls that a function sets off, in the order in which they run and with their conditions, and picks from those.
 
-The server runs nothing of the project. It writes only flows, [answers and stories](#written-answers-and-guided-stories) and [sketches](#sketch-an-idea-that-has-no-code-yet). What the AI asks for, which includes code, goes to the AI you use, as with any tool that you let read your project.
+The server runs nothing of the project. It writes only flows and [answers and stories](#written-answers-and-guided-stories). What the AI asks for, which includes code, goes to the AI you use, as with any tool that you let read your project.
 
 ### What a flow leaves out
 
@@ -373,16 +373,16 @@ Overfly finds only what it can follow in the code for certain, up to five calls 
 
 ### Changing a drawing by hand
 
-Any flow, states, sequence or sketch can be changed without asking an AI. Open it and choose "Edit by hand" at the end of the sidebar or under "Explore", or press E (in the card of a piece of code, E changes the code instead).
+Any flow, states or sequence can be changed without asking an AI. Open it and choose "Edit by hand" at the end of the sidebar or under "Explore", or press E (in the card of a piece of code, E changes the code instead).
 
 - **Move a box:** drag it. The wires find their way again, a box never comes to lie on another one, and a thin line shows when it stands straight above or beside another. In a sequence you drag who takes part to the left or the right; the order of the messages comes from the code and stays.
 - **Change words:** click a box, the words of a step or the name of an area. For a step you can click it in the sidebar as well. "Title and text" at the top changes the title and what stands below it.
 - **Undo** or Ctrl+Z (Cmd+Z) takes back one change at a time. "Arrange again" lets Overfly place the boxes itself.
 - **With the keyboard:** the arrows choose a box, Shift and an arrow moves it, Enter changes its words, and Escape leaves.
 
-It is saved at once in the file of the drawing: in `.overfly/diagrams/<name>.json`, or for a sketch in `.overfly/sketches/<name>.json`. `layout` in it has the middle of each box, across in widths of a box and down in heights of one. When the file says something else by now than your page does, nothing is written over it. In a page that is a file, such as one made with `-o` or the one that opens for a folder with only sketches, a change lasts only as long as the page is open.
+It is saved at once in the file of the drawing: in `.overfly/diagrams/<name>.json`. `layout` in it has the middle of each box, across in widths of a box and down in heights of one. When the file says something else by now than your page does, nothing is written over it. In a page that is a file, such as one made with `-o`, a change lasts only as long as the page is open.
 
-**Your words do not prove anything.** What a step claims about the code cannot be changed here: who it goes from and to, the answer of a decision, and its line. The form shows that line while you type, so that you can keep your words true to it. When you change the words of a step, the sidebar says so and says what they were before; the file keeps that in `was`. A sketch stays "not proven", whatever you write.
+**Your words do not prove anything.** What a step claims about the code cannot be changed here: who it goes from and to, the answer of a decision, and its line. The form shows that line while you type, so that you can keep your words true to it. When you change the words of a step, the sidebar says so and says what they were before; the file keeps that in `was`.
 
 When an AI saves the drawing again, the boxes stay where you put them. It is told which words are yours and to keep them, and it gets a warning when it writes over them.
 
@@ -425,7 +425,7 @@ Ask your AI, for example: "Use Overfly to draw a timeline of how payments came a
 
 What to know: the moment of a commit comes from the clock of the computer that made it. Overfly cannot check that your words fit a commit, so the sidebar shows what the commit says next to them. After a squash there is only one commit left, and a copy with a part of the history (`git clone --depth`) proves only that part.
 
-An outage, a meeting or a plan is not in git. Such a timeline can only be a sketch, see below, and the two never stand in one drawing.
+An outage, a meeting or a plan is not in git. So it cannot be drawn.
 
 ## Written answers and guided stories
 
@@ -450,28 +450,6 @@ They are files, so they can go into git with the code: `.overfly/answers/<name>.
       overfly --diagram-guide        how to write one by hand
 
 "Copy as text" gives an answer or a story as Markdown, with the file and line of each finding and without lines of code. A page that you save with `-o` has the code of the project in it, as always.
-
-## Sketch an idea that has no code yet
-
-An idea, a plan or a system you only want to talk about can be drawn too, as a sketch. Describe it to your AI, for example: "Use Overfly to sketch a supper club that cooks what is left over." The same server does it (see [Let your AI build a flow](#let-your-ai-build-a-flow)), and it also works in an empty folder or without a project. Started in your home folder, it keeps sketches there.
-
-**A sketch is not a flow.** Nothing in it is held against code, and it says so everywhere:
-
-- it has the colors of a building plan, all its lines are dashed, and "SKETCH, NOT PROVEN" stands on the drawing at every zoom
-- it is in a list of its own, "Sketches" under "Explore", and in a folder of its own, `.overfly/sketches/<name>.json`, marked with `"type": "sketch"` and `"proven": false`
-- it cannot name code, a flow cannot hold a sketch, and a sketch that is put among the flows is refused
-- when a step was refused as a flow and the AI draws it in a sketch in the same session, that step is red and says why it was refused, on the drawing, in the sidebar and in the file
-
-Otherwise it works like a flow: the steps play, there are decisions, loops and people, and with `"sketch": "<other sketch>"` a part opens into a sketch of its own.
-
-A sketch can also be a timeline, of an outage or of what you plan. Then it has `events` instead of parts and steps, each with a moment that you tell: `"at": "2027"`, `"2027-02"`, `"2027-02-15"` or `"2027-02-15T10:05:00+01:00"`. An event can be a change, an alert, an action, a recovery or a plan (`"kind"`), and has its own color for it.
-
-The AI gives you a link to a page with only the sketch and those inside it. That page has none of your code. It is kept in the cache folder of Overfly. You can also open a sketch yourself:
-
-      overfly --sketch "A supper club that cooks what is left"
-      overfly --sketch "A supper club that cooks what is left" -o supper-club.html
-
-The first shows it on the map of the project when there is code. The second writes a file with only the sketch, to pass on. Once the idea is built, ask your AI to draw it as a flow: then every step is held against the code.
 
 ## Inside a database
 
@@ -792,12 +770,11 @@ What to know about it:
 | `history.js` | Counts in git how often each file changed |
 | `timelines.js` | Holds drawn timelines against git: the commit or tag of each event, its moment, and the lines that are left of it |
 | `turns.js` | Reads in what order one function makes its calls, and under which conditions |
-| `sketches.js` | Drawings of ideas without code, kept apart from flows |
 | `written.js` | Written answers and guided stories: holds what they claim against the code |
 | `scenarios.js` | Scenarios: keeps them, and holds what an AI writes against the code, with what they can really reach outside |
 | `speak.js` | What a function takes and gives back, and how a value is written in each language, for the page and for `scenarios.js` |
 | `hand.js` | Drawings changed by hand: writes places and words to the file of the drawing, and nothing that a step claims about the code |
-| `mcp.js` | The server for AI tools: looks things up in the map and saves flows, answers, stories, scenarios and sketches |
+| `mcp.js` | The server for AI tools: looks things up in the map and saves flows, answers, stories and scenarios |
 | `flows.js` | Reads Salesforce flows, rules and markup, which are XML |
 | `salesforce.js` | Says what each step of a flow does, links flows, triggers, rules and components, and finds the order of a save. `record/sample-salesforce/` is a project to try it on |
 | `record.js` | Runs a command with the recorder and collects what it wrote |
@@ -807,7 +784,7 @@ What to know about it:
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
 | `src/` | The parts of the page. `src/theme.js` holds every color, by the name of its job: something new uses `P.hue` on the canvas and `var(--hue)` in CSS, and `node test.js theme` finds a color that stands anywhere else. `src/cable.js` is what a line opens into, `src/list.js` is the sortable list. `src/trail.js` is the path of arrows under the map. `src/report.js` shows cycles and hotspots. `src/layers.js` shows the project as its layers. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/hand.js` changes a drawing by hand. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
-| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `cable`, `trail`, `report`, `layers`, `diagrams`, `picture`, `states`, `sequences`, `timelines`, `sketches`, `written`, `scenarios`, `hand`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
+| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `cable`, `trail`, `report`, `layers`, `diagrams`, `picture`, `states`, `sequences`, `timelines`, `written`, `scenarios`, `hand`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `src/inside.js` | What is inside an element of "Comes in" or "Outside" |
 | `src/idle.js` | Which parts nothing uses, and which files normally stand alone |

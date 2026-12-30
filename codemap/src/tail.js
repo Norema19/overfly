@@ -25,8 +25,8 @@ function search(q) {
   const seen = new Set(out.map(o => o[1])); for (const t of held2) { const s = (t.type === 'endpoint' ? doing(t) + ' ' : '') + about2(t), i = s.toLowerCase().indexOf(q); if (i < 0 || seen.has(t.n)) continue; seen.add(t.n); out.push([(i ? 21 : 12) + s.length / 50, t.n, t]); }
   return out.sort((a, b) => a[0] - b[0]).slice(0, 30);
 }
-/* Drawn flows, sketches, answers and stories, by their title. */
-function drawnHits(q) { return [[flowsHere(), 'Drawn flow', maskOpen], [sketchesHere(), 'Sketch', maskOpen], [storiesHere(), 'Story', taleOpen], [answersHere(), 'Answer', taleOpen]].flatMap(([list, what, open]) => list.filter(d => (d.title || '').toLowerCase().includes(q) && (!d.parts || d.parts.length)).map(d => ({drawn: d, what, start: () => open(d)}))).slice(0, 8); }
+/* Drawn flows, answers and stories, by their title. */
+function drawnHits(q) { return [[flowsHere(), 'Drawn flow', maskOpen], [storiesHere(), 'Story', taleOpen], [answersHere(), 'Answer', taleOpen]].flatMap(([list, what, open]) => list.filter(d => (d.title || '').toLowerCase().includes(q) && (!d.parts || d.parts.length)).map(d => ({drawn: d, what, start: () => open(d)}))).slice(0, 8); }
 /* Lines of the code with this text, those of tests last. A line belongs to the smallest part that has it. Each file is made small once. */
 let lowOf = null; const LINES = 12;
 function lineHits(q) {
@@ -48,8 +48,8 @@ $('q').addEventListener('input', () => { if (!pastedLink($('q').value)) look(); 
 $('q').addEventListener('blur', () => setTimeout(() => { if (!$('find').contains(document.activeElement)) $('hits').hidden = true; }, 180));
 $('q').addEventListener('keydown', e => { if (e.key === 'ArrowDown') at = Math.min(at + 1, found.length - 1); else if (e.key === 'ArrowUp') at = Math.max(at - 1, 0); else if (e.key === 'Enter') return pick(found[at]); else return; e.preventDefault(); mark(); });
 
-/* The button goes from one style to the next, the menu names them all. In a sketch the choice is kept for the map: a sketch stays blue. */
-function pickStyle(name) { setStyle(name); if (planned) toast('A sketch always has the blue of a plan, so that it is never taken for real code. Your choice shows on the map.'); }
+/* The button goes from one style to the next, the menu names them all. */
+function pickStyle(name) { setStyle(name); }
 function toneSay() { $('tone').title = 'Colors: ' + STYLES.find(v => v[0] === toneName)[1]; }
 $('tone').onclick = () => { const all = STYLES.slice(0, -1).map(v => v[0]); pickStyle(all[(all.indexOf(toneName) + 1) % all.length]); toneSay(); };
 /* The words beside a step keep their colors, so they are written again. */
@@ -80,7 +80,6 @@ load(first); setPeek(peek); const linked = !framed && location.hash.length > 1; 
 { runBuild(); if (!(linked && openLink(location.hash, true)) && first.runs && first.runs.some(r => r.events && r.events.length) && !(first.compare && pairOpen())) runOpen(); }
 /* A page made for one flow shows the whole map for a moment, and then what belongs to the flow comes forward. */
 if (first.diagram && !linked && flowsHere().some(d => d.key === first.diagram)) { const at = {k, cx, cy}; setTimeout(() => { if (!mask && !act && at.k === k && at.cx === cx) maskOpen(flowsHere().find(d => d.key === first.diagram)); }, calm.matches ? 0 : 1300); }
-if (first.alone && !linked) { const d = first.sketch && sketchesHere().find(d => d.key === first.sketch); d ? maskOpen(d) : sketchesShow(); } else if (first.sketch && !linked) { const at = {k, cx, cy}, d = sketchesHere().find(d => d.key === first.sketch); if (d) setTimeout(() => { if (!mask && !act && at.k === k && at.cx === cx) maskOpen(d); }, calm.matches ? 0 : 1300); }
 if ((first.story || first.answer) && !linked) { const d = first.story ? storiesHere().find(d => d.key === first.story) : answersHere().find(d => d.key === first.answer), at = {k, cx, cy}; if (d) setTimeout(() => { if (!mask && !act && !tale && at.k === k && at.cx === cx) taleOpen(d); }, calm.matches ? 0 : 900); }
 /* A scenario is only opened. It runs when you press the button. */
 if (first.scenario && !linked) { const at = {k, cx, cy}, f = ownAll().find(f => f.name === first.scenario); if (f) setTimeout(() => { if (!mask && !act && !tale && !own && at.k === k && at.cx === cx) ownOpen(ownSaved(f)); }, calm.matches ? 0 : 900); }
