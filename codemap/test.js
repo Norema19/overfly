@@ -229,7 +229,7 @@ const pageParts = () => fs.readFileSync(path.join(__dirname, 'speak.js'), 'utf8'
   if (!process.argv[2] || process.argv[2] === 'code') {
     /* Wires in a very full place: a grid of parts, first with links to the neighbour only, then with links all over it. */
     const draw = fs.readFileSync(path.join(__dirname, 'src', 'draw.js'), 'utf8'), cut = draw.slice(draw.indexOf('const KNOTS'), draw.indexOf('/* The links drawn while nothing is pointed at.')), wrong = [];
-    const {wireWays, untangle} = new Function('const clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let k = 1; const fitAll = n => ({k: n.fit}), layerHue = p => p.up;\n' + fs.readFileSync(path.join(__dirname, 'src', 'wires.js'), 'utf8') + cut + '\nreturn {wireWays, untangle};')();
+    const {wireWays, untangle} = new Function('const clamp = (v, a, b) => Math.max(a, Math.min(b, v)); let k = 1; const fitAll = n => ({k: n.fit});\n' + fs.readFileSync(path.join(__dirname, 'src', 'wires.js'), 'utf8') + cut + '\nreturn {wireWays, untangle};')();
     const boxes = []; for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) boxes.push({x0: 20 + x * 120, x1: 100 + x * 120, y0: 20 + y * 60, y1: 50 + y * 60});
     const lay = links => { const list = links.map(l => ({a: l.a, b: l.b, net: 'o' + l.a, first: l.p.main})); wireWays(boxes, {x0: 0, x1: 980, y0: 0, y1: 500}, list); return list; }, link = (a, b, count) => ({a, b, p: {main: true, count}});
     const knots = list => { const s = list.flatMap(l => l.res ? l.res.pts.slice(1).map((p, i) => [l.net, ...[0, 1].flatMap(d => [Math.min(p[d], l.res.pts[i][d]), Math.max(p[d], l.res.pts[i][d])])]) : []); let v = 0; for (const a of s) for (const b of s) if (a[0] < b[0] && a[1] < b[2] && b[1] < a[2] && a[3] < b[4] && b[3] < a[4]) v++; return v; };
@@ -238,7 +238,6 @@ const pageParts = () => fs.readFileSync(path.join(__dirname, 'speak.js'), 'utf8'
     const before = lay(wild), few = untangle(place(1), wild, before), nearer = untangle(place(.5), wild, before) || wild, close = untangle(place(.05), wild, before);
     if (!few || few.length >= wild.length || !few.length) wrong.push('a tangle should lose some wires, and not all: ' + (few && few.length)); else { if (knots(lay(few)) * 3 > knots(before)) wrong.push(`still a tangle: ${knots(before)} crossings, then ${knots(lay(few))}`); if (!few.includes(wild[wild.length - 1])) wrong.push('the strongest link, to the neighbour, should stay'); if (nearer.length <= few.length) wrong.push('with more space, more wires should show'); }
     if (close) wrong.push('with a lot of space, all wires should show');
-    const back = wild.map((l, i) => i % 9 ? l : {...l, p: {...l.p, up: true}}), kept = untangle(place(1), back, lay(back)); if (!kept || back.some(l => l.p.up && !kept.includes(l))) wrong.push('links that go back up should all stay');
     console.log(`${wrong.length ? 'FAIL' : 'ok  '} wires in a full place`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); }
     /* The dots of a part with many links, over a few minutes: in order, two at most, every link gets its turn, and the one pointed at goes first. */
     const flowing = fs.readFileSync(path.join(__dirname, 'src', 'flow.js'), 'utf8'), late = [];

@@ -177,17 +177,19 @@ An AI that works with the map (see "Let your AI build a flow") can ask for the s
 
 ## The layers of the code
 
-Choose "Layers" under "Explore" to see the project as its layers. Each layer is a box with its name, and holds its parts. What uses something stands above it, and what is used stands below; layers that do not use each other stand side by side. "Layers ×" at the top, or "Layers" once more, brings the usual map back.
+Choose "Layers" under "Explore" to see the project from far off, as its architecture. Each layer is one large part of the map. It says what it is for, how large it is and how often it changed in a year, what it holds, what comes in (such as endpoints), what it reaches outside (such as a database), and which of its files the other layers use the most. What uses something stands above it, and what is used stands below; layers that do not use each other stand side by side. "Layers ×" at the top, or "Layers" once more, brings the usual map back.
 
-Between the boxes stands one arrow for all links from one layer to another, with their number. Point at a part to see its own links, and zoom in to open it as on the usual map. Where a layer holds too much to show, its longest parts stand in the box, and a tile such as "20 more" has the rest.
+Zoom into a layer to see the usual map of what it holds, with all links, and further down to the code. Every name on a layer leads straight to that part. Between the layers stands one arrow for all links from one to another, with their number and what they are for. Click an arrow for each of its links with its line, and a layer for everything about it: what it uses and why, who uses it, and what comes in.
 
 - **Go back up**, in bright pink at the left: a link from a layer to one above it. Neither of the two can then be changed without looking at the other. The name of a layer tells how many of its links do that.
-- **Skip a layer**, dotted at the right: a link past a layer in between, though there is a way over it, because the upper layer uses it and it uses the lower one. Many projects do that on purpose, so these are quieter and have their own count. Where there is no way round, nothing is called a skip. The map has the five strongest at each side, and the sidebar has all.
+- **Skip a layer**, dotted at the right: a link past a layer in between, though there is a way over it, because the upper layer uses it and it uses the lower one. Many projects do that on purpose, so these are quieter and have their own count. Where there is no way round, nothing is called a skip. The map has the four strongest at each side, and the sidebar has all.
 - Click a group in the sidebar, such as "infrastructure → application", to see only those links on the map, and each of them with its line. A click on one opens it there.
 
 **What the layers are.** They are the folders of your project, taken where the code first spreads over several of them. The order is the one in which the fewest links go back up. It comes from the links alone, not from the names: a folder called `api` can stand at the bottom. When two folders use each other about as often, the sidebar says so, because then their order is nearly a choice.
 
-**When the folders mix everything.** With a folder for each subject, such as `cart` with its controller, its queries and its data, folders tell nothing about layers. The files are then sorted by what they do: screens, API, logic, data access and data classes. A route, a query or a mark such as `@Service` in the code decides that. Where only the name of a file tells it, it is a guess, and counted as one. A file that says nothing stands under "No layer found". The two tabs in the sidebar change between "By folder" and "By what files do".
+**Described by your AI.** Overfly alone uses no AI for the layers: it reads them from the links. It cannot know what a layer is meant for. "Copy it for your AI" in the sidebar gives you the words to ask the AI you work with (see "Let your AI build a flow" for how to connect it). It then says which layers the project really has, with a name, what each is responsible for, its folders and files, and a few words for the arrows. Overfly refuses a path that does not exist and a link that is not in the code, and tells which files are in no layer yet. What an AI wrote has the mark "AI"; the files, the numbers and the links are always read from the code, also those that go against the order. It is kept in `.overfly/layers.json` and stays there when you look at the layers by folder or move one.
+
+**When the folders mix everything.** With a folder for each subject, such as `cart` with its controller, its queries and its data, folders tell nothing about layers. The files are then sorted by what they do: screens, API, logic, data access and data classes. A route, a query or a mark such as `@Service` in the code decides that. Where only the name of a file tells it, it is a guess, and counted as one. A file that says nothing stands under "No layer found". The two tabs in the sidebar change between "Described", when there is a description, "By folder" and "By what files do".
 
 **Your own order.** Move a layer with the arrows in the sidebar. It never hides a link: those that go against your order turn pink. When Overfly runs live, the order is kept in `.overfly/layers.json`, so that it can go into git with the project; "Let Overfly work out the order" takes it away. By hand it looks like this, from what uses to what is used, with folders side by side in one pair of brackets:
 
@@ -201,7 +203,7 @@ To have it as text:
 
       overfly path/to/your/code --layers
 
-An AI that works with the map can ask for the same with `find_layers`, and keep an order that you tell it with `save_layers`.
+An AI that works with the map can ask for the same with `find_layers`, describe the layers with `describe_layers`, and keep an order that you tell it with `save_layers`.
 
 ## Flows drawn over the code
 
@@ -761,7 +763,7 @@ What to know about it:
 | `sequences.js` | Holds drawn sequences against the code: each message, and its place in the order |
 | `report.js` | Finds cycles and hotspots, for the page, `--report` and an AI |
 | `layers.js` | Finds the layers and the links against them, for the page, `--layers` and an AI |
-| `layered.js` | Reads and writes the order that someone chose, in `.overfly/layers.json` |
+| `layered.js` | Reads and writes the order that someone chose and the layers that an AI described, in `.overfly/layers.json` |
 | `history.js` | Counts in git how often each file changed |
 | `timelines.js` | Holds drawn timelines against git: the commit or tag of each event, its moment, and the lines that are left of it |
 | `turns.js` | Reads in what order one function makes its calls, and under which conditions |
@@ -779,7 +781,7 @@ What to know about it:
 | `record/java/` | The recorder for Java, and `record/sample-java/`, the same shop in Java with Maven |
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
-| `src/` | The parts of the page. `src/theme.js` holds every color, by the name of its job: something new uses `P.hue` on the canvas and `var(--hue)` in CSS, and `node test.js theme` finds a color that stands anywhere else. `src/list.js` is the sortable list. `src/report.js` shows cycles and hotspots. `src/layers.js` lays the map out in layers. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/hand.js` changes a drawing by hand. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
+| `src/` | The parts of the page. `src/theme.js` holds every color, by the name of its job: something new uses `P.hue` on the canvas and `var(--hue)` in CSS, and `node test.js theme` finds a color that stands anywhere else. `src/list.js` is the sortable list. `src/report.js` shows cycles and hotspots. `src/layers.js` shows the project as its layers. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/hand.js` changes a drawing by hand. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
 | `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `report`, `layers`, `diagrams`, `picture`, `states`, `sequences`, `timelines`, `sketches`, `written`, `scenarios`, `hand`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `vendor/` | tree-sitter and its grammars, unmodified |
