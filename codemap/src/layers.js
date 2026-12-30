@@ -46,7 +46,7 @@ function layerCard(n, q, a, fade = 1, top = q.h) {
   /* What it is */
   const room1 = left - 4, size = clamp(room1 * .72 / textW(n.name, BOLD), 12 * u, 19 * u); g.fillStyle = P.ink; const nw = Math.min(put(n.name, x, y, size, BOLD, room1) || 1e9, textW(n.name, BOLD) * size), count = words(f.files, 'file'); g.fillStyle = P.dim; if (room1 - nw > textW(count, CODE) * 11 * u + 12 * u) put(count, x + nw + 10 * u, y + 1, 11 * u, CODE);
   y += 21 * u; const facts = [n.loc ? words(n.loc, 'line') : '', F.changes ? words(F.changes, 'change') + ' in a year' : ''].filter(Boolean).join(', '), foot = facts || F.up ? 1 : 0, lines = F.says ? wrapText(F.says, 12.5 * u, room1 - (F.byAi ? aiMark.width * u : 0)) : [], fit1 = Math.max(0, Math.min(lines.length, 4, Math.floor((end - y - Math.min(1, foot) * 15 * u + 8 * u) / (16 * u))));
-  for (let i = 0; i < fit1; i++) { const m = F.byAi ? aiMark.width * u : 0; if (!i && m) aiMark(x, y, u); g.fillStyle = P.soft; put(lines[i] + (i === fit1 - 1 && lines.length > fit1 ? '…' : ''), x + m, y, 12.5 * u, TEXT, room1 - m); y += 16 * u; }
+  for (let i = 0; i < fit1; i++) { const m = F.byAi ? aiMark.width * u : 0; if (!i && m) aiMark(x, y, u); g.fillStyle = P.soft; put(i === fit1 - 1 && lines.length > fit1 ? clipWord(lines[i] + ' ' + lines[i + 1], TEXT, 12.5 * u, room1 - m) : lines[i], x + m, y, 12.5 * u, TEXT, room1 - m); y += 16 * u; }
   if (foot && y < end) { let fx = x; if (F.up) { const t = words(F.up, 'link goes', 'links go') + ' back up'; g.fillStyle = P.turn; put(t, x, y, 11.5 * u, BOLD, room1); fx += textW(t, BOLD) * 11.5 * u + 10 * u; } g.fillStyle = P.dim; if (facts && x + room1 - fx > 40 * u) put(facts, fx, y, 11 * u, TEXT, x + room1 - fx); }
   if (cols <= 560) { if (foot) y += 18 * u; if (y + 11 * u > end) return; let bx = x; for (const c of F.tops) { const name = chipSay(c), w = Math.min(textW(name, BOLD) * 11.5 * u + 32 * u, q.w * .6); if (bx + w > q.x + q.w - pad) break; layerChip(c, n, bx, y - 6 * u, w, 20 * u, u, fade, name); bx += w + 6 * u; } return; } const free = q.w - left - pad * 3, three = cols > 860, w2 = three ? free * .52 : free, x2 = q.x + left + pad * 2, head = (s, x, w) => { g.fillStyle = P.dim; put(s, x, q.y + 15 * u, 10 * u, CODE, w); };
   /* What it holds, as parts that can be gone into. The ones that others use most come first. */
@@ -71,6 +71,8 @@ const chipSay = c => c.kind === 'file' ? fileSay(c.path).replace(/(.)\.\w+$/, '$
 function layerChip(c, n, x, y, w, h, u, fade, name) {
   const over = overRow === c; g.fillStyle = over ? P.line : P.tile; g.fillRect(x, y, w, h); g.strokeStyle = over ? tint(c) : c.hub ? P.red + '99' : P.faint; g.lineWidth = 1; g.strokeRect(x, y, w, h); icon(c, x + 11 * u, y + h / 2, 4 * u, over || c.hub ? tint(c) : P.soft); g.fillStyle = P.ink; put(name, x + 21 * u, y + h / 2 + .5, 11.5 * u, BOLD, w - 26 * u); if (fade === 1) spots.push({x, y, w, h, n: c, of: n});
 }
+/* Text that does not fit ends after a whole word, never in the middle of one. */
+function clipWord(s, face, px, max) { const t = clip(s, face, px, max); if (t === s || !t) return t; const cut = t.slice(0, -1), i = cut.lastIndexOf(' '); return /\s/.test(s[cut.length]) || i < 1 ? t : cut.slice(0, i).replace(/[,;:]$/, '') + '…'; }
 function wrapText(s, px, w) { const out = []; let line = ''; for (const word of s.split(/\s+/)) { const next = line ? line + ' ' + word : word; if (line && textW(next, TEXT) * px > w) { out.push(line); line = word; } else line = next; } if (line) out.push(line); return out; }
 /* ---- The arrows ---- */
 /* What an arrow says: the words someone wrote for it, or else what is used most. */
@@ -101,7 +103,7 @@ function bandArrows(n, near) {
   /* The words come after all lines, on ground of their own. */
   arrowBoxes = []; for (const [l, [x, y, wide1], hue, alpha] of labels) {
     const num = l.count.toLocaleString('en'), nw = textW(num, CODEB) * px; if (px < 5) continue; if (!wide1) { g.globalAlpha = near; g.fillStyle = P.bg; g.fillRect(x - nw / 2 - 2, y - px * .75, nw + 4, px * 1.5); g.globalAlpha = alpha; g.fillStyle = hue; put(num, x - nw / 2, y, px, CODEB); arrowBoxes.push({l, x: x - nw / 2 - 4, y: y - px, w: nw + 8, h: px * 2}); continue; }
-    const say = clip(arrowSays(l), TEXT, px, Math.max(0, wide1 - nw - px * 1.6)), sw = say.length > 6 ? textW(say, TEXT) * px + px * .7 : 0, x1 = x + px * .8; g.globalAlpha = near; g.fillStyle = P.bg; g.fillRect(x1 - 2, y - px * .8, nw + sw + 6, px * 1.6); g.globalAlpha = alpha; g.fillStyle = hue; put(num, x1, y, px, CODEB); if (sw) { g.fillStyle = alpha < .5 ? P.dim : P.soft; put(say, x1 + nw + px * .7, y, px, TEXT); } arrowBoxes.push({l, x: x - 6, y: y - px, w: nw + sw + px + 8, h: px * 2});
+    const say = clipWord(arrowSays(l), TEXT, px, Math.max(0, wide1 - nw - px * 1.6)), sw = say.length > 6 ? textW(say, TEXT) * px + px * .7 : 0, x1 = x + px * .8; g.globalAlpha = near; g.fillStyle = P.bg; g.fillRect(x1 - 2, y - px * .8, nw + sw + 6, px * 1.6); g.globalAlpha = alpha; g.fillStyle = hue; put(num, x1, y, px, CODEB); if (sw) { g.fillStyle = alpha < .5 ? P.dim : P.soft; put(say, x1 + nw + px * .7, y, px, TEXT); } arrowBoxes.push({l, x: x - 6, y: y - px, w: nw + sw + px + 8, h: px * 2});
   }
 }
 let arrowBoxes = [];
