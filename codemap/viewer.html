@@ -1402,17 +1402,33 @@ function cableRows(c, q) {
   })(c.tree, q.y + CABLE.head - c.top, c.len, 0); return out;
 }
 const chainTo = (tree, n) => { const go = (m, path) => m === n ? [...path, m] : m.kids.reduce((r, k) => r || go(k, [...path, m]), null); return go(tree, []) || [n]; };
-/* Zooming keeps what is under the pointer under the pointer. */
+/* Where each wire of a closed bundle is drawn: [wire, its height on the screen in the middle, at its ends, the room it has]. They lie
+   close together, and the more room the bundle gets the further they spread, to where each will be when the bundle opens. */
+function strandsAt(c, r) {
+  const {n, y, h} = r, mid = y + h / 2, sum = n.kids.reduce((s, k) => s + k.w, 0), grown = clamp(h / (c.full * CABLE.open), 0, 1), apart2 = ease(.12, 1, grown), ends2 = ease(.6, 1, grown); let at = y + 24;
+  return n.kids.map((k, i) => { const kh = (h - 24) * k.w / sum, d = at + kh / 2 - mid, near2 = clamp((i - (n.kids.length - 1) / 2) * 2.2, -h * .3, h * .3); at += kh; return [k, mid + lerp(near2, d, apart2), mid + lerp(near2 * .35, d, ends2), kh]; });
+}
+const strandNear = (c, r, y) => strandsAt(c, r).reduce((a, b) => Math.abs(b[1] - y) < Math.abs(a[1] - y) ? b : a);
+/* Where a wire is drawn now: as a piece of its own, or as one of the wires of the bundle it is still in. */
+function drawnAt(c, rows, chain) {
+  const r = rows.findLast(r => !r.head && chain.includes(r.n)); if (!r) return null; const next = r.n.kids.length && chain[chain.indexOf(r.n) + 1]; if (!next) return {n: r.n, y: r.y + r.h / 2, h: r.h, r}; const [k, y, , h] = strandsAt(c, r).find(s => s[0] === next); return {n: k, y, h};
+}
+/* Zooming goes to the wire you point at, and that wire stays where the pointer is, from the bundle down to the place in the code.
+   It is chosen as soon as it can be seen, and kept as long as the pointer rests. */
 function cableZoom(c, f, y) {
-  const q = cableBox(c), rows = cableRows(c, q), r = rows.find(r => y >= r.y && y < r.y + r.h) || rows.reduce((a, b) => Math.abs(b.y + b.h / 2 - y) < Math.abs(a.y + a.h / 2 - y) ? b : a), part = clamp((y - r.y) / r.h, 0, 1); let deep = r.n, frac = part;
-  /* The wire in the bundle that you point at, where cableFan draws it. */
-  while (deep.kids.length && !r.head) { const head = deep === r.n ? clamp(24 / r.h, 0, .5) : 0, sum = deep.kids.reduce((s, k) => s + k.w, 0); let v = clamp((frac - head) / (1 - head), 0, .9999) * sum, i = 0; while (i < deep.kids.length - 1 && v >= deep.kids[i].w) v -= deep.kids[i++].w; deep = deep.kids[i]; frac = clamp(v / deep.w, 0, 1); }
-  if (f > 1 && !r.n.kids.length) f = Math.min(f, Math.max(1, c.full / r.h)); const was = c.s; c.s = Math.max(1, c.s * f); c.top = 0; const q2 = cableBox(c), now = cableRows(c, q2), chain = chainTo(c.tree, r.head ? r.n : deep), to = now.filter(v => chain.includes(v.n)).pop() || now[0];
-  c.top = to.y + to.h * (to.n === r.n ? part : to.n === deep ? frac : .5) - clamp(y, q2.y + CABLE.head, q2.y + q2.h);
-  /* At the first and the last piece this can leave some ground free above or below, rather than slide you on to its neighbor. */
-  c.lo = Math.min(0, c.top); c.hi = c.top;
-  /* A place that nearly fills the card comes into view whole. */
-  const body = q2.h - CABLE.head, y0 = to.y - q2.y - CABLE.head, near2 = to.n.kids.length ? 0 : ease(.45, .95, to.h / body), whole = clamp(c.top, Math.min(y0, y0 + to.h - body), Math.max(y0, y0 + to.h - body)); c.top += (whole - c.top) * near2; c.lo = c.s > 1 ? Math.min(0, c.top) : 0; c.hi = c.s > 1 ? c.top : 0; cableBox(c); return c.s / was > 1.0005 || c.s < was;
+  const q = cableBox(c); y = clamp(y, q.y + CABLE.head + 1, q.y + q.h - 1); const rows = cableRows(c, q); let aim = c.aim && Math.abs(c.aim.y - y) < 3 ? c.aim.n : null;
+  if (!aim) { const r = rows.find(r => y >= r.y && y < r.y + r.h) || rows.reduce((a, b) => Math.abs(b.y + b.h / 2 - y) < Math.abs(a.y + a.h / 2 - y) ? b : a); aim = r.n; if (r.head) while (aim.kids.length && rows.some(v => v.head && v.n === aim)) aim = aim.kids[0]; c.aim = {n: aim, y}; }
+  let was = drawnAt(c, rows, chainTo(c.tree, aim)); if (was.r && was.n === aim && aim.kids.length) { c.aim.n = aim = strandNear(c, was.r, y)[0]; was = drawnAt(c, rows, chainTo(c.tree, aim)); }
+  const chain = chainTo(c.tree, aim), s0 = c.s, one = !was.n.kids.length; if (f > 1 && one && was.h >= c.full - .5) return false; c.s = Math.max(1, c.s * f); c.top = 0; let q2, now2; const look = () => { q2 = cableBox(c); return now2 = drawnAt(c, cableRows(c, q2), chain); }; look();
+  /* A place in the code grows no further than the card. */
+  if (f > 1 && !now2.n.kids.length && now2.h > c.full) for (let i = 0; i < 5; i++) { c.s *= c.full / now2.h; look(); }
+  /* How far the middle of the wire is from the pointer. A place ends in the middle of the card: it gets there bit by bit over the whole way in, never with a shove at the end. */
+  const off = y - was.y, end = y - (q2.y + CABLE.head + (q2.h - CABLE.head) / 2); let to = off; if (now2.n === was.n && one) to = now2.h > was.h ? lerp(off, end, clamp((now2.h - was.h) / Math.max(.01, c.full - was.h), 0, 1)) : off * now2.h / was.h;
+  /* Pointed at from the empty ground beside it, a wire comes to the pointer. */
+  if (f > 1 && Math.abs(to) > now2.h / 2) to = Math.sign(to) * Math.max(now2.h / 2, Math.abs(to) / Math.sqrt(f));
+  /* This can leave some ground free above or below. On the way out that ground closes again, bit by bit too. */
+  let top = now2.y - y + to; if (c.s < s0) { const most = Math.max(0, c.len - (q2.h - CABLE.head)), in2 = clamp(top, 0, most); top = in2 + (top - in2) * clamp((c.s - 1) / (s0 - 1), 0, 1); }
+  c.top = top; c.lo = Math.min(0, top); c.hi = top; cableBox(c); return c.s / s0 > 1.00001 || c.s < s0;
 }
 /* One step of the wheel. True when it was for the wire. */
 function cableStep(step, x, y, near) {
@@ -1433,9 +1449,9 @@ function cableGo(p, sends) { cable = null; settled(); if (p.t) return p.t.n && (
 /* ---- The pointer. In an open wire everything belongs to it. ---- */
 function cableHover(x, y) { cable.mouse = [x, y]; const s = cable.spots.findLast(s => hits2(s, x, y)); cv.classList.toggle('wired', !!s && !s.zoom); cv.classList.toggle('hit', !!s && !!s.zoom); $('tip').hidden = true; if (hot) hot = null; dirty(); }
 function cableClick(x, y) { const c = cable, s = c.spots.findLast(s => hits2(s, x, y)); if (s) return s.go(); if (!hits2(cableBox(c), x, y)) cableShut(); }
-function cableSlide(dy) { cable.want = null; cable.lo = cable.hi = 0; cable.top += dy; cableBox(); dirty(); }
+function cableSlide(dy) { cable.want = cable.aim = null; cable.lo = cable.hi = 0; cable.top += dy; cableBox(); dirty(); }
 /* A click on a piece zooms until it is open. */
-function cableTo(n) { const c = cable, q = cableBox(c), r = cableRows(c, q).find(r => r.n === n); if (!r) return; c.want = {n, t0: now, h: n.kids.length ? c.full : Math.min(c.full, 330)}; dirty(); }
+function cableTo(n) { const c = cable, q = cableBox(c), r = cableRows(c, q).find(r => r.n === n); if (!r) return; c.aim = null; c.want = {n, t0: now, h: n.kids.length ? c.full : Math.min(c.full, 330)}; dirty(); }
 function cableFly(c) {
   const v = c.want; if (!v) return; const q = cableBox(c), rows = cableRows(c, q), r = rows.find(r => r.n === v.n), h = r && (r.all || r.h); if (!r || now - v.t0 > 1500) return void (c.want = null); const f = calm.matches ? v.h / h : (v.h / h) ** (1 - Math.exp(-step / 90)); if (Math.abs(v.h / h - 1) < .02 || v.h < h) f < 1 || (c.want = null); else { c.s = Math.max(1, c.s * f); }
   c.lo = c.hi = 0; const q2 = cableBox(c), n2 = cableRows(c, q2).find(r => r.n === v.n), aim = q2.y + CABLE.head + Math.max(0, (q2.h - CABLE.head - (n2.all || n2.h)) / 2), off = n2.y - aim, e = calm.matches || !c.want ? 1 : 1 - Math.exp(-step / 90); c.top += off * e; cableBox(c); changing = true;
@@ -1486,20 +1502,21 @@ function cableRowDraw(c, r, q, a) {
   /* Too thin for words: it is a wire among wires. */
   if (h < 11) { g.globalAlpha = fresh * .7; return lineIn(mid, L, Rr, n.hue, n.sure, clamp(Math.log2(many + 1), 1, Math.max(1, h * .5))); }
   const A = senderOf(n), B = takenAs(n), [lt, rt] = n.flip ? [B, A] : [A, B]; g.fillStyle = n.flip ? P.ink : P.soft; right(lt, L - 10, mid + .5, px, CODE, col - 10); g.fillStyle = n.flip ? P.soft : P.ink; put(rt, Rr + 10, mid + .5, px, CODE, col - 12);
-  if (n.kids.length) return cableFan(c, r, L, Rr, fresh, px);
+  if (n.kids.length) return cableFan(c, r, L, Rr, fresh, px, over);
   const [into, out] = cableText(n), reads = !into && !!out, dirn = reads ? -s : s, room2 = Rr - L - 34; lineIn(mid, L, Rr, n.hue, n.sure, 1.2); headAt(dirn > 0 ? Rr : L, mid, dirn, n.hue);
   dotsOn(c, n, L, Rr, mid, dirn, 1); if (h > 44 && into && out && n.r) { onWire(into, (L + Rr) / 2, mid - 10, px, room2, P.ink); onWire(out, (L + Rr) / 2, mid + 10, px, room2, P.back); return; }
   onWire(into && out && !n.t ? clip(into, CODE, px, room2 * .58) + '  ⇢  ' + out : into || out || n.name, (L + Rr) / 2, mid, px, room2, reads ? P.back : P.ink);
 }
 /* A bundle: its wires lie close together, and the more room it gets the further they spread, to where each of them will be when
    the bundle opens. So a wire never turns into a list, it comes apart. */
-function cableFan(c, r, L, Rr, a, px) {
-  const {n, y, h} = r, mid = y + h / 2, sum = n.kids.reduce((s, k) => s + k.w, 0), grown = clamp(h / (c.full * CABLE.open), 0, 1), apart2 = ease(.12, 1, grown), ends2 = ease(.6, 1, grown), many = placesIn(n).length, bend = Math.min(90, (Rr - L) * .22); let at = y + 24;
-  n.kids.forEach((k, i) => {
-    const kh = (h - 24) * k.w / sum, to = at + kh / 2, d = to - mid; at += kh; const near2 = clamp((i - (n.kids.length - 1) / 2) * 2.2, -h * .3, h * .3), ym = mid + lerp(near2, d, apart2), ye = mid + lerp(near2 * .35, d, ends2), s = k.flip ? -1 : 1, thick = clamp(.9 + Math.log2(placesIn(k).length) * .35, .9, 3); g.globalAlpha = a * .85; g.strokeStyle = k.hue; g.lineWidth = thick; g.setLineDash(k.sure ? [] : [4, 5]); g.beginPath(); g.moveTo(L, ye); g.bezierCurveTo(L + bend * .6, ye, L + bend * .4, ym, L + bend, ym); g.lineTo(Rr - bend, ym); g.bezierCurveTo(Rr - bend * .4, ym, Rr - bend * .6, ye, Rr, ye); g.stroke(); g.setLineDash([]);
+function cableFan(c, r, L, Rr, a, px, over) {
+  const {n, y, h} = r, mid = y + h / 2, grown = clamp(h / (c.full * CABLE.open), 0, 1), ends2 = ease(.6, 1, grown), many = placesIn(n).length, bend = Math.min(90, (Rr - L) * .22), mine = over ? strandNear(c, r, c.mouse[1])[0] : null;
+  strandsAt(c, r).forEach(([k, ym, ye, kh], i) => {
+    /* The wire that a zoom would go to is lit. */
+    const lit2 = k === mine, s = k.flip ? -1 : 1, thick = clamp(.9 + Math.log2(placesIn(k).length) * .35, .9, 3) + (lit2 ? .9 : 0); g.globalAlpha = a * (!mine ? .85 : lit2 ? 1 : .55); g.strokeStyle = k.hue; g.lineWidth = thick; g.setLineDash(k.sure ? [] : [4, 5]); g.beginPath(); g.moveTo(L, ye); g.bezierCurveTo(L + bend * .6, ye, L + bend * .4, ym, L + bend, ym); g.lineTo(Rr - bend, ym); g.bezierCurveTo(Rr - bend * .4, ym, Rr - bend * .6, ye, Rr, ye); g.stroke(); g.setLineDash([]);
     if (ends2 > .3 || i === n.kids.length >> 1) headAt(s > 0 ? Rr : L, ye, s, k.hue); g.globalAlpha = a; dotsOn(c, k, L + bend, Rr - bend, ym, s, 1);
     /* As they come apart each gets its name. */
-    const said = ease(.44, .62, grown); if (said > 0 && kh > 13) { g.globalAlpha = a; onWire(k.said ??= wireName(n, k), (L + Rr) / 2, ym, clamp(kh * .4, 8.5, 11.5), Rr - L - 2 * bend, P.soft, said); }
+    const said = ease(.44, .62, grown); if (said > 0 && kh > 13) { g.globalAlpha = a; onWire(k.said ??= wireName(n, k), (L + Rr) / 2, ym, clamp(kh * .4, 8.5, 11.5), Rr - L - 2 * bend, lit2 ? P.ink : P.soft, said); }
   });
   const word = 1 - ease(.26, .44, grown); if (word > 0) { g.globalAlpha = a; onWire(words(n.kids.length, 'wire') + (many > n.kids.length ? ', ' + words(many, 'place') : ''), (L + Rr) / 2, mid, px * .92, Rr - L - 34, P.soft, word); } g.globalAlpha = a;
 }

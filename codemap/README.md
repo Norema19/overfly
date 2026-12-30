@@ -87,6 +87,7 @@ A line can be zoomed into, like a part. Point at one and zoom: it opens into the
 - Zoom further and a place opens: at one side the code that sends, with its line marked, at the other side the code that takes, and between them every value on a strand of its own, such as `coupon: 'WELCOME5'`. What comes back runs the other way. Of a database table you see the fields, and those that the call names stand first.
 - If the page has a recorded run, the strands carry its real values, one call after another. Point between the two codes to hold one. With more room a value is written out line by line. "Left out, so its usual value" is an input that the call does not give.
 - Once a place fills the card, zoom on to go into the code at the side you point at, or click that code. Back brings you to where you were.
+- The line you point at in a bundle is lit: that is the one a zoom goes to. It stays under the pointer all the way in, and its place in the code ends in the middle of the card.
 - Click a piece to zoom to it. Drag, or scroll with Shift or Option held, to move up and down. Zooming out closes the line again, and so do Escape and a click beside it. "List" shows the same places in the sidebar.
 
 It is read from the code like the rest of the map, and a dashed line is a best guess here too. Imports are only counted, unless there is nothing else. The lines of a drawn flow, a sequence, a state machine and a Salesforce flow do not open yet.
