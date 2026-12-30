@@ -525,7 +525,7 @@ What to know about steps read from the code:
 
 ## A real run, replayed
 
-"Following one action" above reads the code. This runs it. The program runs once on your computer, a recorder writes down what the project's code did, and the map replays it: every function that ran, every line, and the real values. You can go forwards and backwards as often as you like, because nothing runs again while you look. Today this works for Python.
+"Following one action" above reads the code. This runs it. The program runs once on your computer, a recorder writes down what the project's code did, and the map replays it: every function that ran, every line, and the real values. You can go forwards and backwards as often as you like, because nothing runs again while you look. Today this works for Python, JavaScript, TypeScript, Java and Rust.
 
     overfly path/to/your/code
 
