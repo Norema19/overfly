@@ -592,7 +592,8 @@ function zoomStep(step, x, y, near) {
     /* Where pointing shows only the links, the first zoom opens the card, and stops there. */
     if (!d && linksFirst() && near < 1e9 && hot && !hot.card && !hot.link && hot !== root && peeked !== hot && !(lens === hot && lens.grow > 0)) { peeked = hot; settled(); return; }
     if (d && Math.hypot(x - d.at[0], y - d.at[1]) > 10) { const t = target(x, y, 0); if (t && t.n !== d.n && inside(t.n, d.n)) d = dive(t.n, t.from ? boxOf(t.from, t.n) : within(live(), () => lensRect(t.n)), x, y); else if (!t || t.n === d.n) d.at = [x, y]; }
-    else if (!d) { const t = target(x, y, near); if (t && !t.n.kids.length && !t.n.code) return; if (t) { dives = []; d = dive(t.n, t.from ? boxOf(t.from, t.n) : lensRect(t.n), x, y); d.wide = openness(t.n) > .5; } }
+    else if (!d) { const t = target(x, y, near); /* A part of a sketch has nothing inside but its words. It opens to be read, once: there is nowhere further in. */
+      if (t && !t.n.kids.length && !t.n.code && !(t.n.part && t.n.part.idea && k < fit(t.n).k * .9)) return; if (t) { dives = []; d = dive(t.n, t.from ? boxOf(t.from, t.n) : lensRect(t.n), x, y); d.wide = openness(t.n) > .5; } }
     if (!d) return zoomAt(Math.exp(step), x, y);
     d.t += step / DEPTH; if (d.t >= 1) arrive(d); return;
   }
