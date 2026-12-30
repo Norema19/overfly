@@ -425,7 +425,7 @@ Ask your AI, for example: "Use Overfly to draw a timeline of how payments came a
 
 What to know: the moment of a commit comes from the clock of the computer that made it. Overfly cannot check that your words fit a commit, so the sidebar shows what the commit says next to them. After a squash there is only one commit left, and a copy with a part of the history (`git clone --depth`) proves only that part.
 
-An outage, a meeting or a plan is not in git. So it cannot be drawn.
+An outage, a meeting or a plan is not in git, so a timeline cannot show it.
 
 ## Written answers and guided stories
 
