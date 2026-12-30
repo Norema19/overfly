@@ -35,4 +35,12 @@ module.exports = async (map, tell) => {
   // A standard Salesforce object has no file of its own.
   box.L = [{id: 'x', sys: 's', name: 'Account', kind: 'standard object', tech: 'Salesforce', afar: true, fields: []}]; if (vm.runInContext('build(L)', box).nodes.length !== 1) wrong.push('an object without a file is missing');
   tell('data model, on the page', wrong);
+  /* A card is drawn with what access.js says about it. Parts that are filled in later, such as tables, have to be ready for that as well. */
+  const cards = [], page = {words: box.words, console, N: new Map(), nodes: [], tables: [], root: {id: 'root', kids: [], w: 100, h: 60}, hiddenParts: [], ASPECT: 1, innerWidth: 1000, nextSeq: 0, clamp: Math.min, isGone: () => false, isTest: () => false, group: n => /class|interface|enum/.test(n.kind) ? 'type' : /function|method/.test(n.kind) ? 'function' : n.kind, exactName: n => n.name, title: n => n.name, document: {querySelectorAll: () => []}}; vm.createContext(page);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'src', 'access.js'), 'utf8') + src + '\nplace = keepBase = spread = describe = () => {}; pairUp = modelMeasure = modelWires = () => {};', page);
+  for (const what of ['JPA', 'Django', 'Prisma, who uses it']) {
+    const d = models[what], nodes = d.nodes.map(n => ({...n, kids: [], ins: [], outs: []})); Object.assign(page, {nodes, N: new Map(nodes.map(n => [n.id, n])), D: d.model.stored}); vm.runInContext('nodes = this.nodes; N = this.N; tableOf = new Map(D.map(e => [e.id, e])); readAccess(); tile = {id: "db", kids: [], ents: D, x: 0, y: 0, w: 100, h: 60, parent: {}}; furnish(tile);', page);
+    let n = 0; (function look(t) { for (const c of t.kids) { n++; page.card = c; try { vm.runInContext('pacts(card); byAccess(card, {name: "x", list: []})', page); } catch (e) { cards.push(`${what}: the card of ${c.nativeKind || c.kind} ${c.name} cannot be drawn: ${e.message}`); } look(c); } })(page.tile); if (!n) cards.push(what + ': the database is empty');
+  }
+  tell('tables, fields and what uses them can be drawn as cards', cards);
 };
