@@ -122,7 +122,7 @@ function arrow(dx, dy, linked) {
 /* Into the part you are on. What has nothing inside opens in the sidebar. */
 function enter() {
   if (live()) { live().auto = true; live().keys = true; return dirty(); } land(); if (!hot) return current().code ? undefined : arrow(0, 1); if (hot.link) return hot.link.to && go(hot.link.to); if (picking && pickClick({n: hot})) return; if (routeClick({n: hot})) return;
-  let n = hot, to = n; if (n.kind === 'system') furnish(n); else to = realPlace(n);
+  if (stillGo(hot)) return; let n = hot, to = n; if (n.kind === 'system') furnish(n); else to = realPlace(n);
   if (!to.kids.length && !to.code) return choose(n); const q = spot(n); byKey = true; dives = []; const d = dive(to, {x: q.x, y: q.y, w: Math.max(q.w, 40), h: Math.max(q.h, 16)}, q.x + q.w / 2, q.y + q.h / 2); d.wide = openness(to) > .5; d.auto = true; dirty();
 }
 /* Out again: first the card closes, then you go to what holds this place, on the part you came from. */
@@ -132,7 +132,7 @@ function leave() {
   remember(); hot = peeked = null; if (!$('panel').hidden && wide()) p === root ? overview() : choose(p); else if (!$('panel').hidden) choose(null); const v = fit(p, 0, mid(n)); moveTo(v); if (n.w * v.k <= openAt() * .92) pointTo(n);
 }
 /* Space: the card of the part you are on, all of it, and again to put it away. With the card open, the arrows go from card to card. */
-function glanceAt() { if (!hot || hot.link || live()) return; if (!byKey) pointTo(hot); if (linksFirst()) peeked = peeked === hot ? null : hot; dirty(); }
+function glanceAt() { if (!hot || hot.link || live()) return; if (!byKey) pointTo(hot); if (!hot.inflow && stillGo(hot, true) || onSketch()) return; if (linksFirst()) peeked = peeked === hot ? null : hot; dirty(); }
 function drawKey() {
   if (!byKey || !hot || live()) return; const q = hot.link ? linkBox(hot.link) : (n => n === hot ? spot(n) : boxNow(n))(shown(hot)); if (!q) return; const o = hot.link ? 2 : 5;
   g.globalAlpha = 1; g.setLineDash([]); g.lineWidth = 2; g.strokeStyle = P.ink; g.strokeRect(q.x - o, q.y - o, q.w + 2 * o, q.h + 2 * o);
@@ -160,3 +160,5 @@ addEventListener('keydown', e => {
 addEventListener('hashchange', () => { if (M && location.hash !== linkWas) { linkWas = null; openLink(location.hash); } });
 $('back').onclick = goBack; $('fwd').onclick = goOn; $('link').onclick = copyLink;
 if (APPLE) { $('back').title = 'Back (⌘[)'; $('fwd').title = 'Forward (⌘])'; $('keyb').textContent = '⌘[ ⌘]'; }
+/* An open card in a sketch hears these first: this file comes before those that edit and close. */
+for (const [type, f] of [['pointerdown', e => stillPress(e)], ['pointermove', e => stillMove(e)], ['pointerup', e => stillLift(e)], ['pointercancel', e => stillLift(e)], ['keydown', e => stillKey(e)]]) addEventListener(type, f, true);

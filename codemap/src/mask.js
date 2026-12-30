@@ -88,7 +88,7 @@ function maskFind() {
   }
 }
 /* Another level is the one you are in: its steps play from the start. */
-function maskLevel(L) { if (mask.lv === L) return false; mask.lv = L; mask.step = -1; mask.on = false; mask.clock = mask.laps = 0; return true; }
+function maskLevel(L) { if (mask.lv === L) return false; mask.lv = L; mask.step = -1; mask.on = false; mask.clock = 0; mask.laps = isSketch(mask.d) ? 9 : 0; return true; }
 /* The sidebar comes along by itself, but for a sketch only when it is open already. */
 const maskSide = L => wide() && (!isSketch(L.inflow) || !$('panel').hidden);
 /* Into the flow of a part, at one of its steps. */
