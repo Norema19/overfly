@@ -90,7 +90,7 @@ const tileH = t => t.h * (t.low || 1);
 function deepen(t) { const h = Math.max(t.h * 1.01, t.w * clamp(root.h / root.w, .5, 1.1)); t.low = t.h / h; t.y -= (h - t.h) / 2; t.h = h; }
 /* Fill a tile with its tables. The tiles at the top are filled when the map is loaded, the others when you go in. */
 function furnish(t) {
-  if (!t.ents || t.kids.length) return; const top = t.parent === root, langs = p => { const f = N.get(p); return f ? f.language : p.split('.').pop(); }, {nodes: list, edges, unit} = modelMap(t.ents, langs, top ? '' : t.id + ' '), at = new Map(), was = ASPECT;
+  if (t.kids.length) return; if (!t.ents) return fillPlain(t); const top = t.parent === root, langs = p => { const f = N.get(p); return f ? f.language : p.split('.').pop(); }, {nodes: list, edges, unit} = modelMap(t.ents, langs, top ? '' : t.id + ' '), at = new Map(), was = ASPECT;
   t.unit = unit; t.nativeKind = 'database'; t.outs = []; t.ins = []; t.wired = []; const blank = {pairs: [], sys: [], wired: [], touch: [], marks: [], level: [0, 0, 0, 0, 0], raw: [0, 0, 0, 0, 0], fanin: 0, fans: new Set(), uses: new Set(), usedBy: new Set(), reach: new Set(), testy: false, keepsOf: [], swaps: [], fitsTo: [], keptBy: [], swappedBy: [], fitBy: []};
   for (const r of list) {
     const u = r.twin, n = Object.assign(u ? {kind: u.kind, nativeKind: u.nativeKind, name: u.name, language: u.language, path: u.path, range: u.range, loc: u.loc, signature: u.signature, summary: u.summary, raw: u.raw, level: u.level, peak: u.peak} : {}, r); for (const key in blank) n[key] ??= blank[key];
@@ -131,16 +131,16 @@ function feetOf(links) {
 }
 /* An open table: its fields in the order of the code, down the columns, beside them the lines that define it, and at the right the code that writes and reads it. */
 function sheet(n, fw, fh) {
-  const F = n.kids.filter(c => c.fld), D = n.kids.find(c => c.def), U = Object.keys(SIDES).map(side => [side, n.kids.filter(c => c.side === side)]).filter(([, l]) => l.length), gap = fw * .025, tall = n.w * .034, uw = U.length ? F.length || D ? fw * .27 : fw : 0, all = fw - (uw && uw < fw ? uw + gap : uw), dw = D ? F.length ? all * .36 : all : 0, w = all - (D && F.length ? dw + gap : 0), m = F.length; n.zones = [];
+  const F = n.kids.filter(c => c.fld), D = n.kids.find(c => c.def), U = Object.keys(SIDES).map(side => [side, n.kids.filter(c => c.side === side)]).filter(([, l]) => l.length), gap = fw * .025, tall = n.w * .034, uw = U.length ? F.length || D ? fw * .27 : fw : 0, all = fw - (uw && uw < fw ? uw + gap : uw), dw = D ? F.length ? all * .36 : all : 0, w = all - (D && F.length ? dw + gap : 0), m = F.length, rim = gap * .4; n.zones = [];   /* rim: the parts stay off the border of their area */
   if (m) {
-    const h = fh - tall - gap * .3, shape = 2.7; let best = null; for (let C = 1; C <= Math.min(m, 12); C++) { const R = Math.ceil(m / C), tw = Math.min(w / C * .94, h / R * .86 * shape); if (!best || tw > best.tw * 1.02) best = {C, R, tw}; } const {C, R, tw} = best, cw = w / C, ch = h / R, wide1 = Math.min(cw * .94, tw * 1.35);
-    n.zones.push({name: 'Fields', count: m, x: 0, y: 0, w, h: fh, note: ''}); F.forEach((c, i) => { c.w = wide1; c.h = Math.min(ch * .86, wide1 / 2.2); c.slot = Math.min(cw, ch * 3.9); c.rx = cw * (Math.floor(i / R) + .5) - c.w / 2; c.ry = tall + gap * .3 + ch * (i % R + .5) - c.h / 2; });
+    const h = fh - tall - gap * .8, wide = w - rim * 2, shape = 2.7; let best = null; for (let C = 1; C <= Math.min(m, 12); C++) { const R = Math.ceil(m / C), tw = Math.min(wide / C * .94, h / R * .86 * shape); if (!best || tw > best.tw * 1.02) best = {C, R, tw}; } const {C, R, tw} = best, cw = wide / C, ch = h / R, wide1 = Math.min(cw * .94, tw * 1.35);
+    n.zones.push({name: 'Fields', count: m, x: 0, y: 0, w, h: fh, note: ''}); F.forEach((c, i) => { c.w = wide1; c.h = Math.min(ch * .86, wide1 / 2.2); c.slot = Math.min(cw, ch * 3.9); c.rx = rim + cw * (Math.floor(i / R) + .5) - c.w / 2; c.ry = tall + gap * .3 + ch * (i % R + .5) - c.h / 2; });
   }
-  if (D) { const x = m ? w + gap : 0; n.zones.push({name: 'Definition', count: words(D.loc, 'line'), x, y: 0, w: dw, h: fh, note: '', minor: true}); D.w = dw; D.h = fh - tall - gap * .3; D.slot = dw; D.rx = x; D.ry = tall + gap * .3; }
+  if (D) { const x = m ? w + gap : 0; n.zones.push({name: 'Definition', count: words(D.loc, 'line'), x, y: 0, w: dw, h: fh, note: '', minor: true}); D.w = dw - rim * 2; D.h = fh - tall - gap * .8; D.slot = D.w; D.rx = x + rim; D.ry = tall + gap * .3; }
   /* Each kind of use gets height for what is in it, but never so little that nothing can be read. */
   const x0 = fw - uw, most = uw === fw ? 4 : 2, rows = U.map(([, l]) => Math.ceil(l.length / (l.length > 7 ? most : 1)) + .8), sum = rows.reduce((a, b) => a + b, 0), share = rows.map(r => Math.max(r / sum, .9 / (U.length + 2))), total = share.reduce((a, b) => a + b, 0), count = U.length ? usesOf(n.ent).count : null; let y = 0;
-  U.forEach(([side, l], i) => { const h = fh * share[i] / total, C = l.length > 7 ? most : 1, R = Math.ceil(l.length / C), cw = uw / C, ch = Math.min((h - tall - gap * .6) / R, cw * .62); n.zones.push({name: SIDES[side][0], count: count[side], x: x0, y, w: uw, h, note: '', hue: side === 'w' ? 'sKeep' : undefined, minor: side === 'o'});
-    l.forEach((c, j) => { c.w = Math.min(cw * .94, ch * .84 * 1.9); c.h = c.w / 1.9; c.slot = Math.min(cw, ch * 3.9); c.rx = x0 + cw * (j % C + .5) - c.w / 2; c.ry = y + tall + gap * .3 + ch * (Math.floor(j / C) + .5) - c.h / 2; }); y += h; });
+  U.forEach(([side, l], i) => { const h = fh * share[i] / total, C = l.length > 7 ? most : 1, R = Math.ceil(l.length / C), cw = (uw - rim * 2) / C, ch = Math.min((h - tall - gap * .8) / R, cw * .62); n.zones.push({name: SIDES[side][0], count: count[side], x: x0, y, w: uw, h, note: '', hue: side === 'w' ? 'sKeep' : undefined, minor: side === 'o'});
+    l.forEach((c, j) => { c.w = Math.min(cw * .94, ch * .84 * 1.9); c.h = c.w / 1.9; c.slot = Math.min(cw, ch * 3.9); c.rx = x0 + rim + cw * (j % C + .5) - c.w / 2; c.ry = y + tall + gap * .3 + ch * (Math.floor(j / C) + .5) - c.h / 2; }); y += h; });
   return [12, 8];
 }
 /* A table keeps its whole place on the map, so its fields are there to read before you go in. */
@@ -238,6 +238,7 @@ function usesPart(body, e) {
   const near = usesOf(e); for (const side in SIDES) { const l = near.filter(u => u.side === side); if (!l.length) continue; const slot = el('div', {className: 'rows'}), s = part(body, SIDES[side][0], String(near.count[side]), slot); more(slot, s, l, u => { const b = row(u.n, title(u.n), where(u.n), / and /.test(u.op) ? u.op : side === 'w' && /delete/.test(u.op) ? 'deletes' : ''); return side === 'w' ? hued(b, 'database') : b; }, 6); }
 }
 function chooseModel(n) {
+  if (n.deed) return chooseDeed(n);
   const e = n.ent || (n.parent && n.parent.ent), {top, body} = head(n, title(n), n.about, n.kind === 'folder' ? n.size : n.path ? where(n) : ''), acts = el('div', {className: 'acts'}, el('button', {textContent: 'Go to it', onclick: () => go(n)})), c = e && !e.seen && (N.get(e.node || e.path) || N.get(e.path));
   if (c && !c.store) acts.append(el('button', {textContent: 'See it in the code', title: 'Go to where this is written, on the map', onclick: () => go(c, c.range && c.kind !== 'file' ? 0 : n.fld && n.fld.line || e.line)}));
   if (n.range) { const b = el('button', {textContent: 'Copy code'}); b.onclick = () => navigator.clipboard.writeText(rawSet(n.path).slice(n.range.startLine - 1, n.range.endLine).join('\n')).then(() => b.textContent = 'Copied', () => b.textContent = 'Copying was blocked'); acts.append(b); } acts.append(routeButton(n)); top.append(acts);

@@ -5,10 +5,11 @@ const TRAILKINDS = {project: 'wRoot', folder: 'wDir', file: 'wFile', type: 'wTyp
 let trailOf = null, trailFolded = [];
 const trailHue = n => 'var(--' + (n === root ? TRAILKINDS.project : n.kind === 'folder' || n.layer || n.svc ? TRAILKINDS.folder : n.ent ? TRAILKINDS.type : TRAILKINDS[n.kind] || TRAILKINDS[group(n)] || 'wPart') + ')';
 const trailGo = n => { trailShut(); cv.focus({preventScroll: true}); n === root ? whole() : go(n); };
+const trailName = n => n.mono ? n.name + ' ' + n.sub : n.name;   /* an endpoint that stands alone: with its address */
 const trailCut = (s, most) => s.length > most ? s.slice(0, most - 1) + '…' : s;
 function trailArrow(n, most, last) {
-  const kind = n === root ? 'Project' : kindOf(n), b = el('button', {textContent: trailCut(n.name, most), title: kind + ': ' + n.name + (last ? '. You are here' : '. Click to go back to it'), onclick: () => trailGo(n)});
-  b.setAttribute('aria-label', kind + ' ' + n.name); b.style.setProperty('--c', trailHue(n)); if (last) b.setAttribute('aria-current', 'location'); return b;
+  const kind = n === root ? 'Project' : kindOf(n), b = el('button', {textContent: trailCut(trailName(n), most), title: kind + ': ' + trailName(n) + (last ? '. You are here' : '. Click to go back to it'), onclick: () => trailGo(n)});
+  b.setAttribute('aria-label', kind + ' ' + trailName(n)); b.style.setProperty('--c', trailHue(n)); if (last) b.setAttribute('aria-current', 'location'); return b;
 }
 /* "6 folders" when they are all of one kind, else "6 levels". */
 const trailCount = list => words(list.length, list.every(n => n.kind === 'folder' && !n.layer && !n.svc) ? 'folder' : 'level');
@@ -18,7 +19,7 @@ function trailDraw(n = trailOf) {
   if (!n) return; const t = $('trail'), had = t.contains(document.activeElement), all = []; trailOf = n; trailShut(); for (let p = n; p; p = p.parent) all.unshift(p);
   for (const [fold, most] of trailTries(all.length)) {
     trailFolded = all.slice(1, 1 + fold); const shown = all.filter(p => !trailFolded.includes(p)).map(p => trailArrow(p, most, p === n));
-    if (fold) { const b = el('button', {id: 'trailfold', textContent: '… ' + trailCount(trailFolded), title: trailFolded.map(p => p.name).join(' / '), onclick: () => $('trailmore').hidden ? trailOpen() : trailShut()}); b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', false); shown.splice(1, 0, b); }
+    if (fold) { const b = el('button', {id: 'trailfold', textContent: '… ' + trailCount(trailFolded), title: trailFolded.map(trailName).join(' / '), onclick: () => $('trailmore').hidden ? trailOpen() : trailShut()}); b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', false); shown.splice(1, 0, b); }
     t.classList.remove('tight'); t.replaceChildren(...shown); if (t.scrollWidth <= t.clientWidth) break; t.classList.add('tight');          /* the last try stays: its names give way */
   }
   if (had) t.lastElementChild.focus({preventScroll: true});

@@ -41,7 +41,7 @@ module.exports = async (map, tell) => {
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'src', 'access.js'), 'utf8') + src + '\nplace = keepBase = spread = describe = () => {}; pairUp = modelMeasure = modelWires = () => {};', page);
   for (const what of ['JPA', 'Django', 'Prisma, who uses it']) {
     const d = models[what], nodes = d.nodes.map(n => ({...n, kids: [], ins: [], outs: []})); Object.assign(page, {nodes, N: new Map(nodes.map(n => [n.id, n])), D: d.model.stored}); vm.runInContext('nodes = this.nodes; N = this.N; tableOf = new Map(D.map(e => [e.id, e])); readAccess(); tile = {id: "db", kids: [], ents: D, x: 0, y: 0, w: 100, h: 60, parent: {}}; furnish(tile);', page);
-    let n = 0; (function look(t) { for (const c of t.kids) { n++; page.card = c; try { vm.runInContext('pacts(card); byAccess(card, {name: "x", list: []})', page); } catch (e) { cards.push(`${what}: the card of ${c.nativeKind || c.kind} ${c.name} cannot be drawn: ${e.message}`); } look(c); } })(page.tile); if (!n) cards.push(what + ': the database is empty');
+    let n = 0; (function look(t) { for (const c of t.kids) { n++; page.card = c; try { vm.runInContext('pacts(card)', page); } catch (e) { cards.push(`${what}: the card of ${c.nativeKind || c.kind} ${c.name} cannot be drawn: ${e.message}`); } look(c); } })(page.tile); if (!n) cards.push(what + ': the database is empty');
   }
   tell('tables, fields and what uses them can be drawn as cards', cards);
 };

@@ -6,7 +6,7 @@ const NEAR = {next: 1, calls: 2, asks: 2, sends: 2, readies: 2, fires: 2, runs: 
 /* Steps that are no proof that one sets off the other. */
 const LOOSE = new Set(['points', 'holds', 'names', 'extends', 'imports']);
 /* A part stands for itself, whatever copy of it was picked: a field for its table, code beside a table for that code. */
-function routeEnd(n) { if (n.twin) return n.twin; if (n.fld || n.def) n = n.parent; return n.ent && N.get(n.ent.id) || n; }
+function routeEnd(n) { if (n.twin) return n.twin; if (n.deed && !isSys(n)) return n.deed.zones[0].list[0].n; if (n.fld || n.def) n = n.parent; return n.ent && N.get(n.ent.id) || n; }
 /* All that can be the start or the end when this part is picked: everything in it. */
 function routeParts(n) {
   const out = new Set(); if (isSys(n)) { out.add(n); for (const e of n.ents || []) if (N.has(e.id)) out.add(N.get(e.id)); return out; }

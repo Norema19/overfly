@@ -36,16 +36,16 @@ let layerAjar = null;   /* the layer whose inside shows below its words, before 
 const opened = n => { if (n === layerAjar) return 1; const e = dives.find(e => e.n === n && !e.done); return !e ? openness(n) : held(e) ? settle(n, 'open', e.wide || e.t > (n.inflow ? .3 : .7) ? 1 : 0, 260) : 0; };
 /* Behind a dive, the card it came from is still closed. */
 const held = e => Math.abs(k - diveRect(e).w / e.n.w) < 1e-9 * k + 1e-12;
-const openness = n => n === root ? 1 : n.kids.length || n.code ? settle(n, 'open', n.w * k > openAt() * (n.inflow ? .66 : .92) && (n.kind !== 'system' || nearest(n)) ? 1 : 0, 340) : 0;
+const openness = n => n === root ? 1 : n.kids.length || n.code ? settle(n, 'open', n.w * k > (n.deed && !isSys(n) ? Math.max(openAt() * .92, W * .52) : openAt() * (n.inflow ? .66 : .92)) && (n.kind !== 'system' || nearest(n)) ? 1 : 0, 340) : 0;
 /* The places of two databases can lie over each other, so only the one you are closest to is open. The parts beside it are out of sight then. */
 const nearest = n => !n.parent.sys.some(t => t !== n && t.kids.length && Math.abs(t.x + t.w / 2 - cx) + Math.abs(t.y + t.h / 2 - cy) < Math.abs(n.x + n.w / 2 - cx) + Math.abs(n.y + n.h / 2 - cy));
 const doors = n => n.sys && n.sys.some(t => t.kids.length) ? n.kids.concat(n.sys.filter(t => t.kids.length)) : n.kids, within1 = n => n.sys && n.sys.find(t => t.kids.length && opened(t) > .5) || null;
-const tint = n => n.kind === 'system' ? hueOf(n.type) : n.hub ? P.red : P.hue;
-const tall = (n, s) => CHIP > 130 && !n.twin && group(n) === 'function' && n.h * k > 46 * s;
+const tint = n => n.kind === 'system' ? hueOf(n.type) : n.deed ? hueOf(n.deed.type) : n.hub ? P.red : P.hue;
+const tall = (n, s) => CHIP > 130 && (!n.twin || n.short) && /^(function|type)$/.test(group(n)) && n.h * k > 46 * s;
 /* Where a part is drawn right now. Tiles keep one size until there is room for a card. */
 function rest(n) {
   if (n.card) return restLayer(n);
-  if (n.kind === 'system') return restSys(n); if (n.msg !== undefined) return restMsg(n); if (n.part) return restPart(n); if (n.ent || shelf(n)) return restEnt(n); if (n.fld || n.def) return restFld(n);
+  if (n.kind === 'system') return restSys(n); if (n.msg !== undefined) return restMsg(n); if (n.part) return restPart(n); if (n.ent || n.deed || shelf(n)) return restEnt(n); if (n.fld || n.def) return restFld(n);
   const rw = n.w * k, rh = n.h * k, s = Math.min(1, n.slot * k * .9 / CHIP), t = ease(CHIP, CHIP * 1.65, rw), chip = Math.max(CHIP * s, Math.min(n.slot * k * .84, (textW(withTakes(n), BOLD) * 13.5 + 68) * s)), w = lerp(chip, Math.max(rw, CHIP * s), t), h = lerp((hasLine(n) && rh > 46 * s ? 57 : tall(n, s) ? 54 : 36) * s, rh, t), x = sx(n.x + n.w / 2), y = sy(n.y + n.h / 2);
   return {x: x - w / 2, y: y - h / 2, w, h, s, t};
 }
@@ -75,7 +75,7 @@ function spot(n) {
 
 function icon(n, x, y, r, colour) {
   g.strokeStyle = g.fillStyle = colour; g.lineWidth = Math.max(1, r * .22); g.beginPath();
-  if (ofTime(n.part)) return mark3(timeSign(n.part), x, y, r * 2.6, colour); if (n.nativeKind === 'logic') return mark3(partSign(n.part), x, y, r * 2.6, colour); if (n.msg !== undefined || isSeq(n.inflow) && n.part) return mark3('sequence', x, y, r * 2.6, colour); if (n.inflow && n.part) return mark3('flow', x, y, r * 2.8, colour); if (n.fld) return fieldMark(n.fld, x, y, r * 1.1, colour); if (n.kind === 'system') return mark3(n.type, x, y, r * 2.6, colour); if (n.ent) return tableMark(x, y, r * 1.1);
+  if (ofTime(n.part)) return mark3(timeSign(n.part), x, y, r * 2.6, colour); if (n.nativeKind === 'logic') return mark3(partSign(n.part), x, y, r * 2.6, colour); if (n.msg !== undefined || isSeq(n.inflow) && n.part) return mark3('sequence', x, y, r * 2.6, colour); if (n.inflow && n.part) return mark3('flow', x, y, r * 2.8, colour); if (n.fld) return fieldMark(n.fld, x, y, r * 1.1, colour); if (n.kind === 'system') return mark3(n.type, x, y, r * 2.6, colour); if (n.ent) return tableMark(x, y, r * 1.1); if (n.deed) return mark3(n.deed.type, x, y, r * 2.6, colour);
   const K = group(n); if (n.svc) return mark3(n.svc.kind === 'app' ? 'screen' : 'service', x, y, r * 2.4, colour, Math.max(1, r * .22)); if (n.step && DRAWN[n.step.type]) return mark3(n.step.type, x, y, r * 2.5, colour, Math.max(1, r * .24));
   if (K === 'folder' || K === 'project') { g.moveTo(x - r * .45, y - r); g.lineTo(x - r, y - r); g.lineTo(x - r, y + r); g.lineTo(x - r * .45, y + r); g.moveTo(x + r * .45, y - r); g.lineTo(x + r, y - r); g.lineTo(x + r, y + r); g.lineTo(x + r * .45, y + r); g.moveTo(x - r * .3, y); g.lineTo(x + r * .3, y); g.stroke(); }
   else if (K === 'file') { g.arc(x, y, r, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, r * .36, 0, 7); g.fill(); }
@@ -178,6 +178,8 @@ function tip(s, r = 4) { const p = s[s.length - 1], t = Math.atan2(p[7] - p[5], 
 const arc = (ax, ay, bx, by, bend) => [(ax + bx) / 2 - (by - ay) * bend, (ay + by) / 2 + (bx - ax) * bend];
 
 /* First everything that is open, with the thin lines between its parts; closed parts are kept for later, on top. */
+/* The panel of one area on the screen. The tiles at the edges are as wide as their area, so their panel is a little wider. Elsewhere the parts leave room by themselves, and it is a little narrower, so that a wire in the gap does not run along its border. */
+function zoneBox(n, z, x, y) { const u = n.w * k, out = u * (z.edge ? .007 : -.004); return {x: x - out, y, w: z.w * k + out * 2, h: z.h * k - u * .005}; }
 function open(n, a, closed) {
   const x = sx(n.x), y = sy(n.y), w = n.w * k, h = n.h * k; if (x > W || y > H || x + w < 0 || y + h < 0) return;
   if (n !== root) {
@@ -191,11 +193,21 @@ function open(n, a, closed) {
   if (near <= 0) return;
   const fx = n === root ? 0 : n.w * .018, fw = (n.w - 2 * fx) * k, fh = (n.h - n.head - fx) * k, x0 = sx(n.x + fx), y0 = sy(n.y + n.head), dx = fw / n.cols / 2, dy = fh / n.rows / 2;
   if (dx > 22 && dy > 16 && !n.bands) { g.globalAlpha = near * .55; g.strokeStyle = P.faint; g.lineWidth = 1; g.beginPath(); for (let i = Math.max(0, Math.ceil(-x0 / dx)); i <= n.cols * 2 && x0 + i * dx < W; i++) for (let j = Math.max(0, Math.ceil(-y0 / dy)); j <= n.rows * 2 && y0 + j * dy < H; j++) { const px = Math.round(x0 + i * dx) + .5, py = Math.round(y0 + j * dy) + .5; g.moveTo(px - 2.5, py); g.lineTo(px + 2.5, py); g.moveTo(px, py - 2.5); g.lineTo(px, py + 2.5); } g.stroke(); }
-  /* The names of the areas come after the wires, on ground of their own, so that no wire runs through them. */
-  const names = [], ground = n === root ? P.bg : P.field, near2 = Math.max(1, k / fitAll(n).k); if (n.zones) for (const z of n.zones) {
-    const zx = x0 + z.x * k, zy = y0 + z.y * k, zw = z.w * k, u = w / 700 / near2, px = clamp(12.5 * u, 9.5, 30); if (zx > W || zy > H || zx + zw < 0 || zy + z.h * k < 0) continue;
-    g.globalAlpha = near; g.fillStyle = P.line; g.fillRect(zx, zy + 1.5, zw, 1); g.fillStyle = z.hue ? P[z.hue] : z.minor ? P.dim : P.hue; g.fillRect(zx, zy + 1, Math.min(zw, 26 * u), 2);
-    if (n.w * k * .034 > 11) names.push(() => { g.globalAlpha = near; const hy = zy + n.w * k * .019, clear = (x, w) => { g.fillStyle = ground; g.fillRect(x - 4, hy - px * .62, w + 8, px * 1.24); }; const f = clamp(zw * .76 / textW(z.name, BOLD), px * .62, px), wide1 = Math.min(textW(z.name, BOLD) * f, zw * .8), many = String(z.count); clear(zx, wide1 + px * .6 + textW(many, CODE) * px * .9); g.fillStyle = P.soft; const l = put(z.name, zx, hy, f, BOLD, zw * .8); g.fillStyle = P.dim; put(many, zx + l + px * .6, hy, px * .9, CODE); if (z.plain && zw > 260 * u) { const s = z.plain + ' →', r = zx + zw; if (textW(s, CODE) * px * .8 < zw - wide1 - px * 5) { clear(r - textW(s, CODE) * px * .8, textW(s, CODE) * px * .8); g.fillStyle = P.dim; right(s, r, hy, px * .8, CODE); } } if (z.note && zw > 260 * u) { const ways = resting(n), some = ways.few && z === n.zones.find(z => z.note) ? ways.filter(r => r.pts).length + ' of ' + (n.pairs.length + n.wired.length) + ' links, ' : '', long = some + z.note + ' →', t = textW(long, CODE) * px * .8 < zw - wide1 - px * 5 ? long : z.note + ' →', r = zx + zw, tw = textW(t, CODE) * px * .8; clear(r - tw, tw); g.fillStyle = P.dim; right(t, r, hy, px * .8, CODE); } });
+  /* The areas of an open place are panels: a ground and a border in a color of their own, under the wires. An area within an area has only a line above it. Their names come after the wires, on that same ground, so that no wire runs through them.
+     A drawn flow keeps a line above each of its areas, because the parts are the drawing there. */
+  const names = [], ground = n === root ? P.bg : P.field, near2 = Math.max(1, k / fitAll(n).k), panels = !n.inflow; if (n.zones) for (const z of n.zones) {
+    const zx = x0 + z.x * k, zy = y0 + z.y * k, zw = z.w * k, u = w / 700 / near2, px = clamp(12.5 * u, 9.5, 30), tone = z.hue ? P[z.hue] : z.minor ? P.dim : P.hue, B = panels && !z.within && zoneBox(n, z, zx, zy); if ((B ? B.x : zx) > W || zy > H || (B ? B.x + B.w : zx + zw) < 0 || zy + z.h * k < 0) continue;
+    const on1 = z.within ? P.hue : tone, tint = z.hue ? .1 : .05, r = clamp(n.w * k * .006, 2, 12), pad = panels && !z.edge ? n.w * k * (z.within ? .009 : .013) : 0, from = B ? B.x + 1.5 : z.within ? zx : -1e9, to = B ? B.x + B.w - 1.5 : z.within ? zx + zw : 1e9, tx = zx + pad, tw0 = zw - pad * 2;
+    if (B) { pill(B.x, B.y, B.w, B.h, r); g.fillStyle = tone; g.globalAlpha = near * tint; g.fill(); g.strokeStyle = tone; g.globalAlpha = near * (z.minor ? .5 : .6); g.lineWidth = clamp(n.w * k * .001, 1, 2); g.stroke(); }
+    else { g.globalAlpha = near; g.fillStyle = P.line; g.fillRect(zx, zy + 1.5, zw, 1); g.fillStyle = tone; g.fillRect(zx, zy + 1, Math.min(zw, 26 * u), 2); }
+    if (n.w * k * .034 > 11) names.push(() => {
+      g.globalAlpha = near; const hy = zy + n.w * k * .019, clear = (x, w) => { const a = Math.max(x - 4, from), b = Math.min(x + w + 4, to); g.fillStyle = ground; g.fillRect(a, hy - px * .62, b - a, px * 1.24); if (panels) { g.globalAlpha = near * tint; g.fillStyle = on1; g.fillRect(a, hy - px * .62, b - a, px * 1.24); g.globalAlpha = near; } };   /* the border of the panel stays whole */
+      const f = clamp(tw0 * .76 / textW(z.name, BOLD), px * .62, px), wide1 = Math.min(textW(z.name, BOLD) * f, tw0 * .8), many = String(z.count), end = tx + tw0, free = tw0 - wide1 - px * 5; clear(tx, wide1 + px * .6 + textW(many, CODE) * px * .9);
+      g.fillStyle = panels ? P.ink : P.soft; const l = put(z.name, tx, hy, f, BOLD, tw0 * .8); g.fillStyle = B ? P.soft : P.dim; put(many, tx + l + px * .6, hy, px * .9, CODE);
+      const aside = s => { const tw = textW(s, CODE) * px * .8; clear(end - tw, tw); g.fillStyle = P.dim; right(s, end, hy, px * .8, CODE); };
+      if (z.plain && zw > 260 * u && textW(z.plain + ' →', CODE) * px * .8 < free) aside(z.plain + ' →');
+      if (z.note && zw > 260 * u) { const ways = resting(n), some = ways.few && z === n.zones.find(z => z.note) ? ways.filter(r => r.pts).length + ' of ' + (n.pairs.length + n.wired.length) + ' links, ' : '', long = some + z.note + ' →'; aside(textW(long, CODE) * px * .8 < free ? long : z.note + ' →'); }
+    });
   }
   const dim = act && !hot ? .4 : routeWay() && !hot ? .2 : lit() && !inside(n, lit()) ? .5 : 1; g.strokeStyle = P.soft; g.lineWidth = 1;
   /* At rest only the main links are bright; pointing at a part brings up all of its own. Wires that share a way are drawn as one. */
@@ -252,7 +264,7 @@ function shut(n, a, joined) {
 function inputs(n) {
   if (n.short !== undefined) return n.short; const s = takes(n); let depth = 0, part = ''; const out = [];
   for (const c of s.slice(1)) { if (/[([{<]/.test(c)) depth++; else if (/[)\]}>]/.test(c)) { if (!depth) break; depth--; } if (c === ',' && !depth) { out.push(part); part = ''; } else part += c; } if (part.trim()) out.push(part);
-  const names = out.filter(x => !/^\s*this\s+\w/.test(x)).map(x => { x = x.replace(/=[^]*/, '').trim(); const i = x.search(/\??:/); if (i > 0) x = x.slice(0, i); const w = x.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean); return /^(go|ruby|python|rust|swift|kotlin|javascript|typescript|tsx)$/.test(n.language) ? w[0] : w[w.length - 1]; }).filter(Boolean);
+  const names = out.filter(x => !/^\s*this\s+\w/.test(x)).map(x => { x = x.replace(/@\w+(\([^()]*\))?\s*/g, '').replace(/=[^]*/, '').trim(); const i = x.search(/\??:/); if (i > 0) x = x.slice(0, i); const w = x.replace(/<[^>]*>/g, '').split(/\s+/).filter(Boolean); return /^(go|ruby|python|rust|swift|kotlin|javascript|typescript|tsx)$/.test(n.language) ? w[0] : w[w.length - 1]; }).filter(Boolean);
   return n.short = names.length ? '(' + names.join(', ') + ')' : words(n.loc, 'line');
 }
 /* In a crowded place a tile has room for one thing, and that is its name. A folder ends in a slash, as in a path. */
@@ -262,7 +274,7 @@ function nameOnly(n, q) {
 }
 function tile(n, q, a) {
   if (n.part) return partTile(n, q, a);
-  if (n.ent || shelf(n)) return entTile(n, q, a); if (n.fld || n.def) return fldTile(n, q, a);
+  if (n.deed) return deedTile(n, q, a); if (n.ent || shelf(n)) return entTile(n, q, a); if (n.fld || n.def) return fldTile(n, q, a);
   const s = q.s, y = q.y + 18 * s, px = 13.5 * s; g.globalAlpha = a;
   if (px < 7.4 && q.w > 34 && q.h > 9) return nameOnly(n, q);
   if (px < 6.2) { if (q.w > 16) icon(n, q.x + q.w / 2, q.y + q.h / 2, Math.min(4.5, q.h * .24), n.hub ? P.red : P.soft); return; }
@@ -272,7 +284,7 @@ function tile(n, q, a) {
   if (opens) { expand(q.x + q.w - 13 * s, y, 4 * s, n === hot ? tint(n) : P.dim); if (hasLine(n) && q.h > 50 * s) badges(n, q, y + 23 * s, s); else if (q.h > 50 * s) { g.fillStyle = P.dim; put(inputs(n), q.x + 28 * s, y + 18.5 * s, 10.5 * s, CODE, q.w - 38 * s); } }
   /* With more room, a folder, file or type says a little more even before it is a card. */
   const line = !opens && hasLine(n) && q.h > 50 * s; if (line) badges(n, q, y + 23 * s, s);
-  if (!opens && !line && !/variable|docs/.test(n.kind) && q.h > 50 * s) { g.fillStyle = P.dim; put(sizeOf(n) + (n.kids.length && !n.store ? ', ' + words(n.kids.length, 'part') : ''), q.x + 28 * s, y + 18.5 * s, 10.5 * s, CODE, q.w - 38 * s); if (q.h > 70 * s && n.kids.length) { g.fillStyle = P.soft; const all = insides(n), m = Math.min(all.length, Math.floor((q.h / s - 44) / 16)); for (let i = 0; i < m; i++) put(i === m - 1 && all.length > m ? 'and ' + (all.length - m + 1) + ' more' : all[i].name, q.x + 28 * s, y + (36 + i * 16) * s, 11.5 * s, TEXT, q.w - 38 * s); } }
+  if (!opens && !line && !/variable|docs/.test(n.kind) && q.h > 50 * s) { g.fillStyle = P.dim; const b = typeBadge(n, q.x + 10 * s, y + 21 * s, 16 * s), x = b ? 10 * s + b : 28 * s; g.fillStyle = P.dim; put(sizeOf(n) + (n.kids.length && !n.store ? ', ' + words(n.kids.length, 'part') : ''), q.x + x, y + (b ? 21.5 : 18.5) * s, 10.5 * s, CODE, q.w - x - 10 * s); if (q.h > 70 * s && n.kids.length) { g.fillStyle = P.soft; const all = insides(n), m = Math.min(all.length, Math.floor((q.h / s - 44) / 16)); for (let i = 0; i < m; i++) put(i === m - 1 && all.length > m ? 'and ' + (all.length - m + 1) + ' more' : all[i].name, q.x + 28 * s, y + (36 + i * 16) * s, 11.5 * s, TEXT, q.w - 38 * s); } }
   if (bars) for (let i = 0; i < 4; i++) { const h = Math.max(1, n.level[i] * 13) * s; g.fillStyle = i === n.peak ? tint(n) : P.faint; g.fillRect(q.x + q.w - (27 - i * 5) * s, y + 7 * s - h, 2.6 * s, h); }
 }
 
@@ -295,18 +307,18 @@ function steps(n, w) {
   const out = [], fn = group(n) === 'function', small = n.kind === 'variable', docs = n.kind === 'docs', fit = WRAPS.findLast(c => c <= (w - 32) / 12.5) || WRAPS[0];
   const text = wrapped(n, fit), says = docs ? 24 : n.kids.length && !n.summary ? 0 : 4, lines = n.about ? Math.min(says, text.length) : 0, seen = !small && !docs && !isXml(n) && !n.store, told = n.says ? sayRows(n, WRAPS.findLast(c => c <= (w - 32 - 96) / 12) || 12) : [];
   const add = (part, i, h, glance) => out.push({part, i, h, glance});
-  const sig = small ? (n.signature !== n.name ? n.signature : '') : fn ? takes(n) : ''; if (sig) add('sig', 0, 18, true); accessSteps(n, add); if (fn && usedBy(n).kind) add('used', 0, 17.5, true); if (n.delta && n.delta.n) add('change', 0, 19, true);
+  const sig = small ? (n.signature !== n.name ? n.signature : '') : fn ? takes(n) : ''; if (sig) add('sig', 0, 18, true); accessSteps(n, add); if (fn && !n.twin && usedBy(n).kind) add('used', 0, 17.5, true); if (n.delta && n.delta.n) add('change', 0, 19, true);
   const types = sysLines(n); types.forEach((t, i) => add('type', i, 23, i < 3));
   for (let i = 0; i < Math.min(lines, docs ? 3 : 1); i++) add('about', i, 16.5, true);
   for (let i = 0; i < Math.min(12, told.length); i++) add('say', i, 17, i < (small ? 3 : 5));
   const ai = aiLines(n, fit * 12.5 / 11.5 - 2); for (let i = 0; i < Math.min(ai.length, 3); i++) add('ai', i, 15, i < 2);
   if (seen && !madeUp(n)) add('bars', 0, 49, true);
-  const all = n.kids.length ? insides(n) : [], rows = Math.ceil(all.length / 2), links = docs || n.inflow ? [] : strongest(n), code = n.code && !docs && !small && !isXml(n) ? n.range.endLine - n.range.startLine + 1 : 0;
+  const all = n.kids.length && !n.deed ? insides(n) : [], rows = Math.ceil(all.length / 2), links = docs || n.inflow ? [] : strongest(n), from = n.deed && codeOfDeed(n.deed), code = from ? from.count : n.code && !docs && !small && !isXml(n) ? n.range.endLine - n.range.startLine + 1 : 0;
   let r = 0, l = 0, c = 0; const inside = to => { if (!r && rows && to) add('insidehead', 0, 24, true); for (; r < Math.min(to, rows); r++) add('inside', r, 28, !r); }, link = to => { if (!l && links.length && to) add('linkhead', 0, 24, small); for (; l < Math.min(to, links.length); l++) add('link', l, 17.5, small && l < 2); }, body = to => { if (!c && code && to) add('codehead', 0, 26); for (; c < Math.min(to, code); c++) add('code', c, 15); };
   inside(3); for (let i = docs ? 3 : 1; i < lines; i++) add('about', i, 16.5);
   for (let i = 12; i < told.length; i++) add('say', i, 17);
   link(3); body(5); if (seen && !code) add('radar', 0, 88); inside(6); link(6); body(16); inside(10); link(10); inside(99); body(60); link(24);
-  return {out, text, ai, lines, sig, all, links, fit, types, told};
+  return {out, text, ai, lines, sig, all, links, fit, types, told, from};
 }
 const CAP = 62, FOOT = 10;
 /* How high a card wants to be: the glance, or as much as fits in a comfortable size. */
@@ -361,18 +373,19 @@ function card(n, a, q, p) {
     if (k0 > 0 && rest > 60 * u) { const o = g.globalAlpha; g.globalAlpha = o * k0; g.fillStyle = P.dim; right(where(v.n), r, y, 10 * u, CODE, rest, p); g.globalAlpha = o; }
     if (p > .8) spots.push({x, y: y - 8 * u, w, h: 16 * u, n: v.n, of: n, link: true, dive: own});
   });
-  row('codehead', 26, caption('code', 'line ' + (n.range ? n.range.startLine : '')));
-  if (has.code) { const e = 11 * u, cw = textW('0', CODE) * e; g.save(); g.beginPath(); g.rect(x, q.y, w, q.h); g.clip(); row('code', 15, (i, y, p) => { for (const [col, s, colour] of lineRuns(n, n.range.startLine + i)) { if (col * cw > w) break; g.fillStyle = P[colour]; put(s, x + col * cw, y + 2 * u, e, CODE, undefined, p); } }); g.restore(); }
+  row('codehead', 26, caption('code', plan.from ? plan.from.n.path.split('/').pop() + ', line ' + plan.from.line : 'line ' + (n.range ? n.range.startLine : '')));
+  if (has.code) { const e = 11 * u, cw = textW('0', CODE) * e; g.save(); g.beginPath(); g.rect(x, q.y, w, q.h); g.clip(); row('code', 15, (i, y, p) => { for (const [col, s, colour] of plan.from ? lineRuns(plan.from.n, plan.from.line + i) : lineRuns(n, n.range.startLine + i)) { if (col * cw > w) break; g.fillStyle = P[colour]; put(s, x + (col - (plan.from ? plan.from.ind : 0)) * cw, y + 2 * u, e, CODE, undefined, p); } }); g.restore(); }
 }
 /* The open form: a heading across the top, then the parts or the code. */
 function inner(n, a) {
   const o = ease(.55, 1, opened(n)), x = sx(n.x), y = sy(n.y), w = n.w * k, hh = n.head * k; if (o <= 0) return;
   if (y + hh > 0 && y < H) {
     const u = hh / 126 / (n.kids.length ? Math.max(1, k / fitAll(n).k) : 1), pad = 20 * u, m = room(), r = Math.max(x + Math.min(w, 700 * u), Math.min(x + w, W - m.r + 14)) - pad; g.globalAlpha = a * Math.min(1, o * 1.5);
-    const wideHead = w / u > 760 && !madeUp(n) && !stored(n) && !/variable|docs/.test(n.kind) && !isXml(n), width = r - x - pad, space = width - (wideHead ? 330 * u : 0); let ty = y + 23 * u; const s = Math.max(u, .72);
+    const wideHead = w / u > 760 && !madeUp(n) && !isSys(n) && !stored(n) && !/variable|docs/.test(n.kind) && !isXml(n), width = r - x - pad, facts = n.deed && w / u > 640 ? Math.min(560 * u, width * .5) : 0, space = width - (wideHead ? 330 * u : facts ? facts + 20 * u : 0); let ty = y + 23 * u; const s = Math.max(u, .72);
     icon(n, x + pad + 5 * s, ty, 5 * s, tint(n)); g.fillStyle = tint(n); const kw = put(kindOf(n).toUpperCase(), x + pad + 19 * s, ty, 11 * s, CODEB, space, o); g.fillStyle = P.dim; /* The buttons behind a long path keep their room: the path is cut in its middle, so the file and the line stay. */ const keys = (canEdit(n) ? textW('Edit', CODE) * 10 + 42 : 0) + (canExplain(n) && !act ? textW('Explaining…', CODE) * 10 + 28 : 0), pw = put(clipMid(plainPath(n.path) + (n.code ? ' : ' + n.range.startLine : ''), CODE, 11 * s, space - kw - (34 + keys) * s), x + pad + 19 * s + kw + 10 * s, ty, 11 * s, CODE, space - kw - 30 * s, o); const ew = canEdit(n) && o > .5 ? editKey(n, x + pad + 19 * s + kw + pw + 24 * s, ty, s) : 0, xw = canExplain(n) && !act && o > .5 ? explainKey(n, x + pad + 19 * s + kw + pw + ew + 24 * s, ty, s) : 0; if (space - kw - pw - ew - xw - 60 * s > 150 * s) changeNote(n, x + pad + 19 * s + kw + pw + ew + xw + 28 * s, ty, 11 * s, o, space - kw - pw - ew - xw - 60 * s);
     ty += 28 * u; g.fillStyle = P.ink; const tw = put(n.fld ? n.name : title(n), x + pad, ty, 24 * u, BOLD, space, Math.max(o, .7)); if (sysLines(n).length && space - tw > 150 * u && 11 * u > 6) { const t = group(n) === 'function' ? sysLines(n)[0] : null; sysRow(t, n, x + pad + tw + 16 * u, ty, space - tw - 16 * u, Math.max(u, .8)); } ty += 26 * u; g.fillStyle = P.soft;
     const byAi = !n.summary && aiOf(n), lines = byAi ? aiLines(n, 41) : wrapped(n, 44), rows = 14 * u > 9 ? 2 : 0; for (let i = 0; i < Math.min(rows, lines.length); i++) { put(i === 1 && lines.length > 2 ? lines[i] + '…' : lines[i], x + pad + (byAi ? aiMark.width * u : 0), ty, (byAi ? 13 : 14) * u, TEXT, space, o); if (byAi && !i) { aiMark(x + pad, ty, u); g.fillStyle = P.soft; } ty += 19 * u; }
+    if (facts) deedFacts(n, r - facts, y + 23 * u, facts, u, o);
     if (wideHead) for (let i = 0; i < 5; i++) { const ly = y + (22 + i * 20) * u, bx = r - 130 * u; g.fillStyle = i === n.peak ? P.ink : P.soft; put(AXES[i], r - 280 * u, ly, 12.5 * u, TEXT, 140 * u, o); g.fillStyle = P.line; g.fillRect(bx, ly - 1, 80 * u, Math.max(1, 2.5 * u)); g.fillStyle = i === n.peak ? tint(n) : P.dim; g.fillRect(bx, ly - 1, 80 * u * n.level[i] * o, Math.max(1, 2.5 * u)); g.fillStyle = P.soft; right(short(n.raw[i]), r, ly, 11.5 * u, CODE, undefined, o); }
     g.globalAlpha = a * o; g.fillStyle = P.line; g.fillRect(x + pad, y + hh - 3 * u, w - 2 * pad, 1);
   }
@@ -381,6 +394,8 @@ function inner(n, a) {
 function code(n, a) {
   const e = n.em * k, x0 = sx(n.x + n.fx) + GUT * e, y0 = sy(n.y + n.head) + e, lh = LH * e, cw = CW * e, near = ease(4.4, 6.2, e), step = n.colw * e;
   if (marked && marked.n === n) { const i = rowOf(n, marked.line); g.globalAlpha = a * .2; g.fillStyle = P.hue; g.fillRect(x0 + Math.floor(i / n.per) * step - GUT * e * .9, y0 + (i % n.per) * lh, step - e, lh); }
+  /* Shown inside an element of the outside: the very lines that use it. */
+  if (n.uses1) for (const line of n.uses1) { const i = rowOf(n, line); if (i < 0) continue; g.globalAlpha = a * .16; g.fillStyle = hueOf(n.store.type); g.fillRect(x0 + Math.floor(i / n.per) * step - GUT * e * .9, y0 + (i % n.per) * lh, step - e, lh); }
   for (let c = 0; c < n.fold; c++) {
     const bx = x0 + c * step; if (bx > W || bx + step < 0) continue;
     const i0 = Math.max(0, Math.floor(-y0 / lh)), i1 = Math.min(n.per, Math.ceil((H - y0) / lh)), rows = []; for (let i = i0; i < i1; i++) { const r = rowAt(n, c * n.per + i); if (!r) break; rows.push(r); }
@@ -521,7 +536,7 @@ function moveTo(v) {
 /* The way back starts at the view you leave. Going somewhere new ends the way forward. */
 function remember(v = standing()) { past.push(v); if (past.length > 60) past.shift(); ahead.length = 0; backs(); }
 let marked = null;
-function go(n, line, from) { remember(); hot = null; if (n.twin && n.kind === 'file') n = n.twin; marked = line ? {n, line} : null; choose(n); moveTo(fit(n, line, from && mid(from))); }
+function go(n, line, from) { remember(); hot = null; if (isSys(n)) furnish(n); if (n.twin && n.kind === 'file') n = n.twin; marked = line ? {n, line} : null; choose(n); moveTo(fit(n, line, from && mid(from))); }
 /* How far in it makes sense to go: until code is large, or until the parts inside fill the screen. */
 function deepest(x, y) { let n = root; for (;;) { const c = opened(n) > .5 && doors(n).find(c => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h); if (!c) break; n = c; } return n.code ? Math.max(22 / n.em, W * .8 / n.w) : n.kids.length ? W * 1.2 / n.least : W * 1.2 / n.w; }
 /* ---- Going into a card. The card under the pointer grows until it fills the view; everything behind it stays where it is.
@@ -552,13 +567,15 @@ function arrive(d) {
 /* A long swipe stops at each card, so you do not fall through several at once. */
 function settled() { pend = 0; calmUntil = performance.now() + 520; }
 function current() { const m = room(), x = ((m.l + W - m.r) / 2 - W / 2) / k + cx, y = ((m.t + H - m.b) / 2 - H / 2) / k + cy; const big = c => c.w * k > (W - m.l - m.r) * .85 || c.h * k > (H - m.t - m.b) * .85; let n = root; for (;;) { const c = doors(n).find(c => opened(c) > .5 && x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h && big(c)); if (!c) return n; n = c; } }
+/* A part shown inside an element of the outside, but with no code of its own to show, such as a drawn flow: going in leads to its own place. */
+const realPlace = n => n.twin && !n.code && !n.kids.length && (n.twin.kids.length || n.twin.code) ? n.twin : n;
 /* What zooming in at this point leads to. */
 function target(x, y, near) {
   const u = under(x, y); if (u.behind) return null;
   /* A database that lies open is a place like any other: its empty part leads to the nearest table, not into the database once more. */
-  if (u.n.kind === 'system' && !(u.open && u.n.kids.length && opened(u.n) > .5)) { const ls = [...u.n.links.values()].sort((a, b) => b.count - a.count); return u.n.side === 'in' ? {n: (u.row && ls.find(l => inside(u.row, l.part)) || ls[0]).part} : (furnish(u.n), {n: u.n}); } if (u.link && u.n === current()) return null; if (u.row && !u.box.link) return {n: u.row, from: u.box};
+  if (u.n.kind === 'system' && !(u.open && u.n.kids.length && opened(u.n) > .5)) { furnish(u.n); return {n: u.n}; } if (u.link && u.n === current()) return null; if (u.row && !u.box.link) return {n: u.row, from: u.box};
   /* A card that lies open inside this one grows first, unless you point at something readable in it. */
-  if (!u.dive) { const c = current(); let s = u.n; while (s && s.parent !== c) s = s.parent; if (s && s !== root && openness(s) > .5 && (u.open || u.n.slot * k < 70)) return {n: s, from: rectOf(s)}; } if (u.n !== root && !u.open) return {n: u.n};
+  if (!u.dive) { const c = current(); let s = u.n; while (s && s.parent !== c) s = s.parent; if (s && s !== root && openness(s) > .5 && (u.open || u.n.slot * k < 70)) return {n: s, from: rectOf(s)}; } if (u.n !== root && !u.open) { const real = realPlace(u.n); return real === u.n ? {n: u.n} : {n: real, from: spot(u.n)}; }
   let best = null, bd = near && u.n.kids.length && u.n.kids[0].slot * k > 70 ? 1e9 : near; for (const c of u.n.kids) { const q = u.dive ? within(u.dive, () => spot(c)) : spot(c), dd = Math.hypot(Math.max(q.x - x, 0, x - q.x - q.w), Math.max(q.y - y, 0, y - q.y - q.h)); if (dd < bd) { bd = dd; best = c; } } return best && {n: best};
 }
 function boxOf(b) { return {x: b.x, y: b.y, w: b.w, h: b.h}; }
@@ -697,7 +714,7 @@ let trailKey = null, taught = false, shownIn = false, teaching = false, hintOver
 const quiet = () => { if (!teaching) $('hint').style.opacity = 0; };
 /* The first time a type is open, say how to go on. */
 function teach(n) {
-  if (group(n) === 'function') taught = true; if (n.ents && !shownIn) { shownIn = teaching = true; $('hint').textContent = 'Point at ' + anA(unitOf(n)) + ' for its links, zoom for its fields and the code that uses it'; $('hint').style.opacity = 1; const over = () => { if (hintOver !== over) return; hintOver = null; teaching = false; quiet(); }; hintOver = over; setTimeout(over, 6000); return; } if (hintOver) hintOver(); const t = !taught && !n.ent && group(n) === 'type' && n.kids.some(c => group(c) === 'function'); if (t === teaching) return; teaching = t;
+  if (group(n) === 'function') taught = true; if (n.ents && !shownIn) { shownIn = teaching = true; $('hint').textContent = 'Point at ' + anA(unitOf(n)) + ' for its links, zoom for its fields and the code that uses it'; $('hint').style.opacity = 1; const over = () => { if (hintOver !== over) return; hintOver = null; teaching = false; quiet(); }; hintOver = over; setTimeout(over, 6000); return; } if (hintOver) hintOver(); const t = !taught && !n.store && group(n) === 'type' && n.kids.some(c => group(c) === 'function'); if (t === teaching) return; teaching = t;
   if (t) $('hint').textContent = 'Point at a method and zoom in to open it'; $('hint').style.opacity = t ? 1 : 0;
 }
 const LEVELS = ['Project', 'Folder', 'File', 'Type', 'Code'];
@@ -706,9 +723,9 @@ function chrome() {
   const e = live(); if (hintOver && e && e.n.store) hintOver(); if (e && e.t > .7) n = e.n; else if (e && e.out) n = e.n.parent;
   atPlace(n, !!fly); knob();
   if (n !== trailKey) {
-    trailKey = n; teach(n); bar(n); const db = stored(n); for (const e of document.querySelectorAll('#key .dm')) e.hidden = !db; for (const e of document.querySelectorAll('#key .cm')) e.hidden = !!db; trailDraw(n);
-    const at = n === root ? 0 : n.ents ? 1 : n.twin ? 4 : n.store ? n.kind === 'folder' ? 1 : n.ent ? 2 : 3 : n.code ? 4 : n.kind === 'folder' ? 1 : n.kind === 'file' ? 2 : 3;
-    $('depth').textContent = ''; (stored(n) ? ['Project', 'Database', upper(unitOf(n)), 'Field', 'Code'] : LEVELS).forEach((l, i) => $('depth').append(el('span', {textContent: l, className: i === at ? 'on' : ''})));
+    trailKey = n; teach(n); bar(n); const db = n.store || isSys(n) && n; for (const e of document.querySelectorAll('#key .dm')) e.hidden = !db || !db.ents; for (const e of document.querySelectorAll('#key .cm')) e.hidden = !!db && !!db.ents; trailDraw(n);
+    const at = n === root ? 0 : isSys(n) ? 1 : n.twin ? db.ents ? 4 : db.grid ? 3 : 2 : n.store ? n.kind === 'folder' ? 1 : n.ent || n.deed ? 2 : 3 : n.code ? 4 : n.kind === 'folder' ? 1 : n.kind === 'file' ? 2 : 3;
+    $('depth').textContent = ''; (db && db.ents ? ['Project', 'Database', upper(unitOf(n)), 'Field', 'Code'] : db ? ['Project', SYS[db.type].one, ...(db.grid && upper(db.unit) !== SYS[db.type].one ? [upper(db.unit)] : db.grid ? ['One ' + db.unit] : []), 'Code'] : LEVELS).forEach((l, i) => $('depth').append(el('span', {textContent: l, className: i === at ? 'on' : ''})));
   }
   /* Told from the place you are in: 100% is all of it on the screen. Told from the whole project, a deep one would read millions of percent. */
   $('pct').textContent = Math.round(100 * k / fitAll(n).k) + '%';
@@ -721,7 +738,7 @@ const kindName = n => n.kind === 'system' ? SYS[n.type].one : kindOf(n);
 const kindOf = n => n.layer ? 'Layer' : ofTime(n.part) ? timeKind(n.part) + (n.part.idea ? ', not proven' : '') : n.part && n.part.idea ? ideaKind(n.part) + ', no code yet' : n.inflow && isStates(n.inflow) && n.part ? 'States' : n.msg !== undefined ? 'Message ' + (n.msg + 1) : n.nativeKind === 'logic' ? LOGIC[n.part.kind][0] : n.part && n.part.ids.length === 1 && n.kind !== 'folder' ? (n.nativeKind === 'table' ? 'Table' : KIND[n.kind] || 'Item') + ' · ' + n.name : n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
 /* Of several methods with one name, which: area(int). */
 const withTakes = n => n.takes === undefined ? n.name : n.name + '(' + n.takes + ')', exactName = n => n.takes === undefined ? title(n) : title(n) + '(' + n.takes + ')';
-const title = n => n.part ? n.part.name : n.parent && n.parent.part && /^(part|state|event)$/.test(n.parent.nativeKind) && n.kind === 'method' ? nameIn(realId(n)) : n.twin ? title(n.twin) : n.lib ? n.name : n.step ? n.step.type === 'start' ? n.parent.name : n.name : (n.kind === 'method' || n.kind === 'variable') && n.parent && !/file|folder|module/.test(n.parent.kind) ? n.parent.name.replace(/^(impl|extension) (.* for )?/, '') + '.' + n.name : n.name;
+const title = n => n.mono ? n.name + ' ' + n.sub : n.part ? n.part.name : n.parent && n.parent.part && /^(part|state|event)$/.test(n.parent.nativeKind) && n.kind === 'method' ? nameIn(realId(n)) : n.twin ? title(n.twin) : n.lib ? n.name : n.step ? n.step.type === 'start' ? n.parent.name : n.name : (n.kind === 'method' || n.kind === 'variable') && n.parent && !/file|folder|module/.test(n.parent.kind) ? n.parent.name.replace(/^(impl|extension) (.* for )?/, '') + '.' + n.name : n.name;
 const where = n => n.kind === 'folder' || n.kind === 'file' ? plainPath(n.path) : plainPath(n.path) + (n.range ? ', line ' + n.range.startLine : '');
 const closer = () => { const b = el('button', {className: 'x', ariaLabel: 'Close details', title: 'Close (D)', onclick: () => { shutSide(); cv.focus({preventScroll: true}); }}); b.append($('shut').firstElementChild.cloneNode(true)); return b; };
 const TESTS = /(^|[\/_.-])(tests?|specs?|__tests__|testing|examples?|benchmarks?|docs?|samples?)([\/_.-]|$)|Tests?(\/|\.\w+$)/;

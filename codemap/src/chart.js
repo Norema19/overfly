@@ -29,7 +29,7 @@ function lanesOf(chart) {
 }
 /* A long flow goes on in the next line, like text. The number of steps in a line is the one that gives them the most room. */
 function chart(n, fw, fh) {
-  const C = chartOf(n), tall = n.w * .034, held = n.kids.filter(c => !c.step), lost = C.lost, side = held.length ? clamp(.13 + held.length * .008, .15, .27) : 0, gap = side ? fw * .02 : 0, mw = fw * (1 - side) - gap, low = lost.length ? clamp(.12 + Math.ceil(lost.length / 7) * .1, .2, .4) * fh : 0, mh = fh - low - tall * 1.4; n.zones = [];
+  const C = chartOf(n), tall = n.w * .034, held = n.kids.filter(c => !c.step), lost = C.lost, side = held.length ? clamp(.17 + held.length * .008, .19, .27) : 0, gap = side ? fw * .02 : 0, mw = fw * (1 - side) - gap, low = lost.length ? clamp(.12 + Math.ceil(lost.length / 7) * .1, .2, .4) * fh : 0, mh = fh - low - tall * 1.4, rim = fw * .01; n.zones = [];   /* rim: the parts stay off the border of their area */
   if (C.line.length) {
     const lane = lanesOf(C), most = Math.max(...C.rank.values()) + 1; let best = null;
     for (let c = Math.min(3, most); c <= most; c++) {
@@ -39,8 +39,8 @@ function chart(n, fw, fh) {
     for (const s of C.line) { const r = C.rank.get(s), b = Math.floor(r / c); s.w = w; s.h = h; s.slot = Math.min(cw * .72, ch * 3); s.rx = (r % c + .5) * cw - w / 2; s.ry = tops[b] + (rows[b].indexOf(lane.get(s)) + .5) * ch - h / 2; }
     n.zones.push({name: 'Steps', count: C.line.length, x: 0, y: 0, w: mw, h: fh - low, plain: rows.length > 1 ? 'runs left to right, then on in the next line' : 'runs left to right'});
   }
-  if (lost.length) { n.zones.push({name: 'Never reached', count: lost.length, x: 0, y: fh - low, w: mw, h: low}); scatter(lost, [], mw, low - tall * 1.2, 0, fh - low + tall); }
-  if (held.length) { n.zones.push({name: 'Holds', count: held.length, x: mw + gap, y: 0, w: fw - mw - gap, h: fh}); scatter(held, [], fw - mw - gap, fh - tall * 1.2, mw + gap, tall); }
+  if (lost.length) { n.zones.push({name: 'Never reached', count: lost.length, x: 0, y: fh - low, w: mw, h: low}); scatter(lost, [], mw - rim * 2, low - tall * 1.3, rim, fh - low + tall); }
+  if (held.length) { n.zones.push({name: 'Holds', count: held.length, x: mw + gap, y: 0, w: fw - mw - gap, h: fh}); scatter(held, [], fw - mw - gap - rim * 2, fh - tall * 1.3, mw + gap + rim, tall); }
   return [12, 8];
 }
 const chartWays = n => ways(n, 'rest', () => chartOf(n).links.map((p, i) => ({a: p.a, b: p.b, p, net: 'n' + i, first: true})));

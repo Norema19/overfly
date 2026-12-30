@@ -7,14 +7,14 @@ const SYS = {
   database: {side: 'out', hue: 'sKeep', one: 'Database', many: 'Database', say: 'Stored outside this code.'}, cache: {side: 'out', hue: 'sKeep', one: 'Cache', many: 'Cache', say: 'Kept for a short time outside this code.'}, files: {side: 'out', hue: 'sKeep', one: 'Files', many: 'Files', say: 'Files on the disk.'},
   queue: {side: 'out', hue: 'sQueue', one: 'Queue', many: 'Queue', say: 'Work handed over to be done later.'}, request: {side: 'out', hue: 'sOut', one: 'HTTP request', many: 'HTTP requests', say: 'Another service, reached over the network.'}, email: {side: 'out', hue: 'sOut', one: 'Email', many: 'Email', say: 'Messages sent to people.'},
 };
-const ROLE = {controller: ['Controller', 'Controllers'], service: ['Service', 'Services'], model: ['Data model', 'Data models'], ui: ['UI component', 'UI components'], config: ['Configuration', 'Configuration'], test: ['Test', 'Tests']};
+const ROLE = {controller: ['Controller', 'Controllers'], service: ['Service', 'Services'], model: ['Data model', 'Data models'], ui: ['UI component', 'UI components'], config: ['Configuration', 'Configuration'], test: ['Test', 'Tests'], unused: ['Unused', 'Unused']};
 const DRAWN = {
   endpoint: 'M1.5 8H10M6.8 4.6 10.2 8 6.8 11.4M9.5 2H14V14H9.5', command: 'M2 4 6.2 8 2 12M8 12.5H14', schedule: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M8 4.6V8.2L10.6 9.8',
   database: 'M2.5 4C2.5 1.6 13.5 1.6 13.5 4V12C13.5 14.4 2.5 14.4 2.5 12ZM2.5 4C2.5 6.4 13.5 6.4 13.5 4M2.5 8C2.5 10.4 13.5 10.4 13.5 8', cache: 'M9 1.5 3.5 9H7.8L7 14.5 12.5 7H8.2Z', files: 'M3.5 1.8H9.5L12.8 5V14.2H3.5ZM9.3 1.8V5.2H12.8',
   record: 'M3 1.8H13V14.2H3ZM5.5 8 7.3 9.8 10.7 6.2', event: 'M8 6.5A1.5 1.5 0 1 0 8 9.5 1.5 1.5 0 1 0 8 6.5M4.5 4.5A5 5 0 0 0 4.5 11.5M11.5 4.5A5 5 0 0 1 11.5 11.5M2.3 2.3A8 8 0 0 0 2.3 13.7M13.7 2.3A8 8 0 0 1 13.7 13.7', screen: 'M1.8 2.5H14.2V13.5H1.8ZM1.8 5.6H14.2M4.5 10.5H8',
   person: 'M8 2A2.7 2.7 0 1 0 8 7.4 2.7 2.7 0 1 0 8 2M2.6 14.2C2.6 10.8 5 9.4 8 9.4S13.4 10.8 13.4 14.2',
   request: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M1.8 8H14.2M8 1.8C4.6 5 4.6 11 8 14.2M8 1.8C11.4 5 11.4 11 8 14.2', email: 'M1.8 3.5H14.2V12.5H1.8ZM1.8 4 8 9 14.2 4', queue: 'M1.8 3H5V13H1.8ZM6.6 3H9.8V13H6.6ZM11.4 3H14.4V13H11.4Z',
-  controller: 'M2 8H6M6 8 10 3.5H14M6 8H14M6 8 10 12.5H14', service: 'M8 1.6 13.6 4.8V11.2L8 14.4 2.4 11.2V4.8ZM8 6A2 2 0 1 0 8 10 2 2 0 1 0 8 6', model: 'M2 2.5H14V13.5H2ZM2 6H14M6.5 6V13.5', ui: 'M1.8 2.5H14.2V13.5H1.8ZM1.8 5.6H14.2M4.5 8.5H9M4.5 11H7', config: 'M2 4.5H14M2 11.5H14M5 2.7V6.3M11 9.7V13.3', test: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M5 8.2 7.2 10.4 11 5.8',
+  controller: 'M2 8H6M6 8 10 3.5H14M6 8H14M6 8 10 12.5H14', service: 'M8 1.6 13.6 4.8V11.2L8 14.4 2.4 11.2V4.8ZM8 6A2 2 0 1 0 8 10 2 2 0 1 0 8 6', model: 'M2 2.5H14V13.5H2ZM2 6H14M6.5 6V13.5', ui: 'M1.8 2.5H14.2V13.5H1.8ZM1.8 5.6H14.2M4.5 8.5H9M4.5 11H7', config: 'M2 4.5H14M2 11.5H14M5 2.7V6.3M11 9.7V13.3', test: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M5 8.2 7.2 10.4 11 5.8', unused: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M5 8H11',
 };
 const TYPES = Object.keys(SYS), glyphs = {}; let only = null, held2 = [], kindsHere = [];
 const isSys = n => n.kind === 'system', hueOf = t => SYS[t] ? P[SYS[t].hue] : P.soft, listOf = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
@@ -103,11 +103,11 @@ function edges(n, fw, fh, s) {
   const top = n.w * .034, w = fw * s.w; n.zones ||= [];
   for (const c of n.kids) c.rx += fw * s.l; for (const z of n.zones) z.x += fw * s.l;
   for (const [side, name, x] of [['in', 'Comes in', 0], ['out', 'Outside', fw - w]]) {
-    const list = n.sys.filter(t => t.side === side); if (!list.length) continue; n.zones.push({name, count: list.length, x, y: 0, w, h: fh, hue: side === 'in' ? 'sIn' : 'sOut'});
-    const room = fh - top * 1.3, h = Math.min(w * .27, room / list.length * .84), gap = Math.min(h * 1.32, room / list.length), y0 = top * 1.2 + h / 2, y1 = top * 1.2 + room - h / 2;
+    const list = n.sys.filter(t => t.side === side); if (!list.length) continue; n.zones.push({name, count: list.length, x, y: 0, w, h: fh, edge: true, hue: side === 'in' ? 'sIn' : 'sOut'});
+    const room = fh - top * 1.65, h = Math.min(w * .27, room / list.length * .84), gap = Math.min(h * 1.32, room / list.length), y0 = top * 1.2 + h / 2, y1 = top * 1.2 + room - h / 2;
     for (const t of list) { let v = 0, c = 0; for (const l of t.links.values()) { v += (l.part.ry + l.part.h / 2) * l.count; c += l.count; } t.want = c ? v / c : fh / 2; }
     list.sort((a, b) => a.want - b.want); let y = -1e9; for (const t of list) t.at = y = Math.max(t.want, y + gap, y0); y = 1e9; for (const t of [...list].reverse()) { t.at = y = Math.min(t.at, y - gap, y1); }
-    for (const t of list) { t.w = w; t.h = h; t.slot = w; t.x = n.x + (n === root ? 0 : n.w * .018) + x; t.y = n.y + n.head + t.at - h / 2; t.head = 0; if (t.ents) deepen(t); }
+    for (const t of list) { t.w = w; t.h = h; t.slot = w; t.x = n.x + n.w * .018 + x; t.y = n.y + n.head + t.at - h / 2; t.head = 0; deepen(t); }
   }
 }
 function restSys(n) { const w = n.w * k, h = tileH(n) * k; return {x: sx(n.x), y: sy(n.y + (n.h - tileH(n)) / 2), w, h, s: Math.min(w / 185, h / 46, 1.4), t: 0}; }
@@ -133,25 +133,26 @@ function shutSys(n, a, joined) {
 }
 /* Each place once, those that do it themselves first. */
 function placesOf(n) { if (n.places) return n.places; const seen = new Set(); return n.places = n.items.map(i => i.t).sort((a, b) => (a.via && a.via.length ? 1 : 0) - (b.via && b.via.length ? 1 : 0)).filter(t => { const key = t.n.id + doing(t) + (t.detail || ''); return !seen.has(key) && seen.add(key); }); }
-const sysWants = (n, most) => { if (n.ents) { furnish(n); const c = cardTables(n).length; return 112 + 19 * Math.min(c, most ? Math.floor((most - 112) / 19) : 7); } const c = placesOf(n).length; return 88 + 18 * Math.min(c, most ? Math.floor((most - 88) / 18) : 4); };
+const sysWants = (n, most) => { furnish(n); if (n.deed) { const own = 96 + 17 * Math.min(n.deed.says.length, 6); return own + 26 + 18 * Math.min(placesOf(n).length, most ? Math.max(1, Math.floor((most - own - 26) / 18)) : 3); } if (n.ents || n.grid) { const c = n.ents ? cardTables(n).length : n.deeds.length; return 112 + 19 * Math.min(c, most ? Math.floor((most - 112) / 19) : 7); } const c = placesOf(n).length; return 88 + 18 * Math.min(c, most ? Math.floor((most - 88) / 18) : 4); };
 /* The tables a database shows first: those the code uses most. */
 const cardTables = n => n.first ||= n.kids.flatMap(function all(c) { return c.ent ? [c] : c.kids.flatMap(all); }).sort((a, b) => (b.ent.used || 0) - (a.ent.used || 0) || b.fanin - a.fanin || b.loc - a.loc);
 const sysOpen = (n, a, q, p) => { if (p > .01) sysCard(n, q, a * p); };
 function sysCard(n, q, a) {
-  if (n.ents) furnish(n); const u = cardUnit(q.w), pad = 16 * u, x = q.x + pad, r = q.x + q.w - pad, w = r - x, c = hueOf(n.type), list = n.ents ? cardTables(n) : placesOf(n), own = dives.find(e => e.n === n && !e.done); let y = q.y + 20 * u; g.globalAlpha = a;
+  furnish(n); const u = cardUnit(q.w), pad = 16 * u, x = q.x + pad, r = q.x + q.w - pad, w = r - x, c = hueOf(n.type), list = n.ents ? cardTables(n) : n.grid ? deedNodes(n) : placesOf(n), own = dives.find(e => e.n === n && !e.done); let y = q.y + 20 * u; g.globalAlpha = a;
   mark3(n.type, x + 7 * u, y, 15 * u, c); g.fillStyle = c; put(SYS[n.type].one.toUpperCase(), x + 21 * u, y + .5, 10 * u, CODEB, w * .5); sideKey(n, r, y, u, own); y += 25 * u;
-  g.fillStyle = P.ink; put(n.name + (n.mono ? ' ' + n.sub : ''), x, y, 17 * u, BOLD, w); y += 21 * u; g.fillStyle = P.soft; put(n.ents ? n.about : n.mono ? SYS[n.type].say : n.unknown ? 'The code does not say where this goes.' : n.sub, x, y, 11.5 * u, n.mono || n.unknown || n.ents ? TEXT : CODE, w); y += 20 * u;
-  if (n.ents) {
+  g.fillStyle = P.ink; put(n.name + (n.mono ? ' ' + n.sub : ''), x, y, 17 * u, BOLD, w); y += 21 * u; g.fillStyle = P.soft; put(n.ents || n.grid || n.deed && n.about ? n.about : n.mono ? SYS[n.type].say : n.unknown ? 'The code does not say where this goes.' : n.sub, x, y, 11.5 * u, n.mono || n.unknown || n.ents || n.grid || n.deed ? TEXT : CODE, w); y += 20 * u;
+  if (n.ents || n.grid) {
     g.fillStyle = P.line; g.fillRect(x, y - 9 * u, w, 1); y += 4 * u; const rows = Math.min(list.length, Math.floor((q.y + q.h - 8 * u - y) / (19 * u) + .6));
     for (let i = 0; i < rows; i++, y += 19 * u) {
       if (i === rows - 1 && list.length > rows) { g.fillStyle = P.dim; put('and ' + (list.length - rows + 1) + ' more, zoom in to see all', x, y, 11.5 * u, TEXT, w); break; }
-      const t = list[i], hit = overRow === t; if (hit) { g.fillStyle = P.line; g.fillRect(x - 5 * u, y - 9 * u, w + 10 * u, 18 * u); } g.strokeStyle = g.fillStyle = hit ? c : t.hub ? P.red : P.soft; g.lineWidth = 1; tableMark(x + 5 * u, y - .5 * u, 4.4 * u);
-      g.fillStyle = P.ink; const nw = put(clipMid(t.name, BOLD, 12 * u, w * .56), x + 17 * u, y, 12 * u, BOLD), note = usedSay(t.ent) || t.size; g.fillStyle = P.dim; right(note, r, y, 10 * u, CODE, w - nw - 28 * u); spots.push({x: x - 5 * u, y: y - 9 * u, w: w + 10 * u, h: 18 * u, n: t, of: n, link: true, dive: own});
+      const t = list[i], hit = overRow === t; if (hit) { g.fillStyle = P.line; g.fillRect(x - 5 * u, y - 9 * u, w + 10 * u, 18 * u); } g.strokeStyle = g.fillStyle = hit ? c : t.hub ? P.red : P.soft; g.lineWidth = 1; n.ents ? tableMark(x + 5 * u, y - .5 * u, 4.4 * u) : mark3(n.type, x + 5 * u, y - .5 * u, 11 * u, hit ? c : P.soft, 1);
+      g.fillStyle = P.ink; const nw = put(clipMid(t.name, BOLD, 12 * u, w * .56), x + 17 * u, y, 12 * u, BOLD), note = n.ents ? usedSay(t.ent) || t.size : deedLine(t.deed); g.fillStyle = P.dim; right(note, r, y, 10 * u, CODE, w - nw - 28 * u); spots.push({x: x - 5 * u, y: y - 9 * u, w: w + 10 * u, h: 18 * u, n: t, of: n, link: true, dive: own});
     } return;
   }
+  if (n.deed) { const says = n.deed.says, most = Math.min(says.length, Math.max(1, Math.floor((q.y + q.h - 34 * u - y) / (17 * u)))); for (let i = 0; i < most; i++, y += 17 * u) { g.fillStyle = c; put(says[i][0], x, y, 10.5 * u, CODE, 88 * u); g.fillStyle = P.ink; put(says[i][1], x + 96 * u, y, 12 * u, TEXT, w - 96 * u); } g.fillStyle = P.line; g.fillRect(x, y - 5 * u, w, 1); g.fillStyle = P.dim; y += 6 * u; if (y > q.y + q.h - 10 * u) return; put('zoom in to see the code', x, y, 10.5 * u, CODE, w); y += 18 * u; }
   const rows = Math.min(list.length, Math.floor((q.y + q.h - 6 * u - y) / (18 * u) + .55));
   for (let i = 0; i < rows; i++, y += 18 * u) {
-    if (i === rows - 1 && list.length > rows) { g.fillStyle = P.dim; put('and ' + (list.length - rows + 1) + ' more', x, y, 11.5 * u, TEXT); break; }
+    if (i === rows - 1 && list.length > rows) { g.fillStyle = P.dim; put('and ' + (list.length - rows + 1) + ' more, zoom in to see all', x, y, 11.5 * u, TEXT); break; }
     const t = list[i], hit = overRow === t.n, by = n.side === 'in'; g.fillStyle = c; const vw = put(by && n.type === 'endpoint' ? doing(t) + ' ' + about2(t) : by ? about2(t) : doing(t), x, y, 10.5 * u, CODE, w * (by ? .62 : .36)) + 9 * u; g.fillStyle = hit ? c : P.ink; const nw = put(by ? '→ ' + t.n.name : title(t.n), x + vw, y, 12 * u, TEXT, w - vw);
     const note = !by && !n.table && t.detail ? t.detail : through(t); if (note && w - vw - nw > 60 * u) { g.fillStyle = P.dim; right(note, r, y, 10 * u, CODE, w - vw - nw - 14 * u); } spots.push({x, y: y - 9 * u, w, h: 18 * u, n: t.n, of: n, link: true});
   }
@@ -160,9 +161,13 @@ function sysCard(n, q, a) {
 /* Where a tile has only one line, the types stand at its end as icons. */
 function marksInline(n, q, y, s, draw) { const list = n.marks.length ? n.marks : n.role ? [{role: 1}] : [], m = Math.min(3, list.length), w = m * 17 * s; if (draw) for (let i = 0; i < m; i++) { const x = q.x + q.w - 8 * s - w + i * 17 * s + 8.5 * s; list[i].role ? roleMark(n.role, x - 8 * s, y - 8 * s, 16 * s) : mark3(list[i].type, x, y, 12.5 * s, hueOf(list[i].type), Math.max(.8, 1.3 * s)); } return w; }
 /* The second line of a small tile: up to three types, then how many more, and the role at the end. */
+/* What sort of type it is, as a badge: types and functions lie in one area. Gives the room it takes. */
+function typeBadge(n, x, y, h, max = 1e9, draw = true) {
+  if (group(n) !== 'type') return 0; const px = h * .55, t = kindOf(n).toLowerCase(), w = textW(t, CODEB) * px + h * .7; if (w > max) return 0; if (draw) { pill(x, y - h / 2, w, h, 3); g.strokeStyle = P.dim; g.lineWidth = 1; g.stroke(); g.fillStyle = P.soft; put(t, x + h * .35, y + .5, px, CODEB); } return w + h * .28;
+}
 const hasLine = n => !n.step && !!(n.marks && (n.marks.length || n.role));
 function badges(n, q, y, s) {
-  const h = 18 * s, x0 = q.x + 10 * s, end = q.x + q.w - 9 * s, leaf = group(n) === 'function'; let x = x0, i = 0; const role = n.role, keep = role ? h + 5 * s : 0;
+  const h = 18 * s, x0 = q.x + 10 * s, end = q.x + q.w - 9 * s, leaf = group(n) === 'function'; let x = x0, i = 0; x += typeBadge(n, x, y, h, (end - x) * .5); if (n.idle) x += badge('unused', 'unused', x, y - h / 2, h, end - x) + 5 * s; const role = n.idle ? null : n.role, keep = role ? h + 5 * s : 0;
   const all = leaf && n.far.size ? n.marks2 ||= [...n.marks, ...TYPES.filter(t => n.far.has(t) && !n.tally.has(t)).map(t => ({type: t, count: 1, far: true}))] : n.marks, list = only && SYS[only] ? [...all].sort((a, b) => (b.type === only) - (a.type === only)) : all, after = leaf ? list.slice(1, 3).length * (h + 5 * s) + (list.length > 3 ? 22 * s : 0) : 0;
   for (; i < list.length && i < 3; i++) {
     const m = list[i], t = leaf && SYS[m.type].side === 'in' ? n.touch.find(t => t.type === m.type) : null, route = t && t.type === 'endpoint' && m.count === 1, text = route ? (doing(t) + ' ' + clipStart(t.route || '/', CODEB, h * .55, end - keep - x - (i ? 0 : after) - h * 1.6 - textW(doing(t) + ' ', CODEB) * h * .55, true)).trim() : m.count > 1 || !leaf ? m.count : '', more = leaf && !i ? after : list.length - i > 1 && !leaf ? 22 * s : 0, free = end - keep - more - x, need = h + (text === '' ? 0 : textW(String(text), CODEB) * h * .55 + h * .3);
@@ -181,7 +186,7 @@ function sysLines(n) {
 }
 function sysRow(t, n, x, y, w, u) {
   const h = 18 * u; if (t && t.more) { g.fillStyle = P.dim; put('and ' + t.more + ' more', x, y, 11 * u, TEXT); return; } if (t) { const b = badge(t.type, doing(t), x, y - h / 2, h, w * .5, !!t.guess), a = put; g.fillStyle = P.ink; const l = a(about2(t), x + b + 8 * u, y + .5, 11.5 * u, t.type === 'endpoint' ? CODE : TEXT, w - b - 8 * u), v = through(t), free = w - b - l - 24 * u; if (v && free > 50 * u) { g.fillStyle = P.dim; right(v, x + w, y + .5, 10 * u, CODE, free); } return; }
-  const r = n.role, rw = r ? h + 4 * u + textW(ROLE[r.role][0].toLowerCase(), CODE) * 10.5 * u : 0; let at = x; const long = n.marks.map(m => m.count + ' ' + wordOf(m)), wide = long.reduce((s, t) => s + h * 1.3 + textW(t, CODEB) * h * .55 + 6 * u, 0) + rw < w;
+  if (n.idle) { const b = badge('unused', 'unused', x, y - h / 2, h) + 6 * u; x += b; w -= b; } const r = n.idle ? null : n.role, rw = r ? h + 4 * u + textW(ROLE[r.role][0].toLowerCase(), CODE) * 10.5 * u : 0; let at = x; const long = n.marks.map(m => m.count + ' ' + wordOf(m)), wide = long.reduce((s, t) => s + h * 1.3 + textW(t, CODEB) * h * .55 + 6 * u, 0) + rw < w;
   n.marks.forEach((m, i) => { if (at + 40 * u < x + w - (n.marks.length ? h : 0)) at += badge(m.type, wide ? long[i] : m.count, at, y - h / 2, h) + 6 * u; });
   if (r) { roleMark(r, at, y - h / 2, h, P.soft); if (at + rw <= x + w) { g.fillStyle = P.soft; put(ROLE[r.role][0].toLowerCase(), at + h + 4 * u, y + .5, 10.5 * u, CODE); } }
 }
@@ -203,8 +208,8 @@ function sysTip(l) { const t = $('tip'); t.textContent = ''; t.className = 'wire
 const more = (slot, s, list, add, most) => { slot.append(...list.slice(0, most).map(add)); if (list.length > most) s.append(el('button', {className: 'more', textContent: 'Show ' + (list.length - most) + ' more', onclick: e => { slot.append(...list.slice(most).map(add)); e.target.remove(); }})); };
 const hued = (b, type) => { b.classList.add('typed'); b.style.setProperty('--c', 'var(--' + SYS[type].hue + ')'); return b; };
 function chooseSys(n) {
-  if (n.ents) furnish(n);
-  const {body} = head(n, n.name + (n.mono ? ' ' + n.sub : ''), n.unknown ? 'The code asks for an address that it only knows while it runs, so where this goes cannot be read from the code.' : n.ents ? n.about + ' All of it is read from the code: nothing was run and no database was opened.' : SYS[n.type].say, n.mono ? '' : n.sub), list = placesOf(n), slot = el('div', {className: 'rows'}), s = (n.ents && storePart(body, n), part(body, n.side === 'in' ? 'Leads to' : 'Used in', words(list.length, 'place'), slot)); if (!list.length) s.remove(); if (n.ents) { const h = el('button', {textContent: 'Go to it', onclick: () => go(n)}); $('panel').querySelector('.top').append(el('div', {className: 'acts'}, h, routeButton(n))); } else $('panel').querySelector('.top').append(el('div', {className: 'acts'}, routeButton(n)));
+  furnish(n);
+  const {body} = head(n, n.name + (n.mono ? ' ' + n.sub : ''), n.unknown ? 'The code asks for an address that it only knows while it runs, so where this goes cannot be read from the code.' : n.ents ? n.about + ' All of it is read from the code: nothing was run and no database was opened.' : SYS[n.type].say, n.mono ? '' : n.sub), list = placesOf(n), slot = el('div', {className: 'rows'}), s = (n.ents ? storePart(body, n) : n.deed ? deedPart(body, n.deed) : gridPart(body, n), part(body, n.side === 'in' ? 'Leads to' : 'Used in', words(list.length, 'place'), slot)); if (!list.length || !n.ents) s.remove(); { const h = el('button', {textContent: 'Go to it', onclick: () => go(n)}); $('panel').querySelector('.top').append(el('div', {className: 'acts'}, h, routeButton(n))); }
   $('panel').style.setProperty('--mark', 'var(--' + SYS[n.type].hue + ')'); more(slot, s, list, t => { const b = hued(row(t.n, n.side === 'in' ? title(t.n) : title(t.n), [n.side === 'in' && n.type !== 'endpoint' ? '' : about2(t), through(t), where(t.n), t.guess ? 'best guess' : ''].filter(Boolean).join(', '), doing(t)), n.type); if (t.lines && t.lines[0]) b.onclick = () => go(t.n, t.lines[0]); return b; }, 12); if (n.object && savesFor(n.object)) { s.remove(); savePart(body, savesFor(n.object)); } dirty();
 }
 function sysParts(body, n) {
