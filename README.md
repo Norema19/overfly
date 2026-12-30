@@ -58,6 +58,7 @@ With the keys alone: the arrows go from part to part, Enter goes in, Escape goes
 - **Change a drawing by hand:** drag the boxes where you want them and click words to change them. What the code proves stays as it is, and your changes stay when an AI draws it again.
 - **Sketch an idea that has no code yet:** describe it to your AI, with or without a project. A sketch looks like a building plan and always says "not proven", so nobody takes it for a flow.
 - **Find cycles and hotspots:** which files need each other in a circle, and which ones are used a lot, long and changed often. Each opens at its place on the map, or as text with `overfly --report`.
+- **See the layers of the code:** each layer is one large part with what it is for, what comes in and what it reaches, and you zoom into it. The links that go back up or skip a layer stand out. Your AI can describe them, and Overfly checks that against the code. Also as text with `overfly --layers`.
 - **Review changes:** `overfly --changes` shows your uncommitted work on the map, and `overfly --changes main` compares with a branch.
 - **Edit code** in its card. You see the change before it is saved, and you can undo it.
 - **Have code explained by an AI,** if you want: use any service with your own key, a model on your own computer, or Claude Code. It is off until you choose one under **Explore**.

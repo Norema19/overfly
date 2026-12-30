@@ -32,7 +32,8 @@ function settle(n, key, want, ms) {
   if (v === undefined || n[at] < turn - 2 || calm.matches) n[key] = want; else if (n[at] !== turn && v !== want) { n[key] = want > v ? Math.min(1, v + step / ms) : Math.max(0, v - step / ms); if (n[key] !== want) changing = true; }
   n[at] = turn; return n[key];
 }
-const opened = n => { const e = dives.find(e => e.n === n && !e.done); return !e ? openness(n) : held(e) ? settle(n, 'open', e.wide || e.t > (n.inflow ? .3 : .7) ? 1 : 0, 260) : 0; };
+let layerAjar = null;   /* the layer whose inside shows below its words, before it is open */
+const opened = n => { if (n === layerAjar) return 1; const e = dives.find(e => e.n === n && !e.done); return !e ? openness(n) : held(e) ? settle(n, 'open', e.wide || e.t > (n.inflow ? .3 : .7) ? 1 : 0, 260) : 0; };
 /* Behind a dive, the card it came from is still closed. */
 const held = e => Math.abs(k - diveRect(e).w / e.n.w) < 1e-9 * k + 1e-12;
 const openness = n => n === root ? 1 : n.kids.length || n.code ? settle(n, 'open', n.w * k > openAt() * (n.inflow ? .66 : .92) && (n.kind !== 'system' || nearest(n)) ? 1 : 0, 340) : 0;
@@ -43,6 +44,7 @@ const tint = n => n.kind === 'system' ? hueOf(n.type) : n.hub ? P.red : P.hue;
 const tall = (n, s) => CHIP > 130 && !n.twin && group(n) === 'function' && n.h * k > 46 * s;
 /* Where a part is drawn right now. Tiles keep one size until there is room for a card. */
 function rest(n) {
+  if (n.card) return restLayer(n);
   if (n.kind === 'system') return restSys(n); if (n.msg !== undefined) return restMsg(n); if (n.part) return restPart(n); if (n.ent || shelf(n)) return restEnt(n); if (n.fld || n.def) return restFld(n);
   const rw = n.w * k, rh = n.h * k, s = Math.min(1, n.slot * k * .9 / CHIP), t = ease(CHIP, CHIP * 1.65, rw), chip = Math.max(CHIP * s, Math.min(n.slot * k * .84, (textW(withTakes(n), BOLD) * 13.5 + 68) * s)), w = lerp(chip, Math.max(rw, CHIP * s), t), h = lerp((hasLine(n) && rh > 46 * s ? 57 : tall(n, s) ? 54 : 36) * s, rh, t), x = sx(n.x + n.w / 2), y = sy(n.y + n.h / 2);
   return {x: x - w / 2, y: y - h / 2, w, h, s, t};
@@ -65,7 +67,7 @@ function lean(n, x, y) {
 }
 function spot(n) {
   let q = standsAt(n); const {x, y, w, h, s, t} = {...q, x: q.x + q.w / 2, y: q.y + q.h / 2};
-  const g = n.grow || 0; if (g > 0) { const m = room(), e = ease(0, 1, g), s2 = ease(0, 1, n.stay || 0), cw = Math.min(lerp(MINI, FULL, s2), W - 24), lw = Math.max(w, cw), lh = Math.min(highest(m), Math.max(w > MINI ? h : 0, lerp(wants(n, MINI, 0), wants(n, FULL, 330), s2))), [fx, fy] = lean(n, x, y), nx = clamp(x - lw * fx, m.l, Math.max(m.l, W - m.r - lw)), ny = clamp(y - lh * fy, m.t, Math.max(m.t, H - m.b - lh)); to = lw > w + 1 || lh > h + 1 ? {x: nx, y: ny, w: lw, h: lh} : kept(q);
+  const g = n.card ? 0 : n.grow || 0; if (g > 0) { const m = room(), e = ease(0, 1, g), s2 = ease(0, 1, n.stay || 0), cw = Math.min(lerp(MINI, FULL, s2), W - 24), lw = Math.max(w, cw), lh = Math.min(highest(m), Math.max(w > MINI ? h : 0, lerp(wants(n, MINI, 0), wants(n, FULL, 330), s2))), [fx, fy] = lean(n, x, y), nx = clamp(x - lw * fx, m.l, Math.max(m.l, W - m.r - lw)), ny = clamp(y - lh * fy, m.t, Math.max(m.t, H - m.b - lh)); to = lw > w + 1 || lh > h + 1 ? {x: nx, y: ny, w: lw, h: lh} : kept(q);
     /* A card that is large already keeps its size, and only moves as far as it takes to see all of it. */
     if (to.w > w + 1 || to.h > h + 1 || Math.abs(to.x - q.x) + Math.abs(to.y - q.y) + h - to.h > 1) q = {x: lerp(q.x, to.x, e), y: lerp(q.y, to.y, e), w: lerp(w, to.w, e), h: lerp(h, to.h, e), s, t: Math.max(t, e), lens: e}; }
   return q;
@@ -188,7 +190,7 @@ function open(n, a, closed) {
   if (n !== root) closed.push([n, a, 1]);
   if (near <= 0) return;
   const fx = n === root ? 0 : n.w * .018, fw = (n.w - 2 * fx) * k, fh = (n.h - n.head - fx) * k, x0 = sx(n.x + fx), y0 = sy(n.y + n.head), dx = fw / n.cols / 2, dy = fh / n.rows / 2;
-  if (dx > 22 && dy > 16) { g.globalAlpha = near * .55; g.strokeStyle = P.faint; g.lineWidth = 1; g.beginPath(); for (let i = Math.max(0, Math.ceil(-x0 / dx)); i <= n.cols * 2 && x0 + i * dx < W; i++) for (let j = Math.max(0, Math.ceil(-y0 / dy)); j <= n.rows * 2 && y0 + j * dy < H; j++) { const px = Math.round(x0 + i * dx) + .5, py = Math.round(y0 + j * dy) + .5; g.moveTo(px - 2.5, py); g.lineTo(px + 2.5, py); g.moveTo(px, py - 2.5); g.lineTo(px, py + 2.5); } g.stroke(); }
+  if (dx > 22 && dy > 16 && !n.bands) { g.globalAlpha = near * .55; g.strokeStyle = P.faint; g.lineWidth = 1; g.beginPath(); for (let i = Math.max(0, Math.ceil(-x0 / dx)); i <= n.cols * 2 && x0 + i * dx < W; i++) for (let j = Math.max(0, Math.ceil(-y0 / dy)); j <= n.rows * 2 && y0 + j * dy < H; j++) { const px = Math.round(x0 + i * dx) + .5, py = Math.round(y0 + j * dy) + .5; g.moveTo(px - 2.5, py); g.lineTo(px + 2.5, py); g.moveTo(px, py - 2.5); g.lineTo(px, py + 2.5); } g.stroke(); }
   /* The names of the areas come after the wires, on ground of their own, so that no wire runs through them. */
   const names = [], ground = n === root ? P.bg : P.field, near2 = Math.max(1, k / fitAll(n).k); if (n.zones) for (const z of n.zones) {
     const zx = x0 + z.x * k, zy = y0 + z.y * k, zw = z.w * k, u = w / 700 / near2, px = clamp(12.5 * u, 9.5, 30); if (zx > W || zy > H || zx + zw < 0 || zy + z.h * k < 0) continue;
@@ -198,7 +200,7 @@ function open(n, a, closed) {
   const dim = act && !hot ? .4 : routeWay() && !hot ? .2 : lit() && !inside(n, lit()) ? .5 : 1; g.strokeStyle = P.soft; g.lineWidth = 1;
   /* At rest only the main links are bright; pointing at a part brings up all of its own. Wires that share a way are drawn as one. */
   const groups = new Map(), busy = (lit() && lit().parent === n ? .55 : 1) * (asideIn === n ? clamp(1 - shove / 16, 0, 1) : 1);
-  if (n.inflow && onMask()) drawFlow(n, near); else if (n.chart) drawChart(n, near * dim * busy, ground); else for (const r of resting(n)) { if (!r.pts) continue; const p = r.link.p, key = r.link.net + (p.main ? 'm' : 'f') + (p.back ? 'b' : '') + (p.gone ? 'g' : p.isNew ? 'n' : '') + (p.unsure ? 'u' : '') + (p.over || ''); let q = groups.get(key); if (!q) groups.set(key, q = {list: [], p, count: 0}); q.count = Math.max(q.count, p.count); const way = curves(r.pts, formNow(r.link.a), formNow(r.link.b)); restSeen(n, r.link, way); if (p.feet) { way.feet = [p.feet[r.link.a.seq], p.feet[r.link.b.seq]]; way.wide = Math.min(r.link.a.w, r.link.b.w) * k; } q.list.push(way); if (r.link.flip) q.flip = true; }
+  if (n.inflow && onMask()) drawFlow(n, near); else if (n.bands) bandArrows(n, near); else if (n.chart) drawChart(n, near * dim * busy, ground); else for (const r of resting(n)) { if (!r.pts) continue; const p = r.link.p, key = r.link.net + (p.main ? 'm' : 'f') + (p.back ? 'b' : '') + (p.gone ? 'g' : p.isNew ? 'n' : '') + (p.unsure ? 'u' : '') + (p.over || ''); let q = groups.get(key); if (!q) groups.set(key, q = {list: [], p, count: 0}); q.count = Math.max(q.count, p.count); const way = curves(r.pts, formNow(r.link.a), formNow(r.link.b)); restSeen(n, r.link, way); if (p.feet) { way.feet = [p.feet[r.link.a.seq], p.feet[r.link.b.seq]]; way.wide = Math.min(r.link.a.w, r.link.b.w) * k; } q.list.push(way); if (r.link.flip) q.flip = true; }
   for (const main of [false, true]) for (const q of groups.values()) {
     const T = q.p.type, pick = only && T === only, ch = !T && pairHue(q.p); if (!(q.p.main || ch) !== !main) continue; g.strokeStyle = g.fillStyle = T ? hueOf(T) : ch || (q.p.back ? P.turn : P.soft); g.setLineDash(q.p.gone ? [2, 4] : q.p.unsure ? [4, 5] : []); g.globalAlpha = near * dim * busy * (pick ? 1 : only ? .3 : 1) * (T ? pick ? .9 : main ? q.p.via ? .5 : .8 : .3 : main ? clamp(.42 + Math.log2(q.count) * .06, .42, .75) : q.p.flow ? .15 : .22); g.lineWidth = main ? clamp(.9 + Math.log2(q.count) * .16, .9, 1.9) : 1; if (ch) { g.globalAlpha = near * (routeWay() && !hot ? .25 : 1) * (lit() && lit().parent === n ? .6 : .95); g.lineWidth = 1.5; } g.beginPath(); q.list.forEach(trace); g.stroke(); g.setLineDash([]);
     if (main || pick) for (const c of q.list) if (c.feet) feet(c, ground); else tip(q.flip ? back(c) : c);
@@ -228,7 +230,7 @@ function paint(closed, joined) {
 }
 function shut(n, a, joined) {
   if (dives.length && dives.some(e => e.n === n && !e.done)) return;      /* it has left its place and is growing above */
-  if (n.kind === 'system') return shutSys(n, a, joined); if (seqBare(n)) return; const whole = a;
+  if (n.card) return layerCard(n, spot(n), a); if (n.kind === 'system') return shutSys(n, a, joined); if (seqBare(n)) return; const whole = a;
   const q = spot(n); if (q.x > W || q.y > H || q.x + q.w < 0 || q.y + q.h < 0) return; drawn++; if (act) laid.push(q);
   /* The filter dims what is on a tile, never its ground, and a card that is open not at all. */
   if (!shows(n)) a *= lerp(.3, 1, q.lens || 0); if (offRoute(n)) a *= lerp(.34, 1, q.lens || 0); if (act && act.real && !act.real.touched.has(n)) a *= lerp(.42, 1, q.lens || 0);   /* it did not run */
@@ -420,7 +422,7 @@ function shown(n) { let best = n; for (let p = n; p; p = p.parent) if (p !== roo
 let moving = false;
 function drawLinks(closed) {
   moving = false; travelling = null; wires = []; budget = performance.now() + 5; const it = lit(); if (!it || (it.part || it.msg !== undefined) && onMask()) return null;
-  const from = shown(it), isOpen = opened(from) > .5; if (from.code && from.em * k > 8) return null;
+  if (shown(it).card) return null; const from = shown(it), isOpen = opened(from) > .5; if (from.code && from.em * k > 8) return null;
   const {out, into} = ends(it), many = new Map();
   for (const [set, dir] of [[into, 1], [out, 0]]) for (const v of set.values()) {
     const t = shown(v.n); if (t === from || inside(from, t) || inside(t, from)) continue;
@@ -571,7 +573,7 @@ function zoomStep(step, x, y, near) {
     /* A place seen from further off than its tiles need comes near first; then the cards grow. */
     if (!d) { const n = current(), v = fit(n); if (k < v.k * .98) { const f = Math.min(Math.exp(step), v.k / k); zoomAt(f, x, y); if (k > v.k * .98) settled(); return; } }
     /* Where pointing shows only the links, the first zoom opens the card, and stops there. */
-    if (!d && linksFirst() && near < 1e9 && hot && !hot.link && hot !== root && peeked !== hot && !(lens === hot && lens.grow > 0)) { peeked = hot; settled(); return; }
+    if (!d && linksFirst() && near < 1e9 && hot && !hot.card && !hot.link && hot !== root && peeked !== hot && !(lens === hot && lens.grow > 0)) { peeked = hot; settled(); return; }
     if (d && Math.hypot(x - d.at[0], y - d.at[1]) > 10) { const t = target(x, y, 0); if (t && t.n !== d.n && inside(t.n, d.n)) d = dive(t.n, t.from ? boxOf(t.from, t.n) : within(live(), () => lensRect(t.n)), x, y); else if (!t || t.n === d.n) d.at = [x, y]; }
     else if (!d) { const t = target(x, y, near); if (t && !t.n.kids.length && !t.n.code) return; if (t) { dives = []; d = dive(t.n, t.from ? boxOf(t.from, t.n) : lensRect(t.n), x, y); d.wide = openness(t.n) > .5; } }
     if (!d) return zoomAt(Math.exp(step), x, y);
@@ -581,7 +583,7 @@ function zoomStep(step, x, y, near) {
     if (linksFirst() && peeked && lens === peeked) { peeked = null; settled(); return; }      /* and zooming out closes it again */
     const n = current(), v = fitAll(n); if (k > v.k * 1.02) { const f = Math.max(Math.exp(step), v.k / k), e = n.code ? 0 : clamp(1 - f, 0, 1); zoomAt(f, x, y); cx += (v.x - cx) * e; cy += (v.y - cy) * e; return; }
     if (n === root) { cx += (v.x - cx) * .3; cy += (v.y - cy) * .3; k = v.k; pend = 0; return; }
-    n.stay = 1; const to = rectOf(n), view = {x: cx, y: cy, k}, w = fit(n.parent, 0, mid(n)); [cx, cy, k] = [w.x, w.y, w.k]; if (lens) lens.grow = 0; lens = hot = null; dives = [{n, t: 1, from: lensRect(n), to, view, at: [x, y], out: true, back: true, top: 1}]; d = live(); d.wide = d.from.w > openAt() * .92;
+    n.stay = 1; const to = rectOf(n), view = {x: cx, y: cy, k}, w = fit(n.parent, 0, mid(n)); [cx, cy, k] = [w.x, w.y, w.k]; if (lens) lens.grow = 0; lens = hot = null; dives = [{n, t: 1, from: lensRect(n), to, view, at: [x, y], out: true, back: true, top: 1}]; d = live(); d.wide = !n.card && d.from.w > openAt() * .92;
   }
   if (!d.back) { d.back = true; d.top = d.t; } d.t += step / DEPTH; if (d.t <= 0) surface(d);
 }
@@ -594,7 +596,7 @@ function drawDive(d) {
   const t = d.done ? d.left : ease(0, 1, d.t); g.globalAlpha = .8 * t; g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
   within(d, q => {
     const n = d.n, o = opened(n); g.globalAlpha = 1; g.shadowColor = P.shade; g.shadowBlur = 40; g.fillStyle = o > .5 ? P.field : P.card; g.fillRect(q.x, q.y, q.w, q.h); g.shadowBlur = 0;
-    if (o <= .5) { g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h); g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, 2); corners(q.x, q.y, q.w, q.h, tint(n)); isSys(n) ? sysOpen(n, 1, q, 1 - ease(0, .5, o)) : card(n, 1, q, 1 - ease(0, .5, o)); changeTag(n, q, 1); return; }
+    if (o <= .5) { g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h); g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, 2); corners(q.x, q.y, q.w, q.h, tint(n)); n.card ? layerGrown(d, n, q, 1 - ease(0, .5, o)) : isSys(n) ? sysOpen(n, 1, q, 1 - ease(0, .5, o)) : card(n, 1, q, 1 - ease(0, .5, o)); changeTag(n, q, 1); return; }
     const closed = []; open(n, 1, closed); paint(closed, null); if (n.inflow && onMask()) flowTop(n); g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h);
   });
 }
@@ -633,7 +635,7 @@ function tick(at) {
   }
   /* The part you point at grows into its card. */
   if (peeked && peeked !== hot && !live()) peeked = null;
-  const want = !fly && hot && !hot.link && hot !== root && (!linksFirst() || peeked === hot) ? hot : null; if (want && lens !== want) { if (lens) lens.grow = 0; lens = want; lens.stay = 0; waited = 0; rested = mouse; }
+  const want = !fly && hot && !hot.link && hot !== root && (!linksFirst() || peeked === hot || hot.card) ? hot : null; if (want && lens !== want) { if (lens) lens.grow = 0; lens = want; lens.stay = 0; waited = 0; rested = mouse; }
   if (lens) { const to = want === lens ? 1 : 0, v = lens.grow || 0; lens.grow = calm.matches || to === v ? to : to > v ? Math.min(1, v + dt / 170) : Math.max(0, v - dt / 120); if (lens.grow !== to) busy = true; else if (!to) lens = null;
     /* Stay on it and the card grows by itself, saying more. Where the card waits for a zoom, it also grows only by zooming. */
     else if (!live() && (lens.stay || 0) < 1 && !linksFirst()) { waited += dt; if (calm.matches && waited > 380) lens.stay = 1; else if (waited > 380) lens.stay = Math.min(1, (lens.stay || 0) + dt / 620); rested = mouse; busy = true; } }
@@ -678,7 +680,7 @@ function under(px, py) {
   if (over && lens.grow < 1) { const v = lens.grow; lens.grow = 0; const own = hits2(spot(lens), px, py), u = own ? null : dig(root, px, py); lens.grow = v; if (u && !u.open && u.n !== lens) return u; }
   const s = spots.findLast(s => !s.dive && hits2(s, px, py)); if (s && s.side) { if (!over || s.of === lens) return {n: s.of, side: s}; } else if (s && (over ? s.of === lens && chosen(px, py) : true)) return {n: s.of, row: s.n, box: s};
   if (over) return {n: lens};
-  const u = dig(root, px, py); if ((u.open || u.n === root) && !u.link) { const wire = wireAt(px, py) || restAt(px, py); if (wire) return {n: u.n, open: true, wire}; } return u;
+  const u = dig(root, px, py), arrow = u.n === root && root.bands ? arrowAt(px, py) : null; if (arrow) return {n: root, open: true, arrow}; if ((u.open || u.n === root) && !u.link) { const wire = wireAt(px, py) || restAt(px, py); if (wire) return {n: u.n, open: true, wire}; } return u;
 }
 function dig(n, px, py) {
   const x = (px - W / 2) / k + cx, y = (py - H / 2) / k + cy;
@@ -716,7 +718,7 @@ function whole(from) { remember(); hot = null; if (wide() && !$('panel').hidden)
 /* ---- Details ---- */
 const KIND = {folder: 'Folder', file: 'File', class: 'Class', interface: 'Interface', enum: 'Enum', module: 'Module', type: 'Type', function: 'Function', method: 'Method', block: 'Code', variable: 'Variable', docs: 'Docs', project: 'Project'};
 const kindName = n => n.kind === 'system' ? SYS[n.type].one : kindOf(n);
-const kindOf = n => ofTime(n.part) ? timeKind(n.part) + (n.part.idea ? ', not proven' : '') : n.part && n.part.idea ? ideaKind(n.part) + ', no code yet' : n.inflow && isStates(n.inflow) && n.part ? 'States' : n.msg !== undefined ? 'Message ' + (n.msg + 1) : n.nativeKind === 'logic' ? LOGIC[n.part.kind][0] : n.part && n.part.ids.length === 1 && n.kind !== 'folder' ? (n.nativeKind === 'table' ? 'Table' : KIND[n.kind] || 'Item') + ' · ' + n.name : n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
+const kindOf = n => n.layer ? 'Layer' : ofTime(n.part) ? timeKind(n.part) + (n.part.idea ? ', not proven' : '') : n.part && n.part.idea ? ideaKind(n.part) + ', no code yet' : n.inflow && isStates(n.inflow) && n.part ? 'States' : n.msg !== undefined ? 'Message ' + (n.msg + 1) : n.nativeKind === 'logic' ? LOGIC[n.part.kind][0] : n.part && n.part.ids.length === 1 && n.kind !== 'folder' ? (n.nativeKind === 'table' ? 'Table' : KIND[n.kind] || 'Item') + ' · ' + n.name : n.svc ? n.svc.kind === 'app' ? 'App' : 'Service' : n.nativeKind && n.nativeKind !== 'declaration' ? n.nativeKind[0].toUpperCase() + n.nativeKind.slice(1) : n.unfinished && n.kind === 'class' ? 'Abstract class' : KIND[n.kind] || 'Item';
 /* Of several methods with one name, which: area(int). */
 const withTakes = n => n.takes === undefined ? n.name : n.name + '(' + n.takes + ')', exactName = n => n.takes === undefined ? title(n) : title(n) + '(' + n.takes + ')';
 const title = n => n.part ? n.part.name : n.parent && n.parent.part && /^(part|state|event)$/.test(n.parent.nativeKind) && n.kind === 'method' ? nameIn(realId(n)) : n.twin ? title(n.twin) : n.lib ? n.name : n.step ? n.step.type === 'start' ? n.parent.name : n.name : (n.kind === 'method' || n.kind === 'variable') && n.parent && !/file|folder|module/.test(n.parent.kind) ? n.parent.name.replace(/^(impl|extension) (.* for )?/, '') + '.' + n.name : n.name;
@@ -769,7 +771,7 @@ function radar(n) {
 /* The outcome that leads from one step of a Salesforce flow to another. */
 const branch = (n, t, dir) => (dir ? n.ins : n.outs).filter(e => e.kind === 'next' && (dir ? e.a : e.b) === t).flatMap(e => e.sites.map(s => s.label)).filter(Boolean).join(', ') || t.nativeKind;
 function choose(n) {
-  if (n === root) n = null; sel = n; act = null; dirty(); if (routing) { sel = null; return; } if (listing && !(n && n.kind === 'system')) return listMark(); if (!n) { $('panel').hidden = true; document.body.classList.remove('open'); return; }
+  if (n === root) n = null; if (n && n.card && !act && !listing) return layerPage(n); sel = n; act = null; dirty(); if (routing) { sel = null; return; } if (listing && !(n && n.kind === 'system')) return listMark(); if (!n) { $('panel').hidden = true; document.body.classList.remove('open'); return; }
   if (n.inflow && mask) return maskPanel(n); if (n.kind === 'system') return chooseSys(n); if (n.twin) { const keep = n; if (!N.has(n.twin.id)) return; n = n.twin; sel = keep; } else if (n.store) return chooseModel(n);
   const {top, body} = head(n, title(n), n.about, n.kind === 'folder' ? n.path : where(n)), acts = el('div', {className: 'acts'}, el('button', {textContent: 'Go to it', onclick: () => go(n)})); if (!isGone(n) && follows(n)) acts.prepend(el('button', {textContent: 'Read its steps', title: 'Play the steps this sets off, one after another, read from the code: nothing runs', onclick: () => follow(n)})); if (!isGone(n) && runnable(n) && runLive()) acts.append(el('button', {textContent: 'Build a scenario', title: 'A scenario for this function alone: fill in its values in a form, run it for real, and replay what it did', onclick: () => ownFor(n)})); if (canEdit(n)) acts.append(el('button', {textContent: 'Edit', title: 'Change this code in its card (E). You see the change before it is saved', onclick: () => editOpen(n)})); if (!isGone(n)) acts.append(routeButton(n)); if (mask) acts.append(el('button', {textContent: 'On the whole map', title: 'Close the flow and go to this code among all the rest', onclick: () => maskClose(n)}), el('button', {textContent: 'Back to the flow', onclick: () => { maskPanel(); toFlow(); }}));
   if (n.flow && n.kids.some(c => c.step) && !isGone(n)) acts.prepend(el('button', {textContent: 'Read its steps', title: 'Play the steps of this flow, one after another: nothing runs', onclick: () => follow(chartOf(n).start)}));

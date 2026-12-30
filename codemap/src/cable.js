@@ -243,7 +243,7 @@ function placeEnds(p) {
   if (p.ends) return p.ends; const one = n => { const sys = isSys(n), e = sys && p.t.ent && tableOf.get(p.t.ent), from = n.range ? n.range.startLine : 1, lines = n.path ? Math.min(lineSet(n.path).length, n.range ? n.range.endLine : 1e9) - from + 1 : 0; return {kind: 'end', kids: [], of: p, n, sys, table: e || null, name: e ? e.name : sys ? n.name : n.name, line: sys ? 0 : p.t || n === p.a ? p.line : 0, from, total: Math.max(0, lines), w: 1}; };
   return p.ends = p.flip ? [one(p.b), one(p.a)] : [one(p.a), one(p.b)];
 }
-const kindSays = n => (KIND[n.kind] || n.kind || 'part').toLowerCase(), endSays = e => e.table ? words(e.table.fields.length, 'field') : e.sys ? SYS[e.n.type].one : kindSays(e.n) + (e.total > 1 ? ', ' + words(e.total, 'line') : '');
+const kindSays = n => n.kind || 'part', endSays = e => e.table ? words(e.table.fields.length, 'field') : e.sys ? SYS[e.n.type].one : kindSays(e.n) + (e.total > 1 ? ', ' + words(e.total, 'line') : '');
 /* Where an element comes from, as the arrows of the path: its folders, its file, its type. Each kind has the color it has there.
    What does not fit folds into one arrow at the start, then the names get shorter. */
 const ORIGIN = {h: 18, tip: 6, px: 10.5}, originKey = n => n.kind === 'folder' || n.layer || n.svc ? 'wDir' : n.ent ? 'wType' : ({file: 'wFile', type: 'wType', function: 'wCode'})[n.kind] || ({file: 'wFile', type: 'wType', function: 'wCode'})[group(n)] || 'wPart';

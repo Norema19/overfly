@@ -3,7 +3,7 @@
    A place that no longer fits the screen is moved by dragging. The order of the parts never changes with the spacing. ---- */
 const AIRMAX = 3; let air = 1; try { air = clamp(+localStorage.getItem('codemap-spacing') || 1, 1, AIRMAX); } catch {}
 /* A drawn flow has room between its parts already, so there the slider changes nothing. */
-const airOf = n => n.inflow ? 1 : n.pairs.length || n.sys.length ? air : 1;
+const airOf = n => n.inflow || n.bands ? 1 : n.pairs.length || n.sys.length ? air : 1;
 /* The layout without extra space, kept in the measure of each place, so a change of spacing needs no new layout. */
 function keepBase(from = root) {
   (function walk(n) {
@@ -48,7 +48,7 @@ const MOVEKEY = /Mac|iP/.test(navigator.platform) ? 'Option' : 'Alt';
 const byWheel = e => e.deltaMode === 1 || !e.deltaX && !!e.deltaY && (e.deltaY % 4.000244140625 === 0 || !!e.wheelDeltaY && e.wheelDeltaY % 120 === 0 && Math.abs(e.wheelDeltaY + 3 * e.deltaY) > 1);
 let slid = 0;
 function slide(dx, dy) {
-  if (cable) return cableSlide(dy);
+  if (cable) return cableSlide(dy || dx);
   /* It stops at the edges of the place, and never pulls the map back from where you dragged it. */
   const n = current(), m = room(), edge = 24, reach = (at, size, from, to, full, c) => { const a = at + ((full / 2 - from) - edge) / k, b = at + size + (full / 2 - (full - to)) / k + edge / k, mid = (a + b) / 2; return a < b ? [Math.min(a, c), Math.max(b, c)] : [Math.min(mid, c), Math.max(mid, c)]; };
   const [x0, x1] = reach(n.x, n.w, m.l, m.r, W, cx), [y0, y1] = reach(n.y, n.h, m.t, m.b, H, cy);
