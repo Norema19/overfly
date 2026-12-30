@@ -11,7 +11,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), {spawn} = 
    settled by now what follows from it, compiles them fully all the same and can run out of memory there, so it needs the others. */
 for (const f of ['--liftoff-only', '--no-wasm-tier-up', '--no-wasm-dynamic-tiering']) require('v8').setFlagsFromString(f);
 const {buildMap, readme, BY_EXT} = require('./engine.js'), {languageOf} = require('./languages.js'), {works} = require('./flows.js'), {spelling} = require('./apex.js');
-const {isSchema} = require('./schema.js'), {parseAll} = require('./trees.js'), {isSetup, parse: setup, SPRING} = require('./setup.js'), saved = require('./saved.js'), drawings = require('./diagrams.js'), sketches = require('./sketches.js'), {history} = require('./history.js'), REPORT = require('./report.js'), LAYERS = require('./layers.js'), layered = require('./layered.js'), written = require('./written.js'), scenarios = require('./scenarios.js'), {flowFile, readFlows, writeFlows, freshFlow, flowSays, calledOutside} = scenarios;
+const {isSchema} = require('./schema.js'), {parseAll} = require('./trees.js'), {isSetup, parse: setup, SPRING} = require('./setup.js'), saved = require('./saved.js'), drawings = require('./diagrams.js'), sketches = require('./sketches.js'), keep = require('./keep.js'), {history} = require('./history.js'), REPORT = require('./report.js'), LAYERS = require('./layers.js'), layered = require('./layered.js'), written = require('./written.js'), scenarios = require('./scenarios.js'), {flowFile, readFlows, writeFlows, freshFlow, flowSays, calledOutside} = scenarios;
 
 const SKIP = /(^|\/)(node_modules|staticresources|bower_components|vendor|third_party|Pods|venv|env|__pycache__|site-packages|build|dist|out|target|coverage|\.[^/]+|[^/]+\.egg-info)\//;
 const MAX = 800000, SLOW = 1000;      /* SLOW: milliseconds after which a map is worth keeping */
@@ -20,6 +20,9 @@ const HELP = `Usage: overfly [<folder> ...] [options]
 
   Opens a zoomable map of the code in your browser. Without a folder: of the folder you are in. It keeps running until you press
   Ctrl+C, so that you can also run and change code from the map. The page comes from this computer and only this computer can open it.
+
+  overfly sketch [<name>] [<folder>]   opens an empty page to draw an idea on, by hand and without any code, or goes on with the
+                        sketch of that name. It works in any folder, and each change is kept in a file there at once
 
   With several folders, such as the repositories of services that work together, all of them are put on one map.
 
@@ -39,7 +42,7 @@ const HELP = `Usage: overfly [<folder> ...] [options]
       --diagram "<name>"  open the page on a drawn flow of the project: one process as a few parts, each open to its real code
       --check-diagrams  look up all drawn flows, answers, stories and scenarios in the code and say what does not fit any more; no page is made
                         (the exit code is 1 when something has to be repaired)
-      --sketch "<name>"  open a sketch: a drawing of an idea that has no code yet, made by an AI from your description. Nothing in it
+      --sketch "<name>"  open a sketch: a drawing of an idea that has no code yet, by you or by an AI from your description. Nothing in it
                         is proven, and it says so. It works in a folder without code too. With --page or -o the
                         file has only the sketch in it and none of your code
       --report          tell which files and folders go round in a cycle, and which files to be careful with; no page is made
@@ -78,7 +81,7 @@ const HELP = `Usage: overfly [<folder> ...] [options]
 `;
 
 function options(argv, short) {
-  const o = {open: true};
+  const o = {open: true}; if (short && argv[0] === 'sketch') return begins(argv.slice(1), o);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], value = () => { if (argv[i + 1] === undefined) stop(`${a} needs a value.`); return argv[++i]; };
     if (a === '-h' || a === '--help') { process.stdout.write(HELP); process.exit(0); }
@@ -91,6 +94,13 @@ function options(argv, short) {
   if (short && !(o.live || o.page || o.output || o.json || o.flows || o.allFlows || o.checkDiagrams || o.report || o.layers || o.mcp)) o.live = o.byItself = true;
   for (const w of ['report', 'layers']) if (o[w] && (o.live || o.page || o.output || o.json || o.runs || o.flows || o.allFlows || o.checkDiagrams || o.mcp || o.report && o.layers)) stop(`--${w} only writes text, so it goes without ${o.report && o.layers ? (w === 'report' ? '--layers' : '--report') : '--live, --ai, --page, --output, --json, --run, --flow, --check-diagrams and --mcp'}.`);
   if (!o.source) stop(HELP); if (o.ai && o.noAi) stop('--no-ai switches the explanations off, so it cannot go together with --ai, --ai-url, --ai-model or --claude.'); if (o.ai && o.json) stop('--ai works in the page, so it cannot go together with --json.'); return o;
+}
+/* overfly sketch [name] [folder]. The name comes first; what is a folder that exists and is written as one (., .., with a slash) is the folder. */
+function begins(argv, o) {
+  const words1 = []; for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a === '-h' || a === '--help') { process.stdout.write(HELP); process.exit(0); } else if (a === '--no-open') o.open = false; else if (a.startsWith('-')) stop(`overfly sketch goes with --no-open only, not with ${a}. To write a sketch to a file: overfly --sketch "<name>" -o <file>`); else words1.push(a); }
+  const isDir = a => { try { return fs.statSync(a).isDirectory(); } catch { return false; } }, last = words1[words1.length - 1], at = last !== undefined && (words1.length > 1 || /^\.\.?$|[\\/]/.test(last)) && isDir(last) ? words1.pop() : null;
+  if (words1.length > 1) stop(isDir(last) || at ? 'Put a name of more than one word between quotes: overfly sketch "A supper club"' : `${last} is not a folder. A name of more than one word goes between quotes: overfly sketch "A supper club"`);
+  o.source = at || '.'; o.sources = [o.source]; o.begin = true; o.sketch = (words1[0] || '').replace(/\s+/g, ' ').trim(); const root = path.resolve(o.source); o.noProject = root === os.homedir() || root === path.dirname(root); if (root === path.dirname(root) && !at) o.sources = [o.source = os.homedir()]; return o;
 }
 function stop(text) { process.stderr.write(text + '\n'); process.exit(1); }
 
@@ -164,10 +174,6 @@ const forPage = data => ({...data, machines: undefined, outside: calledOutside(d
 const drawn = (root, data) => { const all = root ? drawings.readDiagrams(root, data) : [], ideas = root ? sketches.readSketches(root) : []; return {...(all.length ? {diagrams: all} : {}), ...(ideas.length ? {sketches: ideas} : {}), ...(root ? written.readAll(root, data, all) : {}), ...cases(root, data), ...(root ? {layers: layered.read(root) || undefined} : {})}; };
 /* The scenarios, each looked up in the code as it is now. Nothing of them runs for that. */
 const cases = (root, data) => { if (!root) return {}; try { const flows = readFlows(root); return flows.length ? {scenarios: scenarios.readAll(root, data).map((s, i) => ({...s, flow: flows[i]}))} : {}; } catch { return {}; } };
-/* What the page may do when it is served from here: run its own script and nothing else, ask this command and nobody else, and never be shown inside
-   another page. So a name or a text in someone's code can never turn into a script that runs commands. */
-const guard = html => { const s = [...html.matchAll(/<script>([^]*?)<\/script>/g)].map(m => `'sha256-${require('crypto').createHash('sha256').update(m[1]).digest('base64')}'`).join(' ');
-  return `default-src 'none'; script-src ${s}; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`; };
 const page = (data, root, {diagram, sketch, answer, story, scenario}) => pageOf({...forPage(data), ...drawn(root, data), ...(diagram ? {diagram} : {}), ...(sketch ? {sketch} : {}), ...(answer ? {answer} : {}), ...(story ? {story} : {}), ...(scenario ? {scenario} : {})});
 const pageOf = data => { const t = fs.readFileSync(path.join(__dirname, 'viewer.html'), 'utf8'), [a, b] = t.split('__MAP_DATA__'); return a + embed(data) + b; };
 
@@ -194,19 +200,29 @@ function placed(o) {
   let root = own[0]; while (!own.every(d => d.startsWith(root.replace(/[\\/]$/, '') + path.sep))) { const up = path.dirname(root); if (up === root) stop('These folders have no folder in common.'); root = up; }
   return {root, given: own.map(d => path.relative(root, d).split(path.sep).join('/')).sort()};
 }
-/* A folder without code can still hold sketches: they open on a page of their own. */
+/* The page of sketches, served from here, so that what is drawn is kept: overfly sketch, and a folder that has sketches and no code. */
+async function draw(root, o) {
+  const all = sketches.readSketches(root), found = o.sketch && (all.find(d => d.key === o.sketch) || all.find(d => d.title.toLowerCase() === o.sketch.toLowerCase())), no = keep.shut(root); if (found && !sketches.opens(found)) stop(sketches.report(found)); if (o.begin && !found && o.sketch.length > 120) stop('A title has 120 letters at most.');
+  if (no && o.begin && !found) stop(`${no}\nNothing you draw here would be kept. Go to another folder, or name one: overfly sketch ${o.sketch ? JSON.stringify(o.sketch) + ' ' : ''}<folder>`);
+  const here = await keep.open(root, {page: pageOf, name: o.noProject ? 'Sketches' : undefined, told: f => { if (!said.has(f)) { said.add(f); console.log('Kept in ' + path.join(root, f)); } }}), said = new Set(), key = found ? found.key : o.begin ? here.begin(o.sketch) : '', url = here.link(key);
+  console.log(`${key ? found ? `The sketch "${found.title}"` : 'An empty page for a sketch' : words(all.length) + ' without code'}${o.open ? ' opens in your browser. If it does not, go to ' : ' is at '}${url}\n${no ? 'NOTHING YOU CHANGE CAN BE KEPT: ' + no : 'Each change is kept at once, in ' + path.join(root, sketches.DIR) + '. Nothing in a sketch is proven by code.'}\nLeave this running while you draw. Only this computer can open that address.\nPress Ctrl+C to stop. To go on later: ${key ? keep.again(root, key) : 'overfly ' + root}${key && all.length ? `\nAll sketches of this folder: ${here.url}` : ''}`);
+  if (o.open) openIt(url);
+}
+/* The same in a file, which can be passed on and keeps no changes. */
 function alone(root, o) {
+  if (o.begin || o.live && !o.output && !o.page && !o.json) return draw(root, o);
   const all = sketches.readSketches(root).filter(sketches.opens), key = o.sketch || (all.length === 1 ? all[0].key : ''), out = o.output || o.page ? path.resolve(o.output || `${key || path.basename(root)}-sketch.html`) : undefined;
   const file = sketches.writePage(root, key, pageOf, out); console.log(`${key ? 'A sketch' : words(all.length)} without code, so nothing in it is proven.\nWrote ${file}`); if (o.open) openIt(file);
 }
 const words = n => n + (n === 1 ? ' sketch' : ' sketches');
 function openIt(what) { const [cmd, args] = process.platform === 'darwin' ? ['open', [what]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', what]] : ['xdg-open', [what]]; const child = spawn(cmd, args, {cwd: __dirname, stdio: 'ignore', detached: true}); child.on('error', () => {}); child.unref(); }
 async function main(short = false) {
-  try { return await open1(short); } catch (e) { if (e.empty) stop(e.message + (short ? '\nAn idea that has no code yet can be drawn as a sketch, by your AI: overfly --help tells how, under --mcp.' : '')); throw e; }
+  try { return await open1(short); } catch (e) { if (e.empty) stop(e.message + (short ? '\nAn idea that has no code yet can be drawn as a sketch: overfly sketch opens an empty page for it, and your AI can draw one too (overfly --help, under --mcp).' : '')); throw e; }
 }
 async function open1(short) {
   const o = options(process.argv.slice(2), short), {root, given} = placed(o);
   if (o.mcp) { if (given.length || o.changes !== undefined) stop('--mcp works on one folder at a time, and not together with --changes.'); return require('./mcp.js').start(root, {map, list, page: pageOf, isSource, noProject: o.noProject}); }
+  if (o.begin) return draw(root, o);
   if (o.sketch) { const all = sketches.readSketches(root), d = all.find(d => d.key === o.sketch || d.title === o.sketch); if (!d) stop(`There is no sketch called "${o.sketch}". There are: ${all.map(d => d.title).join(', ') || 'none'}`); if (!sketches.opens(d)) stop(sketches.report(d)); o.sketch = d.key; }
   if (o.noProject) return alone(root, o);
   let at = null; if (o.changes !== undefined) { try { at = require('./changes.js').resolve(root, o.changes); } catch (e) { stop(e.message); } if (at.head && o.byItself) o.live = false; if (at.head && (o.runs || o.flows || o.allFlows || o.live)) stop('A branch or pull request that is not what is in this folder cannot be run from here. Switch to it first, or leave out --run, --flow, --live and --ai.'); }
@@ -308,12 +324,10 @@ function serve(data, root, o, record, again) {
       send(200, {runs});
     } catch (e) { send(e instanceof Refused || e.plain ? 409 : 500, {error: String(e.message || e)}); } finally { busy = false; side = null; }
   }
-  const policy = guard(fs.readFileSync(path.join(__dirname, 'viewer.html'), 'utf8')), server = http.createServer((req, res) => {
-    const send = (code, type, body) => { res.writeHead(code, {'content-type': type, 'cache-control': 'no-store', 'content-security-policy': policy, 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'cross-origin-resource-policy': 'same-origin', 'cross-origin-opener-policy': 'same-origin'}); res.end(body); };
-    /* Only this page may ask: the address is local, and each request carries the key the page was given. */
-    const port = server.address().port, host = req.headers.host || '', from = req.headers.origin; if (host !== '127.0.0.1:' + port && host !== 'localhost:' + port) return send(403, 'text/plain', 'No.');
-    /* A browser says which page is asking. One of another site is turned away before anything it sends is read. */
-    if (req.method !== 'GET' && (from && from !== 'http://' + host || /^(cross|same)-site$/.test(req.headers['sec-fetch-site'] || ''))) return send(403, 'text/plain', 'No.');
+  const policy = keep.guard(fs.readFileSync(path.join(__dirname, 'viewer.html'), 'utf8')), server = http.createServer((req, res) => {
+    const send = (code, type, body) => { res.writeHead(code, keep.headers(type, policy)); res.end(body); };
+    /* Only this page may ask: the address is local, and each request carries the key the page was given. See keep.js. */
+    if (keep.refused(req, server.address().port)) return send(403, 'text/plain', 'No.');
     if (req.method === 'GET' && req.url === '/') return send(200, 'text/html; charset=utf-8', page({...data, ...(mind.on ? {ai: aiPart()} : {}), live: {token, ai: mind.settings(), undo: edits.last(), cwd: process.cwd(), rel: path.relative(process.cwd(), root).split(path.sep).join('/'), js: jsTests(root, [...files].filter(f => /\.[cm]?[jt]sx?$/.test(f))), java: javaBuild(root), rust: rustTests, flows: (() => { try { return readFlows(root); } catch { return []; } })()}}, root, o));
     if (req.method === 'POST' && req.url === '/flows') {
       let body = ''; req.on('data', b => { body += b; if (body.length > 5e6) req.destroy(); });
@@ -332,6 +346,8 @@ function serve(data, root, o, record, again) {
         const hand = require('./hand.js'); try { send(200, 'application/json', JSON.stringify({file: hand.save(root, q.sketch === true ? sketches.DIR : drawings.DIR, q, drawings)})); } catch (e) { send(e instanceof hand.Refused ? 409 : 500, 'application/json', JSON.stringify({error: String(e.message || e)})); }
       }); return;
     }
+    /* A sketch as its file has it now, for a page whose change was refused because of that. */
+    { const one = req.method === 'GET' && /^\/sketch\/([a-z0-9][a-z0-9-]{0,59})\.json$/.exec(req.url); if (one) return send(200, 'application/json', JSON.stringify({sketch: keep.now(root, one[1])})); }
     /* The order of the layers, as someone chose it in the page. See layered.js. */
     if (req.method === 'POST' && req.url === '/layers') {
       const parts = []; let size = 0; req.on('data', b => { parts.push(b); if ((size += b.length) > 1e5) req.destroy(); });
@@ -389,9 +405,8 @@ function serve(data, root, o, record, again) {
     send(404, 'text/plain', 'Not here.');
   });
   /* The same folder gets the same address each time, so a link to a place in its map still works tomorrow. When that address is taken, any free one will do. */
-  const steady = 20000 + require('crypto').createHash('sha1').update(root).digest().readUInt16BE(0) % 20000;
   if (!o.port) server.once('error', e => { if (e.code !== 'EADDRINUSE' && e.code !== 'EACCES') throw e; server.listen(0, '127.0.0.1'); });
-  server.listen(o.port || steady, '127.0.0.1'); server.on('listening', () => {
+  server.listen(o.port || keep.steady(root), '127.0.0.1'); server.on('listening', () => {
     const url = 'http://127.0.0.1:' + server.address().port + '/'; console.log((o.open ? 'The map opens in your browser. If it does not, go to ' : 'The map is at ') + url + '\nLeave this running while you use the map. Only this computer can open that address, and your code stays here' + (mind.on ? ' unless you ask the AI' : '') + '.\nCommands you run from the page start in ' + process.cwd() + (mind.on ? '\nAI explanations are on: ' + aiTold() : '') + '\nPress Ctrl+C to stop.');
     if (o.open) openIt(url);
   });
