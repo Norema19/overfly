@@ -100,5 +100,5 @@ function chartReading(e, site, r) {
   if (e.kind === 'next') return Object.assign(r, {back: '', leg: site.label ? site.label : 'then'}); if (e.kind === 'fires') return Object.assign(r, {back: '', leg: site.label || 'a save'}); if (CROSSES.has(e.kind)) return Object.assign(r, {back: '', leg: crossing(e, site)});
   if (!isXml(e.a)) return null; const says = e.a.says || [], of = w => says.filter(s => s[0] === w).map(s => s[1].replace(' = ', ': '));
   if (e.kind === 'calls') return Object.assign(r, {name: e.b.name === 'Start' && e.b.step ? title(e.b) : e.b.name, sends: of('Gives'), back: of('Keeps').map(s => s.replace(/ in (\S+)$/, ' → $1')).join(', ')});
-  const tag = (lineSet(e.a.path)[site.line - 1] || '').slice(site.startCol).match(/^<(\w+)/); if (tag && /^(assignToReference|outputReference|assignNextValueToReference|assignRecordIdToReference)$/.test(tag[1])) return Object.assign(r, {back: '', leg: 'fills ' + e.b.name}); return Object.assign(r, {back: e.b.name});
+  const tag = (rawSet(e.a.path)[site.line - 1] || '').slice(site.startCol).match(/^<(\w+)/); if (tag && /^(assignToReference|outputReference|assignNextValueToReference|assignRecordIdToReference)$/.test(tag[1])) return Object.assign(r, {back: '', leg: 'fills ' + e.b.name}); return Object.assign(r, {back: e.b.name});
 }

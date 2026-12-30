@@ -69,7 +69,9 @@ const HELP = `Usage: overfly [<folder> ...] [options]
                         With a branch, tag or commit, such as main: this folder against the point where it left that.
                         With two, such as main..topic: the second as it is committed, against the point where it left the first
                         With a pull request, such as pr:12 or its address on GitHub: that pull request, fetched with git,
-                        against the point where it left the branch it goes into. Nothing is switched in the folder
+                        against the point where it left the branch it goes into. Nothing is switched in the folder.
+                        The page of a branch or pull request is written outside the project; -o names a file to keep
+      --version         say which version this is
       --fresh           read everything again, also when nothing has changed since the last map
 `;
 
@@ -78,6 +80,7 @@ function options(argv, short) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], value = () => { if (argv[i + 1] === undefined) stop(`${a} needs a value.`); return argv[++i]; };
     if (a === '-h' || a === '--help') { process.stdout.write(HELP); process.exit(0); }
+    else if (a === '-v' || a === '--version') { process.stdout.write(require('../package.json').version + '\n'); process.exit(0); }
     else if (a === '-o' || a === '--output') o.output = value(); else if (a === '--page') o.page = true; else if (a === '--json') o.json = value(); else if (a === '--name') o.name = value(); else if (a === '--no-open') o.open = false; else if (a === '--run') (o.runs = o.runs || []).push(value()); else if (a === '--flow') (o.flows = o.flows || []).push(value()); else if (a === '--flows') o.allFlows = true; else if (a === '--diagram') o.diagram = value(); else if (a === '--sketch') o.sketch = value(); else if (a === '--answer') o.answer = value(); else if (a === '--story') o.story = value(); else if (a === '--scenario') o.scenario = value(); else if (a === '--check-diagrams') o.checkDiagrams = true; else if (a === '--report') o.report = true; else if (a === '--mcp') o.mcp = true; else if (a === '--diagram-guide') { process.stdout.write(drawings.GUIDE + written.GUIDE); process.exit(0); } else if (a === '--live') o.live = true; else if (a === '--ai') o.ai = o.live = true; else if (a === '--no-ai') o.noAi = true; else if (a === '--ai-model') { o.aiModel = value(); o.ai = o.live = true; } else if (a === '--ai-url') { o.aiUrl = value(); o.ai = o.live = true; } else if (a === '--claude') { o.claude = value(); o.ai = o.live = true; } else if (a === '--fresh') o.fresh = true; else if (a === '--changes') o.changes = argv[i + 1] !== undefined && !argv[i + 1].startsWith('-') && (o.source || i + 2 < argv.length || /^(pr|mr)[:\/#!]?\d+$|^https?:\/\/|\.\./i.test(argv[i + 1])) ? argv[++i] : true; else if (a.startsWith('--changes=')) o.changes = a.slice(10); else if (a === '--compare') o.compare = true; else if (a === '--python') o.python = value(); else if (a === '--node') o.node = value(); else if (a === '--java') o.java = value(); else if (a === '--lldb') o.lldb = value();
     else if (a.startsWith('-')) stop(`Unknown option ${a}.\n\n${HELP}`); else { o.source = o.source || a; (o.sources = o.sources || []).push(a); }
   }
@@ -205,7 +208,9 @@ async function open1(short) {
   if (o.sketch) { const all = sketches.readSketches(root), d = all.find(d => d.key === o.sketch || d.title === o.sketch); if (!d) stop(`There is no sketch called "${o.sketch}". There are: ${all.map(d => d.title).join(', ') || 'none'}`); if (!d.parts.length) stop(sketches.report(d)); o.sketch = d.key; }
   if (o.noProject) return alone(root, o);
   let at = null; if (o.changes !== undefined) { try { at = require('./changes.js').resolve(root, o.changes); } catch (e) { stop(e.message); } if (at.head && o.byItself) o.live = false; if (at.head && (o.runs || o.flows || o.allFlows || o.live)) stop('A branch or pull request that is not what is in this folder cannot be run from here. Switch to it first, or leave out --run, --flow, --live and --ai.'); }
-  const name = o.name || (given.length > 3 ? path.basename(root) : given.map(d => d.split('/').pop()).join(' + ')) || path.basename(root), out = path.resolve(o.json || o.output || `${name.replace(/ \+ /g, '-')}-map.html`);
+  const name = o.name || (given.length > 3 ? path.basename(root) : given.map(d => d.split('/').pop()).join(' + ')) || path.basename(root), file = `${name.replace(/ \+ /g, '-')}-map.html`;
+  /* A look at a branch or a pull request leaves nothing behind in the project: that page holds the code, and is easily committed by accident. */
+  const aside = o.byItself && !o.live, out = aside ? saved.pageFile(root, file) : path.resolve(o.json || o.output || file);
   /* A sketch that is written to a file goes there alone, without the code around it. */
   if (o.sketch && (o.page || o.output)) return alone(root, o);
   let got; try { got = await map(root, name, {keep: true, fresh: o.fresh, at: at && at.head, given}); } catch (e) { if (!e.empty || o.json || o.runs || o.flows || o.allFlows || o.checkDiagrams || o.report || !sketches.readSketches(root).some(d => d.parts.length)) throw e; return alone(root, o); }
@@ -236,9 +241,9 @@ async function open1(short) {
   console.log(`${p.files} files, ${lines.toLocaleString('en')} lines: ${Object.keys(p.languages).join(', ')}`);
   console.log(`Calls: ${c.linked} linked, ${c.guessed} best guesses, ${c.library} to libraries, ${c.unknown} not followed`);
   if (big) console.log(`Left out ${big} very large or minified files.`);
-  if (data.changes) { const c = data.changes, f = c.files; console.log(`Changes: ${f.added + f.changed + f.removed ? `${f.changed} changed, ${f.added} new and ${f.removed} removed files, +${c.add} -${c.del} lines` : 'none in the code'}${c.other.length ? `, and ${c.other.length} that ${c.other.length === 1 ? 'is' : 'are'} not code` : ''}. ${c.about}`); }
+  if (data.changes) { const c = data.changes, f = c.files; console.log(`Changes: ${f.added + f.changed + f.removed ? `${f.changed} changed, ${f.added} new and ${f.removed} removed files, +${c.add} -${c.del} lines` : 'none in the code'}${c.other.length ? `, and ${c.other.length} that ${c.other.length === 1 ? 'is' : 'are'} not code` : ''}. ${c.about}`); if (c.other.length && !(f.added + f.changed + f.removed)) console.log(c.other.slice(0, 20).map(x => `  ${x.s} ${x.path}`).join('\n') + (c.other.length > 20 ? `\n  and ${c.other.length - 20} more` : '')); }
   for (const f of p.failed) console.log(`Could not read ${f.path}: ${f.why}`);
-  console.log('Wrote ' + out);
+  console.log('Wrote ' + out + (aside ? '\nIt is outside your project and is written anew each time. To keep it, name a file with -o.' : ''));
   if (o.open && !o.json) openIt(out);
   save();
 }

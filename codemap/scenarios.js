@@ -51,8 +51,9 @@ function freshFlow(flow, data) {
   return out;
 }
 /* What a flow comes to: every check, and every mock that was to be used a certain number of times. */
+const hoped = (d, c) => d.want !== undefined ? ', expected ' + d.want : !c ? '' : c.kind === 'fails' ? c.value ? ', expected it to fail with ' + c.value : ', expected it to fail' : c.kind === 'true' ? ', expected this to be true: ' + c.value.value : d.failed && c.value && c.value.value ? ', expected ' + c.value.value : '';
 function flowSays(r) {
-  const out = [], f = r.flow; for (const d of r.said || []) if (d.ok !== undefined || d.failed) out.push({ok: !!d.ok, text: `${f.steps[d.step].as || f.steps[d.step].qualname}: ${d.failed ? 'failed with ' : 'gave '}${d.got}${d.want !== undefined && !d.ok ? ', expected ' + d.want : ''}`});
+  const out = [], f = r.flow; for (const d of r.said || []) if (d.ok !== undefined || d.failed) out.push({ok: !!d.ok, text: `${f.steps[d.step].as || f.steps[d.step].qualname}: ${d.failed ? 'failed with ' : 'gave '}${d.got}${d.ok === false ? hoped(d, f.steps[d.step].check) : ''}`});
   if (f.kind === 'command') out.push({ok: r.exit === 0, text: `${f.command} ended with exit code ${r.exit}`});
   for (const m of r.mocks || []) { const n = m.used.reduce((a, b, i) => a + (m.rules[i].then === 'real' ? 0 : b), 0); if (m.calls !== undefined && m.calls !== null) out.push({ok: n === m.calls, text: `mock of ${m.qualname} used ${n} times, expected ${m.calls}`}); }
   return out;

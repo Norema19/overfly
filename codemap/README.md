@@ -49,7 +49,7 @@ What you switch on, such as hidden tests or a route, shows at the top with a cro
 **Tips.** Now and then one short line appears beside the zoom buttons, at the moment it is of use: how to get out again when you first went in, what red or a lock means when you first point at one, a route when you have looked up two parts. Each tip shows once. "Tips" under "Help" turns them off.
 
 - Parts stand in reading order: what is on the left uses what is on its right, or above and below it in the same column. Start at the left and end at the foundations. This holds for folders, files, types and functions.
-- Parts that many others use get a strip of their own, "Used by many", and parts with no links to the others stand under "Not linked together". Inside a file or type, variables are on the right.
+- Parts that many others use get a strip of their own, "Used by many", what is only linked to those stands beside them, under "Only linked to those", and parts with no links to the others under "Not linked together". Inside a file or type, variables are on the right.
 - Links are wires that run in the gaps between the parts, in straight pieces with round corners. No wire passes behind a part it does not belong to. What one part uses leaves it as one wire that branches, and where many parts use the same one their wires join on the way to it.
 - Only the main links are bright: for each part the strongest one out and the strongest one in, and at most 48 in one place. The others are faint, a crowded place shows fewer of them (none above about 50 parts), and links to widely used parts are hidden. Point at a part to bring up all of its links. Where even the main links would tangle, only those that are easy to follow stay, strong and short ones first, and the heading above the parts, if there is one, says how many, such as "29 of 207 links". Move the spacing slider to the right and the others come back as there is room for them. A pink link runs backwards, against the order, which often means two parts depend on each other.
 - When you point at a part, its card grows to the side where it covers least of the parts it is linked to, and its wires start at the edge of the card and go round it. Wires to parts outside the open file or type leave by its border.
@@ -108,7 +108,7 @@ The map shows what kind of thing each part is, and what lies outside the code.
 - Grey icons are roles inside the code: controller, service, data model, UI component, configuration and test.
 - Pick a type in "Light up" under "View" to keep it bright and dim the rest. The numbers are for the place you are in.
 - Point at a tile at the edge and zoom once for a list of the places it is tied to, and click it to see them all in the sidebar. Zoom into a tile on the left to go to the code it starts.
-- "Find a name" also finds addresses, tables and services.
+- "Find a name or text" also finds addresses, tables and services. The very name you typed comes first, code comes before its tests, and below the names stand drawn flows, sketches, answers and stories with that title, and lines of the code with that text.
 
 Types are recognized from the common libraries of each language, listed in `libraries.js`. A library that is not on that list, or routes and queries that a project builds in its own way, are not recognized. Neither are queries kept outside the code, such as the table names in MyBatis XML files.
 
@@ -428,7 +428,7 @@ When the code reads or writes a database, the map has an element for it at the r
 - A link is dashed when it is a best guess: `session_id` fits a table called `sessions`, but nothing in the code says that it points there.
 - Point at a table to see which fields link it to the others. A table that many others point to is red.
 - More than about forty tables are put into groups: by package, by folder or file, or by the first word of their names. Tables with a name of their own go where most of their links go.
-- "Find a name" finds tables and fields too, and the list (L) has a tab for the tables.
+- "Find a name or text" finds tables and fields too, and the list (L) has a tab for the tables.
 
 What it leaves out: tables whose name is only made while the program runs are counted, not shown, and of the same tables written for several databases only one version is shown. The sidebar says so.
 
@@ -487,7 +487,7 @@ While the command runs, the scenario bar at the bottom of the map can start runs
 - The view stays where it is while a function makes its calls, and moves only when a step can not be shown from there. When two functions are in one closed file, the name below it says who calls whom.
 - Play shows as much as the detail setting next to it says: "Modules" (only when the run goes into another file), "Classes" (another class or file), "Main steps" (the start, what it calls, and what those call), "Every call" or "Every line". The setting is remembered. The arrow keys go one line forwards or back, and into calls. Shift with an arrow stays in the same function. The up arrow goes to the caller. Space plays and pauses, Escape closes the run.
 - Files being loaded are passed over in one go. Click their block on the timeline to see them load.
-- When a run ends with an error, "Go to the failure" jumps to the line where the error started.
+- When a run ends with an error, "Go to the failure" jumps to the line where the error started. It is not there when the run ended well: an error that the code itself handled is no failure.
 - "What it printed" shows the end of what the program wrote.
 
 ### One function, with your values
@@ -599,7 +599,7 @@ overfly path/to/code --changes pr:12         pull request 12, against the point 
 overfly path/to/code --changes https://github.com/you/project/pull/12     the same, by its address
 ```
 
-A pull request is fetched with your own git from the project's remote (`origin`, or the remote that matches the address), so it works for a private project wherever `git fetch` does, and the code goes nowhere but your computer. Your folder stays on the branch it is on. The branch it goes into is asked from `gh` when you have it, and is otherwise the main branch of the remote; say it yourself with `--changes develop..pr:12`. A pull request that is already merged is compared with its target just before it went in. Merge requests on GitLab work the same way (`mr:12`, or the address).
+A pull request is fetched with your own git from the project's remote (`origin`, or the remote that matches the address), so it works for a private project wherever `git fetch` does, and the code goes nowhere but your computer. Your folder stays on the branch it is on. The branch it goes into is asked from `gh` when you have it, and is otherwise the main branch of the remote; say it yourself with `--changes develop..pr:12`. A pull request that is already merged is compared with its target just before it went in. Merge requests on GitLab work the same way (`mr:12`, or the address). The page of a branch or a pull request holds the code, so it is written outside your project, and the command says where; `-o review.html` puts it where you want it.
 
 - Every part that is new, different or gone has a mark on its top edge: green `+`, blue `~`, red `−`. A folder, file or type shows how many changes are inside it, so you can follow the numbers down from the whole project. What did not change is dimmed; untick "Dim what did not change" to see everything alike.
 - A part that is gone is shown where it was, with a dashed edge, and opens on its old code.

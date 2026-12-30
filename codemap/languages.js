@@ -132,7 +132,10 @@ const js = {
     }
     for (const d of root.descendantsOfType('variable_declarator')) {
       let v = f(d, 'value'), part = null; if (v && v.type === 'member_expression') { part = f(v, 'property'); v = f(v, 'object'); }
-      const from = required(v); if (from === null) continue;
+      const from = required(v); if (from === null) {
+        /* `require('express')()` and `require('express').Router()`: the module is brought in, only what it made gets a name. */
+        let c = v; while (c && required(c) === null) c = /^(call|member)_expression$/.test(c.type) ? f(c, c.type === 'call_expression' ? 'function' : 'object') : null; if (c) out.push({from: required(c), node: kid(f(c, 'arguments'), 'string')}); continue;
+      }
       const id = f(d, 'name'); out.push({from, node: kid(f(v, 'arguments'), 'string')});
       if (part) { if (id.type === 'identifier') out.push({from, name: part.text, as: id.text, node: part}); }
       else if (id.type === 'identifier') out.push({from, as: id.text, node: id, whole: true, silent: true});
@@ -543,7 +546,7 @@ const go = {
   decls(n) {
     switch (n.type) {
       case 'parameter_declaration': case 'variadic_parameter_declaration': return kids(n).filter(c => c.type === 'identifier').map(name => ({name, type: f(n, 'type')}));
-      case 'short_var_declaration': { const l = kids(f(n, 'left')), r = kids(f(n, 'right')); return l.filter(c => c.type === 'identifier').map((name, i) => ({name, value: r.length === l.length ? r[i] : i === 0 ? r[0] : null})); }
+      case 'short_var_declaration': { const l = kids(f(n, 'left')), r = kids(f(n, 'right')); return l.filter(c => c.type === 'identifier').map((name, i) => ({name, value: r.length === l.length ? r[i] : i === 0 ? r[0] : null, ...(r.length === 1 && l.length > 1 && r[0].type === 'call_expression' ? {pick: {value: r[0], i}} : {})})); }
       case 'var_spec': case 'const_spec': { const v = f(n, 'value'), e = v ? kids(v) : []; return kids(n).filter(c => c.type === 'identifier').map((name, i) => ({name, type: f(n, 'type'), value: e[i]})); }
       case 'range_clause': return f(n, 'left') ? kids(f(n, 'left')).filter(c => c.type === 'identifier').map(name => ({name})) : [];
       case 'field_declaration': return kids(n).filter(c => c.type === 'field_identifier').map(name => ({name, type: f(n, 'type'), field: true}));

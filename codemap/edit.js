@@ -45,7 +45,9 @@ function editor({data, disk, rebuild, faults, already = false}) {
       if (!known(file) || typeof seen !== 'string') throw new Refused('That file is not on the map.');
       const all = disk.read(file); if (all === null || plain(all) !== seen) return {stale: true, gone: all === null, data: await renew(), undo: last()};
       if (text === undefined) return {ok: true}; if (typeof text !== 'string') throw new Refused('There is no text to write.');
-      const next = splice(all, start, end, text), had = await faults(file, seen), has = await faults(file, plain(next)), near = has.length > had.length ? has.find(f => f.line >= start) || has[0] : null; if (!save) return {ok: true, fault: near};
+      const next = splice(all, start, end, text), had = await faults(file, seen), has = await faults(file, plain(next)), ending = start + (text === '' ? 0 : text.split('\n').length) - 1, within = f => f.line >= start && f.line <= ending, bad = has.length > had.length ? has.find(f => f.why && within(f)) || has.find(within) || has.find(f => f.line >= start) || has[0] : null,
+        /* A fault that the reader only notices elsewhere still comes from what was typed. */
+        near = bad && !within(bad) ? {...bad, from: start, to: Math.max(start, ending)} : bad; if (!save) return {ok: true, fault: near};
       if (next === all) return {ok: true, same: true};
       /* Asked again right before writing: finding the faults took a moment. */
       if (disk.read(file) !== all) return {stale: true, data: await renew(), undo: last()};

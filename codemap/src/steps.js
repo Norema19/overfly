@@ -98,7 +98,7 @@ function callsIn(n) {
   const away = [], own = n.name.replace(/^.*[.:]/, '');
   for (const m of mask.slice(s.from).matchAll(/([\w$]+)(\s*!)?(?:::)?(?:<[\w\s,.<>\[\]?&:']*>)?\s*\(/g)) {
     const i = s.from + m.index, w = m[1]; if (known.has(i) || NOTCALL.test(w) || /^\d/.test(w) || /\b(def|function|func|fn|fun|class|new\s+class)\s+$/.test(mask.slice(Math.max(0, i - 14), i))) continue;
-    const [line, col] = s.line(i), t = (lex(n.path)[line - 1] || []).find(t => t[0] <= col && t[1] > col); if (t && t[2] !== 'n' && t[2] !== 'p') continue;
+    const [line, col] = s.line(i), t = (rawLex(n.path)[line - 1] || []).find(t => t[0] <= col && t[1] > col); if (t && t[2] !== 'n' && t[2] !== 'p') continue;
     const c = close(i + w.length); if (!c) continue; if (/^(javascript|typescript|tsx|java|csharp|php|cpp|c)$/.test(L) && /^\s*(:[^{;]*)?\{/.test(mask.slice(c.b, c.b + 80))) continue;
     const chain = (text.slice(0, i).match(/(?:[\w$]+(?:\?\.|\.|::|->))+$/) || [''])[0]; away.push({name: w, full: chain + w, bare: !chain, i, j: i + w.length, a: c.a, b: c.b, parts: c.parts, line, col});
   }
@@ -154,9 +154,9 @@ function flat(top) { const out = []; (function walk(s) { out.push(s); if (s.open
 
 /* Good places to begin: what is started from outside, such as a page, a command or a main function. */
 function outside(n) {
-  if (n.outside !== undefined) return n.outside; const L = lineSet(n.path), known = (n.touch || []).find(t => SYS[t.type].side === 'in'); let r = !known ? '' : known.type === 'endpoint' ? (known.method ? known.method + ' ' : 'the page ') + (known.route || '/') : known.type === 'command' ? 'the command ' + (known.detail || n.name) : known.type === 'record' ? 'every saved ' + known.detail : known.type === 'event' ? 'the event ' + known.detail : known.type === 'screen' ? 'a person who opens it' : known.op || 'the clock'; if (r) return n.outside = r;
+  if (n.outside !== undefined) return n.outside; const L = rawSet(n.path), known = (n.touch || []).find(t => SYS[t.type].side === 'in'); let r = !known ? '' : known.type === 'endpoint' ? (known.method ? known.method + ' ' : 'the page ') + (known.route || '/') : known.type === 'command' ? 'the command ' + (known.detail || n.name) : known.type === 'record' ? 'every saved ' + known.detail : known.type === 'event' ? 'the event ' + known.detail : known.type === 'screen' ? 'a person who opens it' : known.op || 'the clock'; if (r) return n.outside = r;
   for (let i = n.range.startLine - 4; i < n.range.startLine + 6 && !r; i++) { const s = L[i] || ''; if (i >= n.range.startLine && !/^\s*[@\[]/.test(s)) break; const m = s.match(/^\s*(?:@|\[)(?:[\w]+\.)*(route|get|post|put|delete|patch|command|websocket|task|RequestMapping|(?:Get|Post|Put|Delete|Patch)Mapping|Http(?:Get|Post|Put|Delete|Patch)|Route)\b\(?(?:[^'"]*?['"]([^'"]*)['"])?/); if (m) { const w = m[1].replace(/Mapping|^Http/g, ''); r = /command|task/.test(w) ? 'the ' + w + ' ' + (m[2] || n.name) : (/^(route|Route|Request|websocket)$/.test(w) ? 'the page' : w.toUpperCase()) + (m[2] ? ' ' + m[2] : ''); } }
-  for (const e of n.ins) if (!r && e.kind === 'references' && !isTest(e.a)) for (const t of (e.sites || []).slice(0, 3)) { const m = (lineSet(e.a.path)[t.line - 1] || '').match(/\.(get|post|put|delete|patch|HandleFunc|Handle)\(\s*['"`]([/][^'"`]*)/); if (m) { r = (/^H/.test(m[1]) ? 'the page' : m[1].toUpperCase()) + ' ' + m[2]; break; } }
+  for (const e of n.ins) if (!r && e.kind === 'references' && !isTest(e.a)) for (const t of (e.sites || []).slice(0, 3)) { const m = (rawSet(e.a.path)[t.line - 1] || '').match(/\.(get|post|put|delete|patch|HandleFunc|Handle)\(\s*['"`]([/][^'"`]*)/); if (m) { r = (/^H/.test(m[1]) ? 'the page' : m[1].toUpperCase()) + ' ' + m[2]; break; } }
   return n.outside = r;
 }
 let entry = null;

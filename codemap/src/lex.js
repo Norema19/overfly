@@ -13,7 +13,9 @@ function lexer(language) {
   LEXERS.set(language, l); return l;
 }
 const DEFINES = new Set(['def', 'class', 'function', 'func', 'fn', 'fun', 'interface', 'struct', 'trait', 'enum', 'module', 'protocol', 'object']);
-function lex(path) { let out = tokens.get(path); if (!out) tokens.set(path, out = lexed(fileText(path), /\.sql$/i.test(path) ? 'sql' : /\.prisma$/i.test(path) ? 'prisma' : (N.get(path) || {language: M.changes && M.changes.lang[path]}).language)); return out; }
+function lex(path) { let out = tokens.get(path); if (!out) tokens.set(path, out = lexed(lineSet(path).join('\n'), /\.sql$/i.test(path) ? 'sql' : /\.prisma$/i.test(path) ? 'prisma' : (N.get(path) || {language: M.changes && M.changes.lang[path]}).language)); return out; }
+/* The same with the columns of the file, for what reads the code. Only a file with tabs is read twice. */
+const rawToks = new Map(), rawLex = path => { if (rawSet(path) === lineSet(path)) return lex(path); let out = rawToks.get(path); if (!out) { const n = N.get(path); rawToks.set(path, out = lexed(fileText(path), (n || {language: M.changes && M.changes.lang[path]}).language)); } return out; };
 function lexed(text, language) {
   const {re, kw} = lexer(language), out = [[]];
   let line = 0, base = 0, last = '', m; re.lastIndex = 0;

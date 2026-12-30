@@ -62,4 +62,10 @@ function saveParts(root, name, {mapper: m, extra, hashes, before}) {
   let head = Buffer.from(JSON.stringify({key: partsKey(name, extra), size: from, legends: [...legends], files})); head = Buffer.concat([head, Buffer.alloc((4 - head.length % 4) % 4, ' ')]); const first = Buffer.alloc(16); first.write(MAGIC, 'latin1'); first.writeUInt32LE(head.length, 8);
   try { const fd = fs.openSync(part, 'w', 0o600); try { fs.writeSync(fd, first); fs.writeSync(fd, head); for (const r of rows) { const b = Buffer.from(r.buffer, r.byteOffset, r.byteLength); for (let i = 0; i < b.length;) i += fs.writeSync(fd, b, i); } } finally { fs.closeSync(fd); } fs.renameSync(part, file); } catch (e) { try { fs.unlinkSync(part); } catch {} throw e; }
 }
-module.exports = {keyOf, load, save, folder, hashes, loadParts, saveParts};
+/* A page that is only looked at stands with what is kept, one for each project, and old ones go. */
+function pageFile(root, name) {
+  const home = path.join(folder(), 'pages'), own = path.join(home, createHash('sha256').update(root).digest('hex').slice(0, 24)); fs.mkdirSync(own, {recursive: true, mode: 0o700});
+  try { for (const d of fs.readdirSync(home)) if (/^[0-9a-f]{24}$/.test(d) && path.join(home, d) !== own && Date.now() - fs.statSync(path.join(home, d)).mtimeMs > KEEP) fs.rmSync(path.join(home, d), {recursive: true, force: true}); } catch {}
+  return path.join(own, name);
+}
+module.exports = {pageFile, keyOf, load, save, folder, hashes, loadParts, saveParts};

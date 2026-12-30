@@ -108,11 +108,34 @@ if (!isMainThread && parentPort) {
     parentPort.postMessage({done, legends}, done.filter(d => d.rows).map(d => d.rows.buffer));
   });
 }
-/* The places where a text does not read as its language: [{line, missing}]. */
+/* Python: brackets that do not fit, and lines whose indentation Python would refuse. The parser reads on over both without a word, or names a
+   line far from the fault. */
+function pythonFaults(text) {
+  const out = [], open = [], lines = text.split('\n'), indents = [0]; let quote = null, more = false, deeper = false;
+  for (let no = 0; no < lines.length; no++) {
+    const l = lines[no], fresh = !quote && !open.length && !more; let i = 0, last = '', any = false;
+    if (fresh) {
+      let w = 0; for (; i < l.length && /[ \t\f]/.test(l[i]); i++) w = l[i] === '\t' ? (w >> 3) + 1 << 3 : l[i] === '\f' ? 0 : w + 1; if (i === l.length || l[i] === '#') continue;
+      const now = indents[indents.length - 1]; if (deeper && w <= now) out.push({line: no + 1, missing: null, why: 'shallow'}); else if (w > now) { if (!deeper) out.push({line: no + 1, missing: null, why: 'deep'}); indents.push(w); }
+      if (w < now) { while (indents[indents.length - 1] > w) indents.pop(); if (indents[indents.length - 1] !== w) { out.push({line: no + 1, missing: null, why: 'uneven'}); indents.push(w); } } deeper = false;
+    }
+    more = false;
+    for (; i < l.length; i++) {
+      const c = l[i]; if (quote) { if (c === '\\') { if (i === l.length - 1) more = true; i++; } else if (l.startsWith(quote, i)) { i += quote.length - 1; quote = null; last = 'x'; } continue; }
+      if (c === '#') break; if (/\s/.test(c)) continue; any = true; last = c;
+      if (c === '"' || c === "'") quote = l.startsWith(c.repeat(3), i) ? c.repeat(3) : c, i += quote.length - 1;
+      else if ('([{'.includes(c)) open.push([c, no + 1]); else if (')]}'.includes(c)) { const o = open.pop(); if (!o || '([{'.indexOf(o[0]) !== ')]}'.indexOf(c)) { out.push({line: no + 1, missing: null, why: 'closes', sign: c}); return out; } }
+      else if (c === '\\' && i === l.length - 1) more = true;
+    }
+    if (quote && quote.length === 1 && !more) { out.push({line: no + 1, missing: null, why: 'quote'}); return out; } if (any && !open.length && !quote && !more && last === ':') deeper = true;
+  }
+  if (open.length) out.push({line: open[open.length - 1][1], missing: null, why: 'open', sign: open[open.length - 1][0]}); else if (deeper) out.push({line: lines.length, missing: null, why: 'shallow'}); return out;
+}
+/* The places where a text does not read as its language: [{line, missing, why, sign}]. */
 async function faults(g, text) {
   if (flows.GRAMMARS.has(g)) return []; const {parser} = await grammar(g), tree = parser.parse(text), out = []; if (!tree) return out;
   (function walk(n) { if (n.isError || n.isMissing) out.push({line: n.startPosition.row + 1, missing: n.isMissing ? n.type : null}); else if (n.hasError) for (const c of n.children) if (c && (c.hasError || c.isError || c.isMissing)) walk(c); })(tree.rootNode);
-  tree.delete(); return out;
+  tree.delete(); return g === 'python' ? [...pythonFaults(text), ...out] : out;
 }
 /* The parser of one language, for a look into a single function. */
 const parserOf = async g => (await grammar(g)).parser || null;

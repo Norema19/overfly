@@ -9,6 +9,8 @@ function order(n, c, fw, fh, ox = 0, oy = 0, inZone = false) {
   let shared = m < 12 ? [] : c.map((x, i) => i).filter(i => fan[i] >= Math.max(4, m * .25) && out[i] <= fan[i] * .5).sort((a, b) => fan[b] - fan[a]).slice(0, Math.floor(m / 5)), links, core;
   const split = () => { const s = new Set(shared); links = all.filter(l => !s.has(l.i) && !s.has(l.j)); const t = new Set(); for (const l of links) t.add(l.i).add(l.j); core = c.map((x, i) => i).filter(i => t.has(i)); };
   split(); if (core.length < Math.max(2, m * .2)) { shared = []; split(); }
+  /* What stands aside can still use what many use: only what has no link at all is not linked. */
+  const lone = list => { const some = list.filter(i => fan[i] || out[i]).length; return !some ? 'Not linked together' : some === list.length ? 'Only linked to those' : 'Only linked to those, or not at all'; };
   const inCore = new Set(core), inShared = new Set(shared), alone = c.map((x, i) => i).filter(i => !inCore.has(i) && !inShared.has(i));
   /* The main links: for every part the strongest one out and the strongest one in. */
   const best = [new Map(), new Map()]; for (const l of links) for (const [s, i] of [[0, l.i], [1, l.j]]) { const b = best[s].get(i); if (!b || l.w > b.w) best[s].set(i, l); }
@@ -27,7 +29,7 @@ function order(n, c, fw, fh, ox = 0, oy = 0, inZone = false) {
   const top = zoned && !inZone ? tall : 0; cols.forEach((q, x) => q.forEach(i => put(i, cw * (x + .5) + (fw - cw * cols.length) / 2 * (cols.length < Q ? 1 : 0), top + clamp(ys[i] * ch, h / 2, high - h / 2))));
   if (zoned) {
     const y0 = top + high, zs = n.zones ||= []; if (!inZone) { const f = c.filter(x => x.kind === 'folder').length; zs.push({name: stored(n) ? c.every(x => x.ent) ? upper(unitOf(n)) + 's' : 'Groups' : f === m ? c.every(x => x.svc) ? 'Services' : c.some(x => x.svc) ? 'Services and folders' : 'Folders' : f ? 'Files and folders' : group(c[0]) === 'function' ? 'Functions' : group(c[0]) === 'type' ? 'Types' : 'Files', count: core.length, x: ox, y: oy, w: fw, h: top + high, note: stored(n) ? 'left points to right' : 'left uses right'}); }
-    for (const [list, name, q0, q1] of [[shared, cs < Math.min(2, Q / 4) || cs / Q < .2 ? 'Shared' : stored(n) ? 'Many point here' : 'Used by many', 0, cs], [alone, stored(n) && shared.length ? 'The others' : 'Not linked together', cs, Q]]) if (list.length) { zs.push({name, count: list.length, x: ox + q0 * cw + (q0 ? cw * .06 : 0), y: oy + y0, w: (q1 - q0) * cw - (q0 ? cw * .06 : 0), h: tall + below * ch, minor: inZone}); list.forEach((i, a) => put(i, cw * (q0 + a % (q1 - q0) + .5), y0 + tall + ch * (Math.floor(a / (q1 - q0)) + .5))); }
+    for (const [list, name, q0, q1] of [[shared, cs < Math.min(2, Q / 4) || cs / Q < .2 ? 'Shared' : stored(n) ? 'Many point here' : 'Used by many', 0, cs], [alone, stored(n) && shared.length ? 'The others' : lone(alone), cs, Q]]) if (list.length) { zs.push({name, count: list.length, x: ox + q0 * cw + (q0 ? cw * .06 : 0), y: oy + y0, w: (q1 - q0) * cw - (q0 ? cw * .06 : 0), h: tall + below * ch, minor: inZone}); list.forEach((i, a) => put(i, cw * (q0 + a % (q1 - q0) + .5), y0 + tall + ch * (Math.floor(a / (q1 - q0)) + .5))); }
   }
   return [Q, R + below];
 }

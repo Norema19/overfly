@@ -631,6 +631,11 @@ class Linker {
   /* Rust: `Ended { tally, .. }` gives the field of that name, and `(a, b)` the pieces of what a tuple is written as. */
   picked(d, ctx) {
     const {of, field: name, i} = d.pick;
+    /* Go: `c, err := New()` gives each name the result at its place. The results can have names of their own, `(c *T, err error)`, also two for one type. */
+    if (this.L.id === 'go') {
+      const to = this.settle(this.resolve(this.L.norm(field(d.pick.value, 'function'), this.L), ctx), ctx), x = to && to.k === 'def' && this.m.info.get(to.n), r = x && x.L.id === 'go' && x.def.returns; if (!r) return i ? null : this.value(d.pick.value, ctx);
+      const all = r.type !== 'parameter_list' ? [r] : kids(r).flatMap(p => { const t = field(p, 'type'), names = kids(p).filter(c => c.type === 'identifier').length; return Array(names || 1).fill(t); }), e = all[i] && this.m.linker(x.path).typeOf(all[i], {env: new Map(), cls: this.m.ownerOf(to.n)}) || {k: 'ext'}; return to.g ? {...e, g: true} : e;
+    }
     if (of) { const e = this.typeOf(of, ctx), fl = e && e.k === 'inst' && !e.g && this.m.walkUp(e.c, name, this.m.fields); return fl ? this.settle({k: 'field', f: fl}, ctx) : null; }
     let t = d.type, k = this, c = ctx, v = d.value; for (let j = 0; j < 9 && !t && v; j++) {
       if (/^(try|await|parenthesized|reference)_expression$/.test(v.type)) { v = kids(v).filter(c => c.type !== 'mutable_specifier')[0]; continue; }
@@ -755,6 +760,7 @@ class Linker {
     for (let i = 0; i < 8 && n; i++) {
       if (/^(generic_type|generic_name|template_type|subscript)$/.test(n.type)) { const k = kids(n), base = field(n, 'name') || field(n, 'type') || k[0], bt = base.text.split(/\.|::/).pop(); if (WRAPPERS.has(bt) && k[1]) { n = (/arg/.test(k[k.length - 1].type) && kids(k[k.length - 1]).find(c => c.type !== 'lifetime')) || k[1]; continue; } n = base; }
       if (n.type === 'string' && L.family === 'python') { const s = n.text.replace(/^['"]+|['"]+$/g, ''); return /^\w+$/.test(s) ? this.asInst(this.name(s, {env: new Map(), cls: ctx.cls})) : null; }
+      if (n.type === 'parameter_declaration' && L.id === 'go') { n = field(n, 'type'); continue; }
       if (n.type === 'identifier' && n.text === 'Self' && ctx.cls) return {k: 'inst', c: ctx.cls};
       if (/array|slice|map_type|tuple|function_type|list_type/.test(n.type)) return {k: 'ext'};
       if (/^(union_type|binary_operator)$/.test(n.type)) { const c = kids(n).filter(x => !/^(null|undefined|None|literal_type)$/.test(x.text)); n = c[0]; continue; }
@@ -834,7 +840,7 @@ class Linker {
     if (!this.envs) this.envs = new Map(); if (this.envs.has(fn.id)) return this.envs.get(fn.id);
     const env = new Map(); this.envs.set(fn.id, env);
     const walk = n => { for (const d of this.L.decls(n)) if (d.name && !d.on && (!d.field || /param/.test(n.type))) {
-      const k = d.name.text, old = env.get(k), more = this.L.reach && {all: [...old ? old.all : [], {name: d.name, type: d.type, value: d.value, pick: d.pick, ...reach(this.L.reach(n))}]}; if (!old || (!old.type && !old.value && (d.type || d.value))) env.set(k, {type: d.type, value: d.value, ...more}); else if (more) old.all = more.all; } for (const c of kids(n)) walk(c); };
+      const k = d.name.text, old = env.get(k), more = this.L.reach && {all: [...old ? old.all : [], {name: d.name, type: d.type, value: d.value, pick: d.pick, ...reach(this.L.reach(n))}]}; if (!old || (!old.type && !old.value && !old.pick && (d.type || d.value || d.pick))) env.set(k, {type: d.type, value: d.value, ...(d.pick ? {pick: d.pick} : {}), ...more}); else if (more) old.all = more.all; } for (const c of kids(n)) walk(c); };
     walk(fn);
     /* A function inside this one hides others of the same name. */
     if (this.L.family === 'js' || this.L.family === 'python') (function inner(n) { for (const c of kids(n)) { if (/^(function_declaration|function_definition)$/.test(c.type)) { const k = field(c, 'name').text; if (!env.has(k)) env.set(k, {}); } inner(c); } })(fn);

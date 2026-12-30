@@ -108,7 +108,9 @@ function routeKey() {
   if (route && route.of) routeOff();
   if (route) return routing ? routeOff() : routePanel(); const g2 = glance && performance.now() - glance.t < 4000 ? glance.n : null, c = current(); routeStart(live() ? live().n : lens && hot === lens ? lens : g2 || sel || (c.code || c.ent ? c : null));
 }
-const routeButton = n => { const to = n.ent || n.fld || isSys(n) && n.side === 'out'; return el('button', {textContent: to ? 'Route to here' : 'Route from here', title: 'Pick another part, and see how one reaches the other (R)', onclick: () => { routeStart(n); cv.focus({preventScroll: true}); }}); };
+const routeButton = n => { const to = n.ent || n.fld || isSys(n) && n.side === 'out'; return el('button', {textContent: to ? 'Route to here' : 'Route from here', title: 'Pick another part, and see how one reaches the other (R)', onclick: () => { routeStart(n); routeType(); }}); };
+/* The end that is still missing can be typed at once. On a touch screen that would bring up the keyboard over the map, so there it waits for a tap. */
+function routeType() { const i = route && route.pick && matchMedia('(hover: hover)').matches && $('route-' + route.pick); i ? i.focus({preventScroll: true}) : cv.focus({preventScroll: true}); }
 /* A click on the map while an end is missing. True when it was taken. */
 function routeClick(u) {
   if (!route || !route.pick || act || u.side || u.behind) return false; const n = u.row || (u.dive ? u.dive.n : u.n); if (!n || n === root || !u.row && !u.dive && u.open && !n.code) return !!u.wire; routeSet(route.pick, n); return true;
@@ -197,10 +199,10 @@ function numberTag(nos, q) {
 function routeAgain(was) { const a = N.get(was.from), b = N.get(was.to); if (!a || !b) return false; route = {from: a, to: b, pick: null, found: null, at: 0, step: -1, t0: 0}; if (was.shown) routeFind(true); else { route.found = findRoute(a, b); $('route').setAttribute('aria-pressed', true); } return true; }
 /* By name, for a page that opens on a route. */
 function routeFor(a, b) { const at = s => N.get(s) || [...nodes, ...tables].find(n => !n.fld && !/block|docs/.test(n.kind) && title(n) === s); const A = at(a), B = at(b); if (!A || !B) return false; routeStart(); route.from = A; routeSet('to', B); return true; }
-$('route').onclick = () => { routeKey(); if (route && route.pick) cv.focus({preventScroll: true}); };
+$('route').onclick = () => { routeKey(); if (route && route.pick) routeType(); };
 addEventListener('keydown', e => {
   if (!M || $('dlg').open || edBox.open || sceneOn() || picking || document.body.classList.contains('running') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'Escape' && (route || reportOn()) && e.target !== $('q') && $('key').hidden) { e.stopImmediatePropagation(); !route || route.of ? reportBack() : routeOff(); cv.focus({preventScroll: true}); return; }
-  if (/^r$/i.test(e.key) && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); routeKey(); }
+  if (/^r$/i.test(e.key) && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); routeKey(); if (route && route.pick && routing) routeType(); }
 }, true);
 

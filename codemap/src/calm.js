@@ -108,7 +108,7 @@ function keepTold() { try { localStorage.setItem('codemap-told', JSON.stringify(
 const born = performance.now(), codeOf = n => !n.link && group(n) === 'function' ? n : null;
 /* [name, when, text, words on the button, what the button does, does it go before the others, because it is about what you do right now] */
 const TIPS = [
-  ['hub', () => hot && !hot.link && hot.hub, () => 'Red means that many files depend on it: ' + words(hot.fanin, 'file') + '.', '', null, true],
+  ['hub', () => hot && !hot.link && hot.hub, () => 'Red marks what is used the most here: ' + words(hot.fanin, hot.ent ? 'table' : 'file') + ' depend' + (hot.fanin === 1 ? 's' : '') + ' on it.', '', null, true],
   ['lock', () => hot && !hot.link && hot.access && NARROW[hot.access.to] === 'closed', () => 'The lock means that not everyone may use it: ' + accessWho(hot) + '.', '', null, true],
   ['ring', () => hot && !hot.link && hot.access && NARROW[hot.access.to] === 'ring', () => 'The small ring means that not everyone may use it: ' + accessWho(hot) + '.', '', null, true],
   ['route', () => finds.length > 1 && !route, () => 'How does ' + title(finds[0]) + ' reach ' + title(finds[1]) + '?', 'Show the route', () => { const [a, b] = finds; routeStart(); route.from = a; routeSet('to', b); }, true],

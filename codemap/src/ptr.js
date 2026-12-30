@@ -54,7 +54,7 @@ addEventListener('keydown', e => {
   if (e.key === '/' && e.target !== $('q')) { e.preventDefault(); $('q').focus(); $('q').select(); }
   if (/^d$/i.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { const n = live() ? live().n : byKey && hot && !hot.link ? hot : lens && hot === lens ? lens : null; return n ? showIn(n) : side(); }
   if (act && e.target !== $('q') && e.target !== $('gap')) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pause(); toStep(act.i + (e.key === 'ArrowLeft' ? -1 : 1)); return; } if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); play(!act.on); return; } if (e.key === 'Escape') return stopFollow(); }
-  if (e.key === 'Escape') { if (e.target === $('q')) { hits([]); $('q').value = ''; cv.focus({preventScroll: true}); } else leave(); }
+  if (e.key === 'Escape') { if (e.target === $('q')) { $('q').value = ''; hits([]); cv.focus({preventScroll: true}); } else leave(); }
 });
 $('in').onclick = () => nudge(.7); $('out').onclick = () => nudge(-.7); $('all').onclick = () => whole(); $('gap').oninput = e => setAir(e.target.value / 100); $('peek').onchange = e => { setPeek(e.target.value, true); e.target.blur(); cv.focus({preventScroll: true}); };
 addEventListener('resize', resize);

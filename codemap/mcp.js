@@ -77,6 +77,9 @@ const cut = (list, most, more = 'more') => list.length > most ? [...list.slice(0
 const bare = v => Array.isArray(v) ? v.map(bare) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k, x]) => !(k === 'text' || k === 'goal') || typeof x !== 'string').map(([k, x]) => [k, bare(x)])) : v;
 const one = (v, name) => { if (typeof v !== 'string' || !v.trim()) throw new No(`"${name}" is missing.`); return v.trim().slice(0, 300); };
 
+/* Two functions of one file can have one name. The second is called name~2, which has to be given like that, so it is said once what it means. */
+const twice = s => { const m = typeof s === 'string' && /#[\w$.]*?([\w$]+)~(\d+)/.exec(s); return m ? s + `\n\n(${m[1]}~${m[2]} is number ${m[2]} of the parts called ${m[1]} there, counted from the top of the file. Give it with the ~${m[2]}; to people, say its name and line.)` : s; };
+
 /* The tools, for one state of the project: `now()` gives the map as the code is at this moment. */
 function tools(root, now, page) {
   const refused = K.memory(), titles = type => [...W.readFiles(root, type)].map(([key, f]) => `${key}  "${f.raw && (f.raw.question || f.raw.title) || f.no || ''}"`);
@@ -202,7 +205,7 @@ function server(call, send) {
     if (method === 'tools/list') return ok({tools: TOOLS, ...(modern ? {ttlMs: 3600000, cacheScope: 'public'} : {})});
     if (method !== 'tools/call') return fail(id, -32601, 'Method not found: ' + method.slice(0, 100)); if (!names.has(p.name)) return fail(id, -32602, 'Unknown tool: ' + String(p.name).slice(0, 100)); const args = p.arguments === undefined ? {} : p.arguments; if (!args || typeof args !== 'object' || Array.isArray(args)) return fail(id, -32602, 'Invalid params: arguments must be an object');
     /* One after the other, so that two flows are never written at once. */
-    const turn = queue.then(async () => { if (gone.delete(id)) return null; let r; try { r = {content: [{type: 'text', text: await call(p.name, args)}], isError: false}; } catch (e) { if (!(e instanceof No)) process.stderr.write(String(e.stack || e) + '\n'); r = {content: [{type: 'text', text: e instanceof No ? e.message : 'Overfly failed: ' + e.message}], isError: true}; } return gone.delete(id) ? null : ok(r); }); queue = turn.catch(() => {}); return turn;
+    const turn = queue.then(async () => { if (gone.delete(id)) return null; let r; try { r = {content: [{type: 'text', text: twice(await call(p.name, args))}], isError: false}; } catch (e) { if (!(e instanceof No)) process.stderr.write(String(e.stack || e) + '\n'); r = {content: [{type: 'text', text: e instanceof No ? e.message : 'Overfly failed: ' + e.message}], isError: true}; } return gone.delete(id) ? null : ok(r); }); queue = turn.catch(() => {}); return turn;
   }
   return async line => { let m; try { m = JSON.parse(line); } catch { return send(fail(null, -32700, 'Parse error')); } if (Array.isArray(m) && m.length) { const all = (await Promise.all(m.map(answer))).filter(Boolean); if (all.length) send(all); return; } const r = await answer(m); if (r) send(r); };
 }

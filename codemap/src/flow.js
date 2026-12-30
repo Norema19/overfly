@@ -3,7 +3,7 @@
    what a call is given, and what its result goes into. ---- */
 /* Text from one place on, with comments blanked out and string contents marked, so brackets can be counted. */
 function sourceFrom(path, line, col, most = 40) {
-  const all = lineSet(path), toks = lex(path); let text = '', mask = '';
+  const all = rawSet(path), toks = rawLex(path); let text = '', mask = '';
   for (let i = line - 1; i < Math.min(all.length, line - 1 + most); i++) {
     const s = all[i], m = s.split(''); for (const [a, b, t] of toks[i] || []) if (t === 'c' || t === 's') for (let j = a; j < b; j++) m[j] = t === 'c' ? ' ' : '_';
     const from = i === line - 1 ? col : 0, raw = s.split('').map((c, j) => m[j] === ' ' ? ' ' : c); text += raw.slice(from).join('') + '\n'; mask += m.slice(from).join('') + '\n';
@@ -73,7 +73,7 @@ function returned(r) {
   const type = gives(to), own = type ? '' : hands(to); if (!r.into) return type || own; return type || !own || own === 'nothing' || own === r.into ? r.back : r.into + ': ' + own;
 }
 function reading(e, site) {
-  if (site.read) return site.read; const to = e.b, path = e.a.path, r = {e, site, kind: e.kind, line: site.line, sure: e.sure && !site.guessed, name: e.kind === 'calls' && lineSet(path)[site.line - 1]?.slice(site.startCol, site.endCol) || to.name, sends: null, back: '', into: ''};
+  if (site.read) return site.read; const to = e.b, path = e.a.path, r = {e, site, kind: e.kind, line: site.line, sure: e.sure && !site.guessed, name: e.kind === 'calls' && rawSet(path)[site.line - 1]?.slice(site.startCol, site.endCol) || to.name, sends: null, back: '', into: ''};
   if (chartReading(e, site, r)) return site.read = r;      /* parts of Salesforce, see chart.js */
   if (e.kind === 'calls') {
     const {text, mask} = sourceFrom(path, site.line, site.endCol), open = mask.match(/^\s*(::)?(<[^()]*?>|\[[^\[\]()]*\](?=\())?[!?.]*\s*(?=\()/), got = open && between(text, mask, open[0].length), rest = got ? mask.slice(got.end) : mask;
@@ -83,7 +83,7 @@ function reading(e, site) {
       const m = single(maker(to)), s = m ? inputs(m) : '', want = s[0] === '(' ? s.slice(1, -1).split(', ') : []; if (got.parts.length > want.length) want.length = 0; let open = true;
       r.sends = got.parts.map((a, i) => { if (/^[\w$]+\s*(=(?![=>])|:(?!:))/.test(a)) { open = false; return a.replace(/^([\w$]+)\s*[=:]\s*/, '$1: ').replace(/^([\w$]+): (.*)$/, (_, k, v) => k === v ? k : k + ': ' + brief(v)); } const p = want[i]; if (!p || !/^[\w$]+$/.test(p)) open = false; a = brief(a); return !open || p === a || a.endsWith('.' + p) || /^[*.&]/.test(a) ? a : p + ': ' + a; });
     }
-    const line = lineSet(path)[site.line - 1] || '', before = line.slice(0, site.startCol).replace(/(?:(?:await|new|try[!?]?|yield|from)\s+|[&*!](?!=))*(?:[\w$]+(?:\([^()]*\)|\[[^\[\]]*\])?[!?]?(?:\?\.|\.|::|->))*$/, ''), type = gives(to);
+    const line = rawSet(path)[site.line - 1] || '', before = line.slice(0, site.startCol).replace(/(?:(?:await|new|try[!?]?|yield|from)\s+|[&*!](?!=))*(?:[\w$]+(?:\([^()]*\)|\[[^\[\]]*\])?[!?]?(?:\?\.|\.|::|->))*$/, ''), type = gives(to);
     const set = before.match(/(\([^()=]*\)|\{[^{}=]*\}|\[[^\[\]=]*\]|[\w$.]+(?:\[[^\[\]]*\])?(?:\s*,\s*[\w$.]+)*)\s*(?::\s*[^=()]+?)?\s*(?::=|\|\|=|\?\?=|(?<![=!<>+\-*\/|&%?])=)\s*[\[(]?$/), defines = /\b(fun|def|func|fn|function)\b/.test(before);
     if (set && whole && !defines && !/^\s*[,)]/.test(rest)) r.into = set[1].replace(/\s+/g, ' ').replace(/^\((.*)\)$/, '$1'); const alone = !before.trim();
     r.back = r.into ? r.into + (type && type.replace(/^a new /, '') !== r.into ? ': ' + type : '') : alone ? '' : type;

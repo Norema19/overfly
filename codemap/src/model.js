@@ -240,8 +240,8 @@ function usesPart(body, e) {
 function chooseModel(n) {
   const e = n.ent || (n.parent && n.parent.ent), {top, body} = head(n, title(n), n.about, n.kind === 'folder' ? n.size : n.path ? where(n) : ''), acts = el('div', {className: 'acts'}, el('button', {textContent: 'Go to it', onclick: () => go(n)})), c = e && !e.seen && (N.get(e.node || e.path) || N.get(e.path));
   if (c && !c.store) acts.append(el('button', {textContent: 'See it in the code', title: 'Go to where this is written, on the map', onclick: () => go(c, c.range && c.kind !== 'file' ? 0 : n.fld && n.fld.line || e.line)}));
-  if (n.range) { const b = el('button', {textContent: 'Copy code'}); b.onclick = () => navigator.clipboard.writeText(lineSet(n.path).slice(n.range.startLine - 1, n.range.endLine).join('\n')).then(() => b.textContent = 'Copied', () => b.textContent = 'Copying was blocked'); acts.append(b); } acts.append(routeButton(n)); top.append(acts);
-  if (n.hub) top.append(el('p', {textContent: words(n.fanin, unitOf(n) + ' points', unitOf(n) + 's point') + ' to this. Changes here reach far.'}));
+  if (n.range) { const b = el('button', {textContent: 'Copy code'}); b.onclick = () => navigator.clipboard.writeText(rawSet(n.path).slice(n.range.startLine - 1, n.range.endLine).join('\n')).then(() => b.textContent = 'Copied', () => b.textContent = 'Copying was blocked'); acts.append(b); } acts.append(routeButton(n)); top.append(acts);
+  if (n.hub) top.append(el('p', {textContent: words(n.fanin, unitOf(n) + ' points', unitOf(n) + 's point') + ' to this.' + (reachesFar(n) ? ' Changes here reach far.' : '')}));
   if (n.says && n.says.length || n.fld) part(body, n.fld ? 'What it holds' : 'About it', '', el('dl', {className: 'doc1'}, ...[...(n.fld && !n.fld.seen ? [['Type', n.signature]] : []), ...(n.says || [])].flatMap(([a, b]) => [el('dt', {textContent: a}), el('dd', {textContent: b})])));
   if (n.kind === 'folder') { const slot = el('div', {className: 'rows'}), s = part(body, 'In this group', '', slot); more(slot, s, [...n.kids].sort((a, b) => b.fanin - a.fanin), c => row(c, c.name, c.ent ? entNote(c) : c.size), 12); }
   if (n.ent) usesPart(body, n.ent);

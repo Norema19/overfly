@@ -27,7 +27,7 @@ let seenSet = new Set(), hideSeen = false;
 const seenStore = () => 'codemap-seen:' + root.name, hashOf = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 function seenKey(n) {
   if (n.seenKey) return n.seenKey; const c = n.change, rows = c.rows;
-  const text = rows ? rows.filter(r => r & 3).map(r => ((r & 3) === 2 ? '-' : '+') + (lineSet((r & 3) === 2 ? c.old : n.path)[(r >> 2) - 1] || '')).join('\n') : n.range ? lineSet(n.path).slice(n.range.startLine - 1, n.range.endLine).join('\n') : '';
+  const text = rows ? rows.filter(r => r & 3).map(r => ((r & 3) === 2 ? '-' : '+') + (rawSet((r & 3) === 2 ? c.old : n.path)[(r >> 2) - 1] || '')).join('\n') : n.range ? rawSet(n.path).slice(n.range.startLine - 1, n.range.endLine).join('\n') : '';
   return n.seenKey = [n.kind, plainPath(n.path || ''), title(n), c.s, c.from || '', hashOf(text)].join('|');
 }
 const isSeen = n => !!n.change && seenSet.has(seenKey(n)), seenIn = n => changeList.filter(m => m === n || inside(m, n)), leftIn = n => n.delta ? n.delta.n - (n.delta.seen || 0) : 0;
@@ -125,11 +125,12 @@ function changeTop(top, kind, again) {
   undoRow(top); if (kind === 'near') return top.append(el('p', {className: 'chg-about', textContent: 'These did not change, but they use something that did. Look here for what the changes might break.'}));
   top.append(el('p', {className: 'chg-about', textContent: c.about}));
   const sum = el('p', {className: 'chg-say'}, el('i', {className: 'added', textContent: '+' + c.add}), el('i', {className: 'removed', textContent: '−' + c.del}), 'lines in ' + words(files, 'file') + (c.other.length ? ', and ' + words(c.other.length, 'file') + ' that ' + (c.other.length === 1 ? 'is' : 'are') + ' not code' : ''));
-  if (c.other.length) sum.title = 'Not on the map:\n' + c.other.slice(0, 30).map(o => SIGN[o.s] + ' ' + o.path).join('\n') + (c.other.length > 30 ? '\n…' : '');
+  /* Without a change in the code, the other files are all there is to say, so they are in sight. */
+  const rest = c.other.length ? el('details', {className: 'chg-rest', open: !files}, el('summary', {textContent: words(c.other.length, 'file') + ' that ' + (c.other.length === 1 ? 'is' : 'are') + ' not on the map'}), ...c.other.slice(0, 60).map(o => el('div', {}, el('i', {className: o.s, textContent: SIGN[o.s]}), o.path)), ...(c.other.length > 60 ? [el('div', {textContent: 'and ' + (c.other.length - 60) + ' more'})] : [])) : '';
   if (c.links && c.links.added + c.links.removed) top.append(el('p', {className: 'chg-say'}, 'Links:', el('i', {className: 'added', textContent: c.links.added + ' new'}), el('i', {className: 'removed', textContent: c.links.removed + ' gone'})));
   const away = hiddenParts.filter(isChange).length; if (away) top.append(el('p', {className: 'chg-say'}, words(away, 'change') + ' in hidden tests', el('button', {className: 'undo', textContent: 'Show tests', onclick: toggleTests})));
   const box = el('input', {type: 'checkbox', checked: dimRest, onchange: () => { dimRest = box.checked; dirty(); }}); const seen = changeList.filter(isSeen).length, hide = el('input', {type: 'checkbox', checked: hideSeen, onchange: () => { hideSeen = hide.checked; showList(); }});
-  top.append(sum, el('div', {className: 'chg-opts'}, el('label', {className: 'tests'}, box, 'Dim what did not change'), el('label', {className: 'tests', title: 'Tick a change in the list, or press S, when you have checked it'}, hide, seen + ' of ' + changeList.length + ' seen, hide them'), ...(seen ? [el('button', {className: 'undo', textContent: 'Start over', title: 'Take all the ticks away', onclick: () => setSeen(changeList, false)})] : [])));
+  top.append(sum, rest, el('div', {className: 'chg-opts'}, el('label', {className: 'tests'}, box, 'Dim what did not change'), el('label', {className: 'tests', title: 'Tick a change in the list, or press S, when you have checked it'}, hide, seen + ' of ' + changeList.length + ' seen, hide them'), ...(seen ? [el('button', {className: 'undo', textContent: 'Start over', title: 'Take all the ticks away', onclick: () => setSeen(changeList, false)})] : [])));
 }
 /* The button at the top, and C. */
 const reviewing = () => listing && /changes|near/.test(lister.kind);

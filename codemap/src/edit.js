@@ -14,7 +14,7 @@ async function editAsk(what, to = '/edit') {
   try { const res = await fetch(to, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({token: M.live.token, ...what})}), r = await res.json(); return res.ok ? r : {error: r.error || 'It could not be done.'}; }
   catch { return {error: 'The map is no longer running in your terminal, so nothing was written. Copy your text, and start the map again.', off: true}; }
 }
-const textOf = n => lineSet(n.path).slice(n.range.startLine - 1, n.range.endLine).join('\n');
+const textOf = n => rawSet(n.path).slice(n.range.startLine - 1, n.range.endLine).join('\n');
 const LANGNAME = {python: 'Python', javascript: 'JavaScript', typescript: 'TypeScript', tsx: 'TypeScript', java: 'Java', kotlin: 'Kotlin', csharp: 'C#', go: 'Go', rust: 'Rust', ruby: 'Ruby', php: 'PHP', swift: 'Swift', c: 'C', cpp: 'C++'};
 const editFile = () => ed.file.split('/').pop();
 
@@ -93,6 +93,11 @@ function lineDiff(a, b) {
   while (i < n) out.push([2, s + i++, -1]); while (j < m) out.push([1, -1, s + j++]); for (let q = 0; q < e; q++) out.push([0, a.length - e + q, b.length - e + q]); return out;
 }
 const editParts = () => [ed.was.split('\n'), ed.text === '' ? [] : ed.text.split('\n')];
+function faultSaid(f, lang) {
+  const l = 'Line ' + f.line, said = {deep: l + ' is indented more than the line before it, and nothing there starts a block.', shallow: l + ' should be indented more: the line before it starts a block.', uneven: l + ' is indented in a way that fits none of the lines above it.', open: 'The "' + f.sign + '" on line ' + f.line + ' is never closed.', closes: 'The "' + f.sign + '" on line ' + f.line + ' does not close anything that is open there.', quote: 'The text that starts on line ' + f.line + ' does not end there: a quote is missing.'}[f.why]; if (said) return said;
+  if (f.missing && /^\W+$/.test(f.missing)) return 'A "' + f.missing + '" seems to be missing near line ' + f.line + '.';
+  return f.from ? 'With this change the file does not read as ' + lang + ' any more. Look at ' + (f.from === f.to ? 'line ' + f.from : 'lines ' + f.from + ' to ' + f.to) + '.' : l + ' does not read as ' + lang + '.';
+}
 function editLook(foot) {
   const [a, b] = editParts(), rows = lineDiff(a, b), ta = editToks(ed.was, ed.n), tb = editToks(ed.text, ed.n), add = rows.filter(r => r[0] === 1).length, del = rows.filter(r => r[0] === 2).length;
   /* Only what is near a change is shown. */
@@ -100,7 +105,7 @@ function editLook(foot) {
   const gap = () => { if (hid) list.append(el('div', {className: 'gap', textContent: words(hid, 'line') + ' that ' + (hid === 1 ? 'stays' : 'stay') + ' the same'})); hid = 0; };
   rows.forEach(([kind, i, j], at) => { if (!near.has(at)) return hid++; gap(); const t = kind === 2 ? a[i] : b[j]; list.append(el('div', {className: ['', 'added', 'removed'][kind]}, el('i', {textContent: kind === 2 ? '−' : kind === 1 ? '+' : ''}), el('i', {textContent: ed.start + (kind === 2 ? i : j)}), el('code', {}, ...(editInk(t, (kind === 2 ? ta[i] : tb[j])).concat(t ? [] : [' ']))))); }); gap();
   const used = ed.n.usedBy ? ed.n.usedBy.size : 0, sum = el('p', {className: 'chg-say'}, el('i', {className: 'added', textContent: '+' + add}), el('i', {className: 'removed', textContent: '−' + del}), 'lines in ' + ed.file + '.' + (!b.length ? ' This takes ' + title(ed.n) + ' out of the file.' : '') + (used ? ' ' + words(used, 'part uses', 'parts use') + ' this.' : ''));
-  const fault = ed.fault ? [el('p', {className: 'edwarn', textContent: (ed.fault.missing && /^\W+$/.test(ed.fault.missing) ? 'A "' + ed.fault.missing + '" seems to be missing near line ' + ed.fault.line : 'Line ' + ed.fault.line + ' does not read as ' + (LANGNAME[ed.n.language] || 'code')) + '. You can still save it.'})] : [];
+  const fault = ed.fault ? [el('p', {className: 'edwarn', textContent: faultSaid(ed.fault, LANGNAME[ed.n.language] || 'code') + ' You can still save it.'})] : [];
   const save = el('button', {className: 'go', textContent: ed.busy ? 'Saving…' : M.live.demo ? 'Save in this page' : 'Save to ' + editFile(), disabled: ed.busy, onclick: editSave}); ed.say(ed.busy ? '' : 'Not written yet. You can undo it after saving.');
   foot.append(el('button', {textContent: 'Back to editing', disabled: ed.busy, onclick: editBack}), ...(runLive() ? [el('button', {textContent: 'Run before and after', title: 'Run one scenario with the code as it is and with this change, and see what behaves differently. Nothing is saved.', disabled: ed.busy, onclick: bothFromEdit})] : []), save); edBox.append(el('div', {className: 'edcode look'}, sum, ...fault, list));
 }
