@@ -17,7 +17,7 @@ module.exports = tell => {
   for (const [s, p] of Object.entries(styles)) {
     const need = /strong|print/.test(s) ? 7 : 4.5, dark = /warm|cool|plan/.test(s), low = c => dark && /^(dim|c|red|k)$/.test(c) ? 3.4 : need;
     for (const c of ['ink', 'soft', 'dim', 'hue', 'red', 'back', 'turn', 'sIn', 'sKeep', 'sQueue', 'sOut', 'add', 'mod', 'del', 'other', 'k', 's', 'c', 'n', 'd', 'p', 'l']) { for (const on of ['bg', 'tile', 'card', 'panel', 'well']) if (apart(p[c], p[on]) < low(c)) bad.push(`${s}: ${c} on ${on} is ${apart(p[c], p[on]).toFixed(2)}, it needs ${low(c)}`); }
-    for (const c of ['hue', 'red', 'back', 'turn', 'add', 'mod', 'del', 'other', 'ink']) if (apart(p.on, p[c]) < need) bad.push(`${s}: text on ${c} is ${apart(p.on, p[c]).toFixed(2)}`); for (const on of ['lift', 'played']) if (apart(p.ink, p[on]) < need) bad.push(`${s}: ink on ${on}`);
+    for (const c of ['hue', 'red', 'back', 'turn', 'add', 'mod', 'del', 'other', 'ink', 'wRoot', 'wDir', 'wFile', 'wType', 'wCode', 'wPart']) if (apart(p.on, p[c]) < need) bad.push(`${s}: text on ${c} is ${apart(p.on, p[c]).toFixed(2)}`); for (const on of ['lift', 'played']) if (apart(p.ink, p[on]) < need) bad.push(`${s}: ink on ${on}`);
     /* A sketch is known by its blue ground. */
     if (s !== 'plan' && blue(p.bg) > 14) bad.push(s + ' is too blue: people would take it for a sketch');
   } if (blue(styles.plan.bg) < 40) bad.push('the plan has to be blue');

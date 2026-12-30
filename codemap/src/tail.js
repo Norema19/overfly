@@ -70,6 +70,7 @@ new MutationObserver(() => { sideState(); sideMoved(atWhole()); }).observe($('pa
   grip.ondblclick = () => { was = atWhole(); setSide(SIDE0); done(); };
 }
 new ResizeObserver(() => { bars(); if (act && act.real) runSize(); dirty(); }).observe(document.querySelector('footer'));
+new ResizeObserver(() => { if (document.querySelector('header').offsetHeight !== TOPH) { bars(); dirty(); } }).observe(document.querySelector('header'));
 $('ways').onclick = showWays; $('open').onclick = () => $('dlg').showModal(); $('shut').onclick = () => $('dlg').close();
 
 const first = JSON.parse($('data').textContent);
