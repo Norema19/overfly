@@ -629,7 +629,7 @@ class Recorder:
     def strand(self, thread):
         s = self.strands.get(thread.GetThreadID())
         if s is None:
-            s = self.strands[thread.GetThreadID()] = Strand(); s.id = len(self.strands) - 1; s.name = 'main' if not s.id else thread.GetName() or 'thread'; s.stack = []; s.error = None
+            s = self.strands[thread.GetThreadID()] = Strand(); s.id = len(self.strands) - 1; s.name = 'main' if thread.GetIndexID() == 1 else thread.GetName() or 'thread'; s.stack = []; s.error = None
         return s
 
     def gone(self, s, sp, entry=False):

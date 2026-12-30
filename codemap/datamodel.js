@@ -22,12 +22,13 @@ const MOST_USES = 40, STEPS = /(^|\/)(\w*migrations?|(post_)?migrate)\//i, SAMPL
 
 /* Databases that keep documents, and names that look like a table in a query but are none that the project keeps. */
 const DOCS = /mongo|firestore|firebase|dynamo|couch|cosmos|document/i, NOTABLE = /^(self|this|db|tx|trx|client|query|session|.*(Client|Transaction|Connection)|pg_.*|sqlite_.*|information_schema.*|dual|\w+__r|unnest|json_\w+|generate_series|select|where|values|set)$/i;
-const SQLWORD = /^(select|distinct|all|from|where|and|or|not|null|true|false|as|count|sum|min|max|avg|case|when|then|else|end|in|is|like|limit|offset|order|by|group|having|asc|desc|on|join|left|right|inner|outer|exists|between|excluded|values|set|typeof|top|now)$/i;
+const SQLWORD = /^(select|distinct|all|from|where|and|or|not|null|true|false|as|count|sum|min|max|avg|case|when|then|else|end|in|is|like|limit|offset|order|by|group|having|asc|desc|on|join|left|right|inner|outer|exists|between|excluded|values|set|typeof|top|now|current_(date|time|timestamp|user)|local(time|timestamp))$/i;
 /* The fields of one table that the queries in a piece of code name, each with where it stands. Only what surely belongs to this table counts:
    a field of a join has the short name of its table in front. */
 function columnsIn(text, name) {
   const out = new Map(), add = (f, i) => { f = f.replace(/["'`\[\]\s]/g, ''); if (/^[A-Za-z_]\w*$/.test(f) && !SQLWORD.test(f) && !out.has(f)) out.set(f, i); }, T = '["`\\[]?(?:\\w+["`\\]]?\\.["`\\[]?)?' + name.replace(/[.\-]/g, '\\$&') + '["`\\]]?(?![\\w.])', q = '["\'`]';
-  const list = (s, i) => { let flat = ''; for (let d = 0, j = 0; j < s.length; j++) { const c = s[j]; if (c === '(') d++; flat += d ? ' ' : c; if (c === ')') d--; } return [...flat.matchAll(/[^,]+/g)].map(m => [m[0], i + m.index]); };
+  /* What stands between brackets goes, but the bracket stays: a word in front of one is a function, such as COALESCE(price, 0), and no field. */
+  const list = (s, i) => { let flat = ''; for (let d = 0, j = 0; j < s.length; j++) { const c = s[j]; if (c === '(') d++; flat += d > 1 || d && c !== '(' ? ' ' : c; if (c === ')') d--; } return [...flat.matchAll(/[^,]+/g)].map(m => [m[0], i + m.index]); };
   for (const m of text.matchAll(new RegExp('\\bINSERT\\s+(?:OR\\s+\\w+\\s+|IGNORE\\s+)?INTO\\s+' + T + '\\s*\\(([^()]*)\\)', 'gi'))) for (const [f, i] of list(m[1], m.index + m[0].indexOf('(') + 1)) add(f, i);
   for (const m of text.matchAll(new RegExp('\\bUPDATE\\s+' + T + '\\s+SET\\s+([^;]*?)(?=\\bWHERE\\b|\\bRETURNING\\b|;|"""|`|$)', 'gi'))) for (const [f, i] of list(m[1], m.index + m[0].length - m[1].length)) { const c = f.match(/^\s*([\w"`]+)\s*=/); if (c) add(c[1], i); }
   for (const m of text.matchAll(new RegExp('\\bSELECT\\s+((?:(?!\\bSELECT\\b(?![^()]*\\)))[^;])*?)\\s+FROM\\s+' + T + '(?:\\s+(?:AS\\s+)?(?!where|order|group|limit|join|left|inner|right|full|cross|on|set|having|union|for|with)(\\w+))?', 'gi'))) {

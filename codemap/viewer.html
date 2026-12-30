@@ -453,6 +453,8 @@ function measure() {
 
 function load(data) {
   if (!data.mask) mask = null;
+  /* A flight, a zoom or a card that is opening belongs to the map before this one. Here it would lead nowhere. */
+  fly = null; pend = 0; dives = [];
   M = data; sets.clear(); raws.clear(); runs.clear(); LEXERS.clear(); links.clear(); tokens.clear(); rawToks.clear(); sel = hot = lens = null; past.length = ahead.length = 0; route = null; routing = false; $('route').setAttribute('aria-pressed', false);
   /* The map works on copies, so the same data can be laid out again, with or without the tests. */
   nodes = data.nodes.map(n => ({...n})); N = new Map(); lostEdges = [];
@@ -993,7 +995,7 @@ function regain({v, n, x, y, rel, f}) { const all = fitAll(n).k; v.k = all * (re
 /* The place that fills the screen, also for a view that is not the one on the screen now. */
 function holder() { const m = room(), x = ((m.l + W - m.r) / 2 - W / 2) / k + cx, y = ((m.t + H - m.b) / 2 - H / 2) / k + cy; let n = root; for (;;) { const c = doors(n).find(c => c.w * k > openAt() * .92 && (c.w * k > (W - m.l - m.r) * .85 || c.h * k > (H - m.t - m.b) * .85) && x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h); if (!c) return n; n = c; } }
 function setAir(v) {
-  v = clamp(v, 1, AIRMAX); if (v === air) return; if (fly) { [cx, cy, k] = [fly.v.x, fly.v.y, fly.v.k]; fly = null; } pend = 0; dives = []; if (lens) lens.grow = 0; lens = hot = null;
+  v = clamp(v, 1, AIRMAX); if (v === air) return; land(); pend = 0; dives = []; if (lens) lens.grow = 0; lens = hot = null;
   /* While steps play, the part of this step stays where it is on the screen, if it is in sight. */
   const m = room(), part = act && act.list[act.i] ? shown(act.list[act.i].n) : null, px = part && sx(part.x + part.w / 2), py = part && sy(part.y + part.h / 2), seen = part && px > m.l && px < W - m.r && py > m.t && py < H - m.b;
   const now = {x: cx, y: cy, k}, held = [now, ...past, ...ahead].map(anchor); air = v; try { localStorage.setItem('codemap-spacing', v); } catch {}
@@ -4637,7 +4639,7 @@ function bringIn(q) {
   const m = room(), pad = 26, off = (at, size, from, to) => size + 2 * pad > to - from ? at + size / 2 - (from + to) / 2 : Math.min(0, at - from - pad) + Math.max(0, at + size - to + pad), dx = off(q.x, q.w, m.l, W - m.r), dy = off(q.y, q.h, m.t, H - m.b);
   if (dx || dy) moveTo({x: cx + dx / k, y: cy + dy / k, k});
 }
-function land() { if (fly) { [cx, cy, k] = [fly.v.x, fly.v.y, fly.v.k]; fly = null; turn++; } }
+function land() { if (fly) { const v = fly.next && fly.next.length ? fly.next[fly.next.length - 1] : fly.v; [cx, cy, k] = [v.x, v.y, v.k]; fly = null; turn++; } }
 /* Where to begin in a place: at the mouse, or else at the top left, where reading starts. */
 function firstOf(list, from) { const m = room(), [x, y] = from || [m.l, m.t]; let best = null, bd = Infinity; for (const b of list) { const q = b.q, d = Math.hypot(Math.max(q.x - x, 0, x - q.x - q.w), Math.max(q.y - y, 0, y - q.y - q.h)) + (from ? 0 : Math.max(0, q.y - y) * .5); if (d < bd) { bd = d; best = b; } } return best; }
 function enterFirst(n) { if (n.code) return; const b = firstOf(partsIn(n).map(c => ({n: c, q: boxNow(c)}))); if (b) pointTo(b.n); }
@@ -6205,7 +6207,7 @@ function twin(n, data) {
 function renewMap(data) {
   const said1 = taleHeld();
   const flow = mask && data !== M ? {key: mask.d.key, sketch: isSketch(mask.d), lv: mask.lv.id, step: mask.step, view: heldView()} : null; if (flow) maskClose();
-  const old = root, live2 = M.live, had = !!M.changes, runs2 = (M.runs || []).filter(r => !r.read && !r.pair && (r.files || []).every(p => M.sources[p] === data.sources[p] || r.texts && p in r.texts)), was = {only, sel, listing, shown: !$('panel').hidden}, way = route && route.from && route.to ? {from: route.from.id, to: route.to.id, shown: routing} : null; if (fly) { [cx, cy, k] = [fly.v.x, fly.v.y, fly.v.k]; fly = null; }
+  const old = root, live2 = M.live, had = !!M.changes, runs2 = (M.runs || []).filter(r => !r.read && !r.pair && (r.files || []).every(p => M.sources[p] === data.sources[p] || r.texts && p in r.texts)), was = {only, sel, listing, shown: !$('panel').hidden}, way = route && route.from && route.to ? {from: route.from.id, to: route.to.id, shown: routing} : null; land();
   act = null; dives = []; pend = 0; const now = {x: cx, y: cy, k}, been = past.length, held = [now, ...[...past, ...ahead].map(p => ({...p, act: null, at: null}))].map(anchor), at = twin2 => { for (let p = twin2; p; p = p.parent) { if (p === old) return root; const m = twin(p); if (m) return m; } return root; };
   marked = glance = overRow = overSide = overWire = null; load({...data, live: live2, runs: runs2}); for (const r of runs2) delete r.calls;
   if (lens) lens.grow = 0; lens = hot = null; held.forEach(a => { a.n = at(a.n); regain(a); }); [cx, cy, k] = [now.x, now.y, now.k]; byKey = false; for (const [i, a] of held.slice(1).entries()) { if (a.v.sel) { const m = at(a.v.sel); a.v.sel = m === root ? null : m; } (i < been ? past : ahead).push(a.v); } backs();
@@ -6705,7 +6707,7 @@ function talesShow(type) {
 
 /* -- a story, stop by stop */
 function taleStop(i) {
-  if (!tale || !isStory(tale.d)) return; const {d} = tale; i = clamp(i, 0, d.stops.length - 1); const s = d.stops[i]; if (!s) return; if (fly && fly.next && i === tale.i && !tale.on) { const v = fly.next[fly.next.length - 1]; fly = null; [cx, cy, k] = [v.x, v.y, v.k]; turn++; return dirty(); } tale.i = i; if (!telling()) talePanel(); taleMark(); $('said').textContent = `Stop ${i + 1} of ${d.stops.length}: ${s.title.replace(/[^?!.]$/, '$&.')} ${s.say.replace(/`/g, '')}${s.unproven ? ' Not proven.' : ''}`; const p = s.place || s.proof[0]; if (p) taleGo(p, true); taleWait();
+  if (!tale || !isStory(tale.d)) return; const {d} = tale; i = clamp(i, 0, d.stops.length - 1); const s = d.stops[i]; if (!s) return; if (fly && fly.next && i === tale.i && !tale.on) { land(); return dirty(); } tale.i = i; if (!telling()) talePanel(); taleMark(); $('said').textContent = `Stop ${i + 1} of ${d.stops.length}: ${s.title.replace(/[^?!.]$/, '$&.')} ${s.say.replace(/`/g, '')}${s.unproven ? ' Not proven.' : ''}`; const p = s.place || s.proof[0]; if (p) taleGo(p, true); taleWait();
 }
 /* As long as someone needs to read it, and a flow needs to play. */
 const taleTime = s => { const f = !s.place && s.proof[0], d = f && f.flow && !f.step && flowsHere().find(d => d.key === f.flow); return taleSet.stay * Math.max(clamp(800 + 32 * (s.title + s.say + (s.unproven || '')).length, 2500, 13000), d ? d.steps.reduce((t, s) => t + GOES + stands(s), 1500) : 0); };
@@ -6796,7 +6798,7 @@ function keepShot() { if (calm.matches || !cv.width) return; const c = document.
 /* Under everything: what was there before fades away. */
 function drawVeil() { if (!veil) return; const a = 1 - ease(0, 1, (now - veil.t0) / 700); if (a <= 0) return void (veil = null); g.globalAlpha = a; g.drawImage(veil.shot, 0, 0, W, H); g.globalAlpha = 1; changing = true; }
 function maskOpen(d, still) {
-  if (!d || !d.parts.length) return; handOff(true); if (act) stopFollow(); if (route) routeOff(); toolsShow(null); const from = !mask && !still ? risesFrom(d) : null, inn = mask, whole = inn ? inn.whole : M;
+  if (!d || !d.parts.length) return; handOff(true); if (act) stopFollow(); if (route) routeOff(); toolsShow(null); if (!still) land(); const from = !mask && !still ? risesFrom(d) : null, inn = mask, whole = inn ? inn.whole : M;
   const old = inn ? inn.old : new Map(nodes.map(n => [n.id, {raw: n.raw, level: n.level, peak: n.peak, hub: n.hub, fanin: n.fanin}])), was = inn ? inn.was : heldView(); if (!still) keepShot();
   mask = {d, lv: null, whole, was, old, from, seen: [], step: -1, on: false, clock: 0, laps: 0, born: still || calm.matches ? 0 : performance.now()}; listing = false; load(maskData(whole, d)); sketchTone(isSketch(d)); mask.root = root; maskFind();
   if (wide()) maskPanel(root); const v = fitAll(root); [cx, cy, k] = [v.x, v.y, v.k]; whole2(); mask.on = !still && !calm.matches && d.steps.length > 0; if (mask.on) maskMark(); quiet(); dirty();
