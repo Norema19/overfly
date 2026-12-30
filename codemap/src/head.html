@@ -367,6 +367,8 @@ function load(data) {
   for (const n of nodes) { if (n.parent === null) { root = n; n.parent = null; } else { n.parent = N.get(n.parent); n.parent.kids.push(n); } }
   leaveTests(); servedBy(data);
   (function join(n) { for (let i = 0; i < n.kids.length; i++) { let c = n.kids[i]; while (c.kind === 'folder' && !c.part && c.kids.length === 1 && c.kids[0].kind === 'folder' && !(served.has(c.id) && served.has(c.kids[0].id))) { const d = c.kids[0]; if (served.has(c.id)) served.set(d.id, served.get(c.id)); d.name = c.name + '/' + d.name; d.parent = n; d.summary = d.summary || c.summary; N.set(c.id, d); c.gone = true; n.kids[i] = c = d; } join(c); } })(root);
+  /* A project that is one folder starts with what is in it. That folder would be a card that fills the map and cannot be left. */
+  while (root.kids.length === 1 && root.kids[0].kind === 'folder' && !root.kids[0].part && !served.size && !data.mask) { const d = root.kids[0]; for (const [id, n] of N) if (n === d) N.set(id, root); d.gone = true; root.kids = d.kids; for (const c of root.kids) c.parent = root; }
   nodes = nodes.filter(n => !n.gone); nameServices(data); layersLay(data);
   nodes.forEach((n, i) => { n.path = n.path || ''; n.seq = i; }); readChanges();
   for (const e of data.edges) {
@@ -379,7 +381,7 @@ function load(data) {
   }
   hiddenLinks(data.edges); ASPECT = innerWidth < 700 ? 1 : 1.5; CHIP = innerWidth < 700 ? 112 : 152;
   $('mind').hidden = !runLive(); $('keyx').hidden = !data.ai && !runLive(); measure(); if (data.mask) maskMeasure(); readSystems(data); readAccess(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes || !!data.mask);
-  root.w = WORLD; root.h = WORLD * clamp((H - m.t - m.b) / (W - m.l - (beside ? sideW + 12 : m.r)), .45, 1.5); place(root, 0, 0); keepBase(); spread(); describe(root); for (const t of root.sys) if (t.ents) furnish(t);
+  root.w = WORLD; root.h = WORLD * clamp((H - m.t - m.b) / (W - m.l - (beside || root.bands && wide() ? sideW + 12 : m.r)), .45, 1.5); place(root, 0, 0); keepBase(); spread(); describe(root); for (const t of root.sys) if (t.ents) furnish(t);
   document.title = root.name + ' code map';
   $('panel').hidden = true; document.body.classList.remove('open'); teaching = false; $('hint').style.opacity = 1;
   resize(); if (beside) overview(); const v = fit(root); [cx, cy, k] = [v.x, v.y, v.k]; whole.k = fitAll(root).k; showAir(); trailKey = heard = overWire = null; wires = []; backs();

@@ -4,7 +4,7 @@ let act = null;                                    /* {top, rows, list, i, on, t
 let pace = 1; try { pace = +localStorage.getItem('codemap-pace') || 1; } catch {}
 const CYCLE = 3600;
 const follows = n => !!n && !!n.range && /function|block/.test(group(n)) && callsIn(n).list.length > 0;
-function follow(n) { return runRead(maskLeave(n)); }
+function follow(n) { return runRead(layersLeave(maskLeave(n))); }
 function followOld(n, given) { remember(); hot = null; marked = null; act = {top: plan(n), i: 0, on: true, t0: 0, depth: 0, stop: null, given: new Map(given ? [[n.id, given]] : []), said: new Map(), tuned: !!(act && act.tuned)}; lineUp(); showSteps(); toStep(0); }
 /* Which steps play: those that are open, without the ones your values rule out. */
 function lineUp() { act.rows = []; (function walk(s) { act.rows.push(s); settle2(s); if (s.open && !s.skip) stepsIn(s).forEach(walk); })(act.top); act.list = act.rows.filter(s => !s.skip); }

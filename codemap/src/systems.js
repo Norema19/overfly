@@ -45,7 +45,7 @@ function readSystems(data) {
   }
   for (const n of nodes) n.marks = TYPES.filter(t => n.tally.has(t)).map(t => ({type: t, count: n.tally.get(t).size}));
   held2 = list.filter(Boolean); kindsHere = [...TYPES.filter(t => root.tally.has(t)), ...Object.keys(ROLE).filter(r => root.roles.has(r))];
-  readTables(data); let seq = nodes.length; for (const n of nodes) if (n.kids.length && !wraps(n) && n.marks.length + n.kids.some(c => c.touch.some(t => t.table)) || n === root && tableOf.size) for (const t of tilesOf(n)) { t.seq = seq++; t.id = 'tile' + t.seq; n.sys.push(t); }
+  readTables(data); let seq = nodes.length; for (const n of nodes) if (!n.bands && (n.kids.length && !wraps(n) && n.marks.length + n.kids.some(c => c.touch.some(t => t.table)) || n === root && tableOf.size)) for (const t of tilesOf(n)) { t.seq = seq++; t.id = 'tile' + t.seq; n.sys.push(t); }
   nextSeq = seq; for (const n of nodes) if (n.sys.length) {
     n.all = n.kids.concat(n.sys); let faint = 0;
     for (const t of n.sys) { const ls = [...t.links.values()].sort((a, b) => (a.via | 0) - (b.via | 0) || b.count - a.count); ls.forEach((l, i) => { l.main = i < (t.side === 'in' ? 3 : 1); if (l.main || ++faint < 60) n.wired.push(l); }); }

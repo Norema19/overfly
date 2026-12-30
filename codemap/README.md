@@ -177,10 +177,12 @@ An AI that works with the map (see "Let your AI build a flow") can ask for the s
 
 ## The layers of the code
 
-Choose "Layers" under "Explore" to let the map stand in layers: what uses something stands above it, and what is used stands below. "Layers ×" at the top, or "Layers" once more, brings the usual map back.
+Choose "Layers" under "Explore" to see the project as its layers. Each layer is a box with its name, and holds its parts. What uses something stands above it, and what is used stands below; layers that do not use each other stand side by side. "Layers ×" at the top, or "Layers" once more, brings the usual map back.
 
-- **Go back up**, in bright pink: a link from a layer to one above it. Neither of the two can then be changed without looking at the other. The heading of a layer tells how many of its links do that.
-- **Skip a layer**, dotted: a link past a layer in between, though there is a way over it, because the upper layer uses it and it uses the lower one. Many projects do that on purpose, so these are quieter and have their own count. Where there is no way round, nothing is called a skip.
+Between the boxes stands one arrow for all links from one layer to another, with their number. Point at a part to see its own links, and zoom in to open it as on the usual map. Where a layer holds too much to show, its longest parts stand in the box, and a tile such as "20 more" has the rest.
+
+- **Go back up**, in bright pink at the left: a link from a layer to one above it. Neither of the two can then be changed without looking at the other. The name of a layer tells how many of its links do that.
+- **Skip a layer**, dotted at the right: a link past a layer in between, though there is a way over it, because the upper layer uses it and it uses the lower one. Many projects do that on purpose, so these are quieter and have their own count. Where there is no way round, nothing is called a skip. The map has the five strongest at each side, and the sidebar has all.
 - Click a group in the sidebar, such as "infrastructure → application", to see only those links on the map, and each of them with its line. A click on one opens it there.
 
 **What the layers are.** They are the folders of your project, taken where the code first spreads over several of them. The order is the one in which the fewest links go back up. It comes from the links alone, not from the names: a folder called `api` can stand at the bottom. When two folders use each other about as often, the sidebar says so, because then their order is nearly a choice.

@@ -56,7 +56,7 @@ function languagesNow() {
 function showTestsButton() { const b = $('tests'), n = testCount ? words(testCount, 'test file') : 'the tests inside files'; b.lastElementChild.textContent = testsOff ? 'Show tests' : 'Hide tests'; b.setAttribute('aria-pressed', testsOff); b.title = (testsOff ? 'Only the code is on the map. Bring back ' : 'See only the code, without ') + n + ' (T)'; }
 function toggleTests() {
   if ($('tests').hidden || document.body.classList.contains('running')) return; testsOff = !testsOff; testsSet = true; try { localStorage.setItem('codemap-tests', testsOff ? 'off' : 'on'); } catch {}
-  const list = layersPanel(); renewMap(M); if (list && layered) { layersList(); const at = layersHome(); if (at) moveTo(fit(at)); }
+  const list = layersPanel(); renewMap(M); if (list && layered) { layersList(); if (layersHome()) moveTo(fitAll(root)); }
 }
 $('tests').onclick = () => { toggleTests(); cv.focus({preventScroll: true}); };
 addEventListener('keydown', e => { if (M && /^t$/i.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey && !$('dlg').open && !edBox.open && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) toggleTests(); });

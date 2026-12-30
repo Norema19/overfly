@@ -97,7 +97,7 @@ function ways(n, key, make, card, thin) {
   const push = card && card.n.parent === n && makesRoom() ? pushesFor(card.n, card.q, true) : null;
   const boxes = n.all.map(c => { let q = card && card.n === c ? card.q : formOf(c); const o = push && push.get(c); if (o) q = {x: q.x + o[0], y: q.y + o[1], w: q.w, h: q.h}; return {x0: q.x, y0: q.y, x1: q.x + q.w, y1: q.y + q.h}; });
   const area = {x0: sx(n.x), x1: sx(n.x + n.w), y0: sy(n.y + n.head), y1: sy(n.y + n.h)}, fx = n === root ? 0 : n.w * .018, th = n.w * k * .034;
-  const soft = (n.zones || []).map(z => { const x = sx(n.x + fx + z.x), y = sy(n.y + n.head + z.y); return {x0: x, x1: x + z.w * k, y0: y - 2, y1: y + th}; });
+  const soft = (n.zones || []).map(z => { const x = sx(n.x + fx + z.x), y = sy(n.y + n.head + z.y); return {x0: x, x1: x + z.w * (z.side || 1) * k, y0: y - 2, y1: y + (z.side ? z.h * k : th)}; });
   const lay = () => { list = links.map(l => ({a: at.get(l.a), b: l.b ? at.get(l.b) : undefined, exit: l.exit && [l.exit[0], /[lr]/.test(l.exit[0]) ? sy(l.exit[1]) : sx(l.exit[1])], net: l.net, first: l.first})); wireWays(boxes, area, list, soft, 7 * Math.min(airOf(n), 1.8)); };
   lay(); const few = thin && thin(links, list); if (few) { links = few; lay(); }
   /* In a place too full for it, a wire can still be pressed behind a part. A faint one is then left out. */
@@ -128,7 +128,7 @@ function resting(n) {
   if (n.chart) return chartWays(n);
   return ways(n, 'rest', () => {
     /* The fuller a place is, the fewer faint links it shows: a crowded class keeps only its main ones. */
-    const list = [], most = clamp(160 - 3 * n.kids.length, 0, 140); let faint = 0; n.pairs.forEach((p, i) => { if (!pairHue(p) && (p.quiet || !p.main && (i > 260 || ++faint > most))) return; const [a, b] = (p.up ? p.up === p.a : p.ab >= p.ba) ? [p.a, p.b] : [p.b, p.a]; list.push({a, b, p}); });
+    const list = [], most = clamp(160 - 3 * n.kids.length, 0, 140); let faint = 0; n.pairs.forEach((p, i) => { if (n.bands && !(layerPick && p.groups && p.groups.has(layerPick))) return; if (!pairHue(p) && (p.quiet || !p.main && (i > 260 || ++faint > most))) return; const [a, b] = (p.up ? p.up === p.a : p.ab >= p.ba) ? [p.a, p.b] : [p.b, p.a]; list.push({a, b, p}); });
     /* In a data model the lines come together at the table that they point to. */
     if (stored(n)) return list.map(l => ({a: l.b, b: l.a, p: l.p, flip: true, net: 'i' + l.b.seq, first: firstWire(l.p), weak: !firstWire(l.p)}));
     const tied = n.wired.map(l => ({a: l.tile, b: l.part, p: l, net: 's' + l.tile.seq, first: l.main, weak: !l.main, flip: l.tile.side === 'out'}));
@@ -189,9 +189,10 @@ function open(n, a, closed) {
   if (n !== root) closed.push([n, a, 1]);
   if (near <= 0) return;
   const fx = n === root ? 0 : n.w * .018, fw = (n.w - 2 * fx) * k, fh = (n.h - n.head - fx) * k, x0 = sx(n.x + fx), y0 = sy(n.y + n.head), dx = fw / n.cols / 2, dy = fh / n.rows / 2;
-  if (dx > 22 && dy > 16) { g.globalAlpha = near * .55; g.strokeStyle = P.faint; g.lineWidth = 1; g.beginPath(); for (let i = Math.max(0, Math.ceil(-x0 / dx)); i <= n.cols * 2 && x0 + i * dx < W; i++) for (let j = Math.max(0, Math.ceil(-y0 / dy)); j <= n.rows * 2 && y0 + j * dy < H; j++) { const px = Math.round(x0 + i * dx) + .5, py = Math.round(y0 + j * dy) + .5; g.moveTo(px - 2.5, py); g.lineTo(px + 2.5, py); g.moveTo(px, py - 2.5); g.lineTo(px, py + 2.5); } g.stroke(); }
+  if (dx > 22 && dy > 16 && !n.bands) { g.globalAlpha = near * .55; g.strokeStyle = P.faint; g.lineWidth = 1; g.beginPath(); for (let i = Math.max(0, Math.ceil(-x0 / dx)); i <= n.cols * 2 && x0 + i * dx < W; i++) for (let j = Math.max(0, Math.ceil(-y0 / dy)); j <= n.rows * 2 && y0 + j * dy < H; j++) { const px = Math.round(x0 + i * dx) + .5, py = Math.round(y0 + j * dy) + .5; g.moveTo(px - 2.5, py); g.lineTo(px + 2.5, py); g.moveTo(px, py - 2.5); g.lineTo(px, py + 2.5); } g.stroke(); }
   /* The names of the areas come after the wires, on ground of their own, so that no wire runs through them. */
-  const names = [], ground = n === root ? P.bg : P.field, near2 = Math.max(1, k / fitAll(n).k); if (n.zones) for (const z of n.zones) {
+  if (n.bands) drawBands(n, x0, y0, near);
+  const names = [], ground = n === root ? P.bg : P.field, near2 = Math.max(1, k / fitAll(n).k); if (n.zones && !n.bands) for (const z of n.zones) {
     const zx = x0 + z.x * k, zy = y0 + z.y * k, zw = z.w * k, u = w / 700 / near2, px = clamp(12.5 * u, 9.5, 30); if (zx > W || zy > H || zx + zw < 0 || zy + z.h * k < 0) continue;
     g.globalAlpha = near; g.fillStyle = P.line; g.fillRect(zx, zy + 1.5, zw, 1); g.fillStyle = z.hue ? P[z.hue] : z.minor ? P.dim : P.hue; g.fillRect(zx, zy + 1, Math.min(zw, 26 * u), 2);
     if (n.w * k * .034 > 11) names.push(() => { g.globalAlpha = near; const hy = zy + n.w * k * .019, clear = (x, w) => { g.fillStyle = ground; g.fillRect(x - 4, hy - px * .62, w + 8, px * 1.24); }; const f = clamp(zw * .76 / textW(z.name, BOLD), px * .62, px), wide1 = Math.min(textW(z.name, BOLD) * f, zw * .8), many = String(z.count); clear(zx, wide1 + px * .6 + textW(many, CODE) * px * .9); g.fillStyle = P.soft; const l = put(z.name, zx, hy, f, BOLD, zw * .8); g.fillStyle = P.dim; put(many, zx + l + px * .6, hy, px * .9, CODE); if (z.tag) { const tw = textW(z.tag, CODEB) * px * .8, r = zx + zw; if (tw < zw - wide1 - textW(many, CODE) * px - px * 2) { clear(r - tw, tw); g.fillStyle = P.turn; right(z.tag, r, hy, px * .8, CODEB); } } if (z.plain && zw > 260 * u) { const s = z.plain + ' →', r = zx + zw; if (textW(s, CODE) * px * .8 < zw - wide1 - px * 5) { clear(r - textW(s, CODE) * px * .8, textW(s, CODE) * px * .8); g.fillStyle = P.dim; right(s, r, hy, px * .8, CODE); } } if (z.note && zw > 260 * u) { const ways = resting(n), some = ways.few && z === n.zones.find(z => z.note) ? ways.filter(r => r.pts).length + ' of ' + (n.pairs.length + n.wired.length) + ' links, ' : '', long = some + z.note + ' →', t = textW(long, CODE) * px * .8 < zw - wide1 - px * 5 ? long : z.note + ' →', r = zx + zw, tw = textW(t, CODE) * px * .8; clear(r - tw, tw); g.fillStyle = P.dim; right(t, r, hy, px * .8, CODE); } });
@@ -256,7 +257,7 @@ function inputs(n) {
 }
 /* In a crowded place a tile has room for one thing, and that is its name. A folder ends in a slash, as in a path. */
 function nameOnly(n, q) {
-  const px = clamp(q.h * .52, 7.5, 9.5), room = q.w - 7, name = n.kind === 'docs' && n.about ? n.about.slice(0, 40) : n.kind === 'file' ? n.name.replace(/(.)\.\w+$/, '$1') : n.kind === 'folder' && !n.store && !n.svc ? n.name + '/' : n.name;
+  const px = clamp(q.h * .52, 7.5, 9.5), room = q.w - 7, name = n.kind === 'docs' && n.about ? n.about.slice(0, 40) : n.kind === 'file' ? n.name.replace(/(.)\.\w+$/, '$1') : n.kind === 'folder' && !n.store && !n.svc && !/^layer:(more|else)/.test(n.id) ? n.name + '/' : n.name;
   const s = clipMid(name, BOLD, px, room); g.fillStyle = /block|docs/.test(n.kind) ? P.soft : P.ink; put(s, q.x + (q.w - textW(s, BOLD) * px) / 2, q.y + q.h / 2 + .5, px, BOLD);
 }
 function tile(n, q, a) {
