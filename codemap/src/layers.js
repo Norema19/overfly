@@ -75,13 +75,22 @@ function wrapText(s, px, w) { const out = []; let line = ''; for (const word of 
 /* ---- The arrows ---- */
 /* What an arrow says: the words someone wrote for it, or else what is used most. */
 function arrowSays(l) { if (l.says) return l.says; if (l.top) return l.top; const by = new Map(); for (const m of l.list) by.set(m.to, (by.get(m.to) || 0) + 1); const all = [...by].sort((a, b) => b[1] - a[1]).map(([p]) => fileSay(p).replace(/(.)\.\w+$/, '$1')); return l.top = 'uses ' + all.slice(0, 3).join(', ') + (all.length > 3 ? ' and ' + (all.length - 3) + ' more' : ''); }
+/* Where the arrows between two rows turn. Two that pass each other keep a height of their own, and no arrow starts on the line of another: sharing a line, they would read as links that are not there. `ways` holds {A, xb, pa}: the box it leaves, where it arrives, and where it would like to leave. */
+function bandWays(ways, off) {
+  const xs = ways.map(q => q.xb), bent = ways.filter(q => { q.level = 0; q.xa = q.xb; return q.xb < q.A.x + 12 || q.xb > q.A.x + q.A.w - 12; }), rows = [];
+  for (const q of bent) { const to = q.xb < q.pa ? -1 : 1, free = x => x >= q.A.x + 4 && x <= q.A.x + q.A.w - 4 && xs.every(o => Math.abs(o - x) >= off - .01); let x = q.pa; for (let i = 1; i < 60 && !free(x); i++) x = q.pa + (i % 2 ? to : -to) * Math.ceil(i / 2) * off; q.xa = free(x) ? x : q.pa; xs.push(q.xa); }
+  for (const q of [...bent].sort((a, b) => Math.abs(a.xa - a.xb) - Math.abs(b.xa - b.xb))) { const l = Math.min(q.xa, q.xb), r = Math.max(q.xa, q.xb); let i = 0; while (rows[i] && rows[i].some(([a, b]) => l < b + off && a - off < r)) i++; (rows[i] = rows[i] || []).push([l, r]); q.level = i; }
+  for (const q of ways) q.turn = rows.length > 1 ? .14 + .3 * q.level / (rows.length - 1) : .3;
+}
 function bandArrows(n, near) {
   const box = c => restLayer(c), gap = n.gap * k, lane = n.lane * k, all = n.bands.rows.flat().map(box), L = Math.min(...all.map(q => q.x)), R = Math.max(...all.map(q => q.x + q.w)), u = clamp(n.w * k / 1100, .6, 1.6), px = Math.min(12.5 * u, gap * .5), held = lit() && lit() !== root ? shown(lit()).name : null, many = new Map(), used = new Map(), labels = [];
   for (const a of n.arrows) if (a.kind === 'next') for (const v of [a.a.name + '\na', a.b.name + '\nb']) many.set(v, (many.get(v) || 0) + 1);
-  const port = (c, t) => { const key = c.name + '\n' + t, j = used.get(key) || 0, q = box(c); used.set(key, j + 1); return q.x + q.w * (j + .5) / many.get(key) * (many.get(key) > 1 ? 1 : .5); };
+  const port = (c, t) => { const key = c.name + '\n' + t, j = used.get(key) || 0, q = box(c); used.set(key, j + 1); return q.x + q.w * (j + .5) / many.get(key) * (many.get(key) > 1 ? 1 : .5); }, between = new Map();
+  for (const w of n.arrows) if (w.kind === 'next') { w.way = {A: box(w.a), xb: port(w.b, 'b'), pa: port(w.a, 'a')}; const row = w.a.card.y; between.set(row, [...(between.get(row) || []), w.way]); }
+  for (const ways of between.values()) bandWays(ways, 11 * u);
   for (const arrow of n.arrows) {
     const {g: l, kind, lane: no, a, b} = arrow, A = box(a), B = box(b), key = layerKey(l), on = picked() === key || layerOver === key, mine = held && (l.from === held || l.to === held), quiet = !on && (picked() || held && !mine), hue = kind === 'up' ? P.turn : on || mine ? P.hue : P.soft; let pts, at;
-    if (kind === 'next') { const xb = port(b, 'b'), pa = port(a, 'a'), xa = xb >= A.x + 12 && xb <= A.x + A.w - 12 ? xb : pa, ya = A.y + A.h, y = ya + gap * .3; pts = Math.abs(xa - xb) < 3 ? [[xb, ya], [xb, B.y]] : [[xa, ya], [xa, y], [xb, y], [xb, B.y]]; at = [xb, xa === xb ? (ya + B.y) / 2 : ya + gap * .62, (many.get(b.name + '\nb') > 1 ? B.w / many.get(b.name + '\nb') : B.x + B.w - xb) - 16 * u]; }
+    if (kind === 'next') { const {xa, xb, turn} = arrow.way, ya = A.y + A.h, y = ya + gap * turn; pts = Math.abs(xa - xb) < 3 ? [[xb, ya], [xb, B.y]] : [[xa, ya], [xa, y], [xb, y], [xb, B.y]]; at = [xb, xa === xb ? (ya + B.y) / 2 : ya + gap * .62, (many.get(b.name + '\nb') > 1 ? B.w / many.get(b.name + '\nb') : B.x + B.w - xb) - 16 * u]; }
     else {
       const up = kind === 'up', x = up ? L - lane * (no + .8) : R + lane * (no + .8), out = up ? a.card.first : a.card.last, into = up ? b.card.first : b.card.last, ea = up ? A.x : A.x + A.w, eb = up ? B.x : B.x + B.w, f = (no + 1) / 6, ya = up ? A.y - gap * (.2 + no * .08) : A.y + A.h + gap * (.12 + no * .06), yb = up ? B.y + B.h + gap * (.86 - no * .06) : B.y - gap * (.14 + no * .06), h1 = A.y + A.h * (up ? .5 - f * .4 : .5 + f * .4), h2 = B.y + B.h * (up ? .5 + f * .4 : .5 - f * .4), xa = A.x + A.w * (up ? .04 + no * .03 : .96 - no * .03), xb = B.x + B.w * (up ? .04 + no * .03 : .96 - no * .03);
       const from = out ? [[ea, h1], [x, h1]] : [[xa, up ? A.y : A.y + A.h], [xa, ya], [x, ya]], to = into ? [[x, h2], [eb, h2]] : [[x, yb], [xb, yb], [xb, up ? B.y + B.h : B.y]]; pts = [...from, ...to]; at = [x, (from[from.length - 1][1] + to[0][1]) / 2, 0];
