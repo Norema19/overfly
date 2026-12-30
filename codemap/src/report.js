@@ -2,7 +2,7 @@
    that ends where it begins, and hotspots as numbers on the parts they are in: `route.of` says that a route is one of these. ---- */
 let reported = null, reportAt = {tab: '', cycle: null, ring: 0};
 function report() {
-  if (reported && reported.root === root) return reported; const r = REPORT.make({nodes: M.nodes, edges: M.edges, text: p => M.sources[p], test: p => REPORT.SIDE.test(p) || !N.has(p), history: M.history || null});
+  if (reported && reported.root === root) return reported; const r = REPORT.make({nodes: M.nodes, edges: M.edges, text: p => M.sources[p], gone: p => !N.has(p), history: M.history || null});
   reportAt = {tab: '', cycle: null, ring: 0}; return reported = Object.assign(r, {root});
 }
 const reportOn = () => routing && $('panel').classList.contains('report'), lastOf = id => id.split('/').pop() || root.name;
@@ -29,7 +29,7 @@ function reportList() {
       const say = REPORT.whyHot(f, h), keys = ['users', 'loc', 'changes'], b = row(N.get(f.id), plainPath(f.path).split('/').slice(-2).join('/'), '', i + 1), box = el('div', {className: 'hotrow'}, pointing(b, N.get(f.id))); b.title = f.path; b.lastChild.append(...say.flatMap((t, j) => [...(j ? [', '] : []), el(f.why.includes(keys[j]) ? 'strong' : 'span', {textContent: t})]));
       if (f.long && N.get(f.long.id)) box.append(el('button', {className: 'inner', textContent: 'Its longest function: ' + f.long.name + ', ' + words(f.long.loc, 'line'), onclick: () => go(N.get(f.long.id))})); return box;
     }));
-    fine('Bright is what a file stands out in: used by ' + words(r.cut.users, 'other file') + ' or more, ' + words(r.cut.loc, 'line') + ' or more' + (h ? ', changed ' + words(r.cut.changes, 'time') + ' or more. Changes are counted in ' + words(h.commits, 'commit') + ' ' + REPORT.span(h) + (h.part ? ', because the copy of the project here has no older ones' : '') + '.' : '. How often files change is not known here, because git could not tell.') + ' Best guesses, tests and examples do not count. It says where to look, not that the code is bad.');
+    fine('Bright is what a file stands out in: used by ' + words(r.cut.users, 'other file') + ' or more, ' + words(r.cut.loc, 'line') + ' or more' + (h ? ', changed ' + words(r.cut.changes, 'time') + ' or more. Changes are counted in ' + words(h.commits, 'commit') + ' ' + REPORT.span(h) + (h.part ? ', because the copy of the project here has no older ones' : '') + '.' : '. How often files change is not known here, because git could not tell.') + ' ' + (r.left === 'without tests' ? 'Best guesses and tests' : 'Best guesses, tests and examples') + ' do not count. It says where to look, not that the code is bad.');
     return void dirty();
   }
   reportMarks(); const open = c => () => { reportAt.cycle = c; reportAt.ring = 0; reportCycle(true); }, line = (c, name, about) => { const b = el('button', {className: 'row', title: c.files.join('\n'), onclick: open(c)}, el('b', {textContent: name}), el('span', {textContent: about})); return pointing(b, N.get(c.files[0])); };
@@ -37,7 +37,7 @@ function reportList() {
   if (r.cycles.length) part(body, 'Files', r.cycles.length + '', ...reportRows(r.cycles, c => line(c, ringSay(c.rings[0].files), (c.files.length > c.rings[0].files.length ? words(c.files.length, 'file') + ' that all lead to each other' : words(c.files.length, 'file')) + (c.byImport && c.firm !== REPORT.TYPES && (c.firm === REPORT.TOP ? c.top : c.run) < c.files.length ? ', ' + (c.firm === REPORT.TOP ? c.top + ' of them while loading' : c.run + ' of them when the code runs') : !c.byImport || c.firm === REPORT.TOP ? '' : c.firm === REPORT.TYPES ? ', only by types' : ', not while loading'))));
   if (r.folders.length) part(body, 'Folders', r.folders.length + '', ...reportRows(r.folders, c => line(c, c.files.length > 4 ? words(c.files.length, 'folder') + ', such as ' + ringSay(c.rings[0].files) : ringSay(c.rings[0].files), 'in ' + (c.at ? plainPath(c.at) : root.name))));
   if (r.maybe.length) part(body, 'Perhaps', r.maybe.length + '', note('Only a cycle if a best guess is right.'), ...reportRows(r.maybe.map(m => ({files: m.files, rings: [m], guess: true})), c => line(c, ringSay(c.files), words(c.files.length, 'file')), 5));
-  const c = M.project.calls || {}; fine('Read from the code of ' + words(r.files, 'file') + ', without tests and examples. ' + (c.unknown ? 'This project has ' + words(c.unknown, 'call') + ' that could not be followed, and what is only tied together while the code runs does not show either.' : 'What is only tied together while the code runs does not show.')); dirty();
+  const c = M.project.calls || {}; fine('Read from the code of ' + words(r.files, 'file') + ', ' + r.left + '. ' + (c.unknown ? 'This project has ' + words(c.unknown, 'call') + ' that could not be followed, and what is only tied together while the code runs does not show either.' : 'What is only tied together while the code runs does not show.')); dirty();
 }
 /* One group: its short cycles, one at a time, each step with the line that proves it. */
 function reportCycle(move) {

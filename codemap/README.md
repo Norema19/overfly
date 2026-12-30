@@ -166,7 +166,7 @@ The route is read from the code, not from a run: it is a way the code can go, no
 
 The changes come from git: how many commits changed the file in the year before the last commit. Commits that touch more than 100 files are left out. Only the numbers are kept, no names and no messages. Without git, the other two ways are left.
 
-Tests, examples and documentation do not count, and neither do best guesses.
+Tests and benchmarks do not count, and neither do best guesses. Folders beside the code with examples or documentation do not count either, unless nearly all of the code is in them.
 
 To have it as text, for instance to compare two versions:
 

@@ -10,7 +10,16 @@
  */
 const REPORT = (() => {
   const USES = new Set(['imports', 'calls', 'references', 'extends']), BYIMPORT = /^(python|javascript|typescript|tsx|jsx|c|cpp)$/, HEADERS = /^(c|cpp)$/;
-  const SIDE = /(^|[\/_.-])(tests?|specs?|__tests__|testing|examples?|benchmarks?|docs?|samples?|e2e|fixtures?|mocks?)([\/_.-]|$)|Tests?(\/|\.\w+$)|(^|\/)conftest\.py$/;
+  const TESTS = /(^|[\/_.-])(tests?|specs?|__tests__|testing|e2e|fixtures?|mocks?)([\/_.-]|$)|Tests?(\/|\.\w+$)|(^|\/)(conftest\.py$|benchmarks?\/)/, ASIDE = /(^|[_.-])(examples?|docs?|samples?)([_.-]|$)/, CODE = /^(src|lib|app|main)$/;
+  /* What is left out: tests, and the folders beside the code with examples and documentation. A word such as "samples" says that only of a folder
+   * beside the code. Inside the code it is a name like any other: org/springframework/samples, or the page app/docs. Nearly all of the code can
+   * also be examples, and then those are what the report is about. What stands under src/main is never a test, unless src itself is in a folder of tests. */
+  function side(nodes) {
+    const files = nodes.filter(n => n.kind === 'file'), packs = new Set(files.filter(n => /(^|\/)__init__\.pyi?$/.test(n.path)).map(n => n.path.split('/').slice(0, -1).join('/')));
+    const isTest = p => { const i = ('/' + p).indexOf('/src/main/'); return TESTS.test(i < 0 ? p : p.slice(0, i)); }, beside = p => { const s = p.split('/').slice(0, -1); for (let i = 0; i < s.length && !CODE.test(s[i]); i++) { if (i && packs.has(s.slice(0, i).join('/'))) return false; if (ASIDE.test(s[i])) return true; } return false; };
+    let all = 0, code = 0; for (const n of files) if (!isTest(n.path)) { all += n.loc || 0; if (!beside(n.path)) code += n.loc || 0; }
+    const only = code < all / 10; return {only, test: p => isTest(p) || !only && beside(p)};
+  }
   /* How firm a step is. At the top: it runs when the file is loaded. Further down: only when that code runs. Only types: gone when it runs. */
   const TOP = 3, LATER = 2, TYPES = 1;
   function firmness(lines, line, language, inside) {
@@ -72,7 +81,7 @@ const REPORT = (() => {
   }
 
   /* The files that count, each with its length and its longest function. */
-  function measure({nodes, text, test = p => SIDE.test(p)}) {
+  function measure({nodes, text, test = side(nodes).test}) {
     const byId = new Map(nodes.map(n => [n.id, n])), files = new Map(), fileOf = id => { const i = id.indexOf('#'); return i < 0 ? id : id.slice(0, i); }, held = new Map(), linesOf = p => { if (!held.has(p)) held.set(p, (text(p) || '').split('\n')); return held.get(p); };
     for (const n of nodes) if (n.kind === 'file' && !(n.change && (n.change === 'removed' || n.change.s === 'removed')) && !test(n.path)) files.set(n.id, {id: n.id, path: n.path, loc: n.loc || 0, language: n.language, users: new Set(), long: null});
     /* Rust: tests stand inside the file they test, so they are left out one by one. */
@@ -81,7 +90,8 @@ const REPORT = (() => {
     return {byId, files, fileOf, linesOf, inTests};
   }
   /* data: nodes and edges of the map. text(path): the code. test(path): left out. history: {files: {path: changes}} or nothing. */
-  function make({nodes, edges, text, test = p => SIDE.test(p), history = null}) {
+  function make({nodes, edges, text, gone = () => false, history = null}) {
+    const beside = side(nodes), test = p => beside.test(p) || gone(p);
     const {byId, files, fileOf, linesOf, inTests} = measure({nodes, text, test});
     const sure = new Map([...files.keys()].map(id => [id, new Map()])), all = new Map([...files.keys()].map(id => [id, new Map()])), firm = new Map();
     const put = (net, a, b, step, f, isSure) => { let l = net.get(a).get(b); if (!l) net.get(a).set(b, l = {from: a, to: b, count: 0, firm: f, sure: isSure, at: step}); l.count++; if (isSure && !l.sure) { l.sure = true; l.at = step; } else if (f > l.firm && isSure === l.sure) l.at = step; l.firm = Math.max(l.firm, f); };
@@ -120,7 +130,7 @@ const REPORT = (() => {
     for (const [k, least] of WAYS) { const v = list.map(f => f[k]).sort((a, b) => b - a); cut[k] = Math.max(least, v[Math.min(v.length, first) - 1] || 0); }
     const rank = {}; for (const [k] of WAYS) { const v = list.map(f => f[k]).sort((a, b) => a - b); rank[k] = x => { let lo = 0, hi = v.length; while (lo < hi) { const m = lo + hi >> 1; if (v[m] < x) lo = m + 1; else hi = m; } return lo / v.length; }; }
     const hot = list.map(f => ({...f, why: WAYS.filter(([k]) => f[k] >= cut[k]).map(([k]) => k)})).filter(f => f.why.length > 1).map(f => ({...f, sum: WAYS.reduce((s, [k]) => s + rank[k](f[k]), 0)})).sort((a, b) => b.why.length - a.why.length || b.sum - a.sum || (a.path < b.path ? -1 : 1));
-    return {files: files.size, cycles: found, folders, maybe: guessed, hot, cut, first, history: history ? {commits: history.commits, since: history.since, until: history.until, part: history.part} : null};
+    return {files: files.size, left: beside.only ? 'without tests' : 'without tests and examples', cycles: found, folders, maybe: guessed, hot, cut, first, history: history ? {commits: history.commits, since: history.since, until: history.until, part: history.part} : null};
   }
 
   const several = (n, one, many = one + 's') => n.toLocaleString('en') + ' ' + (n === 1 ? one : many);
@@ -136,7 +146,7 @@ const REPORT = (() => {
   const span = h => h.since.slice(0, 7) === h.until.slice(0, 7) ? `in ${h.until.slice(0, 7)}` : `from ${h.since.slice(0, 10)} to ${h.until.slice(0, 10)}`;
   /* All of it as text, for a terminal, a file or an AI. */
   function told(r, name, text, unknown) {
-    const out = [`# Cycles and hotspots of ${name}`, '', `Read from the code of ${several(r.files, 'file')}, without tests and examples.${unknown ? ` ${several(unknown, 'call')} could not be followed, so a cycle can be missing.` : ''}`], code = s => ((text(s.at.id.split('#')[0]) || '').split('\n')[s.at.line - 1] || '').trim().slice(0, 140);
+    const out = [`# Cycles and hotspots of ${name}`, '', `Read from the code of ${several(r.files, 'file')}, ${r.left}.${unknown ? ` ${several(unknown, 'call')} could not be followed, so a cycle can be missing.` : ''}`], code = s => ((text(s.at.id.split('#')[0]) || '').split('\n')[s.at.line - 1] || '').trim().slice(0, 140);
     const ring = x => x.steps.flatMap(s => [`- ${s.from} -> ${s.to}${s.sure ? '' : '  [only a best guess]'}`, `  ${s.at.id.split('#')[0]}:${s.at.line}  \`${code(s).replace(/`/g, "'")}\`${s.count > 1 ? `  and ${several(s.count - 1, 'more place')}` : ''}`]), most = (list, n) => list.length > n ? ['', `... and ${list.length - n} more of these`] : [];
     out.push('', `## Files in a cycle: ${r.cycles.length || 'none'}`); r.cycles.slice(0, 15).forEach((c, i) => out.push('', `### ${i + 1}. ${several(c.files.length, 'file')}`, '', means(c), '', ...(c.files.length > c.rings[0].files.length ? [`All of them lead to each other. The first of ${several(c.rings.length, 'short cycle')} in it:`, ''] : []), ...ring(c.rings[0]))); out.push(...most(r.cycles, 15));
     out.push('', `## Folders in a cycle: ${r.folders.length || 'none'}`); r.folders.slice(0, 15).forEach((c, i) => out.push('', `### ${i + 1}. ${several(c.files.length, 'folder')} in ${c.at || name}`, '', ...ring(c.rings[0]))); out.push(...most(r.folders, 15));
@@ -146,6 +156,6 @@ const REPORT = (() => {
     return out.join('\n') + '\n';
   }
   const ofMap = data => { const text = p => data.sources[p]; return told(make({nodes: data.nodes, edges: data.edges, text, history: data.history}), data.project.name, text, data.project.calls.unknown); };
-  return {make, lengths: m => measure(m).files, ofMap, means, whyHot, span, several, TOP, LATER, TYPES, SIDE};
+  return {make, lengths: m => measure(m).files, side, ofMap, means, whyHot, span, several, TOP, LATER, TYPES};
 })();
 module.exports = REPORT;
