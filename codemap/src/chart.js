@@ -7,7 +7,7 @@ Object.assign(DRAWN, {
   action: DRAWN.cache, 'Apex action': DRAWN.cache, subflow: 'M2 3H8V8H2ZM8 5.5H11.2V10.5M8.5 10.5H14V14H8.5Z', wait: DRAWN.schedule, collection: 'M2 4H14M4 8H12M6 12H10', transform: 'M2 5H11M8.5 2.5 11 5 8.5 7.5M14 11H5M7.5 8.5 5 11 7.5 13.5', 'error message': 'M8 1.8 14.5 13.8H1.5ZM8 6V9.5M8 11.4V11.9', stage: 'M1.8 5H10.5L14 8 10.5 11H1.8Z', step: 'M1.8 5H10.5L14 8 10.5 11H1.8Z', end: 'M4 4H12V12H4Z', experiment: 'M6 2H10M7 2V6L3 13H13L9 6V2',
 });
 /* What one part can set off: a call, the next step of a flow, or an automation that starts because a record is saved. */
-const SETOFF = new Set(['calls', 'next', 'fires', 'asks', 'sends']);
+const SETOFF = new Set(['calls', 'next', 'fires', 'asks', 'sends', 'readies']);
 /* A description of settings, not program text. */
 const isXml = n => n.language === 'flow' || n.language === 'sfrule';
 

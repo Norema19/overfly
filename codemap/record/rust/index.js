@@ -57,13 +57,15 @@ function prepare(root, command, cwd, dir, o = {}) {
   fs.writeFileSync(shim, `#!/bin/sh
 # Starts one Rust program inside LLDB, and passes on what it prints and how it ends.
 case "$1" in *rustdoctest*) exec "$@";; esac
+[ -n "$CODEMAP_ALONE" ] || CODEMAP_NODE="$NODE_OPTIONS" NODE_OPTIONS= exec ${q(process.execPath)} ${q(path.join(__dirname, 'share.js'))} "$0" "$@"
+export RUST_TEST_THREADS="\${RUST_TEST_THREADS:-1}"
 CODEMAP_WORK=$(mktemp -d ${q(path.join(dir, 'rust-XXXXXX'))}) || exec "$@"
 export CODEMAP_WORK CODEMAP_STOP=${q(stop)} CODEMAP_PYTHONPATH="$PYTHONPATH"
 unset PYTHONPATH PYTHONHOME
 ${q(tool)} --batch --no-lldbinit -o ${q('command script import "' + path.join(__dirname, 'codemap_recorder.py') + '"')} -- "$@" 3>&1 4>&2 >"$CODEMAP_WORK/log" 2>&1 </dev/null
 exit "$(cat "$CODEMAP_WORK/code" 2>/dev/null || echo 1)"
 `, {mode: 0o755});
-  const env = {RUST_TEST_THREADS: process.env.RUST_TEST_THREADS || '1', RUST_TEST_NOCAPTURE: '1'}, own = program(command, cwd), triple = own ? '' : host(cwd);
+  const env = {RUST_TEST_NOCAPTURE: '1'}, own = program(command, cwd), triple = own ? '' : host(cwd);
   if (!own) Object.assign(env, settings(command, cwd));
   if (triple) env[`CARGO_TARGET_${triple.toUpperCase().replace(/[-.]/g, '_')}_RUNNER`] = shim;
   if (!own && !triple) return {error: 'Rust was not found. Install it from https://rustup.rs, or start the map from a terminal where cargo works.'};
@@ -319,4 +321,4 @@ function cargoTests(root, folders = []) {
   }
   return cmds.length ? {cmds, files} : null;
 }
-module.exports = {doing, building, AGAIN, shares, seed, seedFor, unbuilt, rustish, prepare, callRust, mockedCommand, cargoTests, blank, inputs, gives};
+module.exports = {joined: require('./share.js').joined, doing, building, AGAIN, shares, seed, seedFor, unbuilt, rustish, prepare, callRust, mockedCommand, cargoTests, blank, inputs, gives};

@@ -226,7 +226,7 @@ function record(root, command, {cwd = process.cwd(), limit = LIMIT, env: more = 
       /* How the steps of a flow went, one line for each. */
       try { run.said = fs.readFileSync(path.join(dir, 'said.txt'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)); } catch {}
       let refused = ''; try { refused = fs.readFileSync(path.join(dir, 'refused.txt'), 'utf8'); } catch {}
-      free(); const hurt = rs && rs.trouble(); fs.rmSync(dir, {recursive: true, force: true});
+      if (rs) parts.splice(0, parts.length, ...rust.joined(parts)); free(); const hurt = rs && rs.trouble(); fs.rmSync(dir, {recursive: true, force: true});
       parts.sort((a, b) => b.events.length - a.events.length);
       if (late) run.error = `Stopped after ${late / 60000} minutes.`;
       else if (error) run.error = error;

@@ -37,7 +37,7 @@ function openLink(hash, now) {
   const idea = q.get('sketch'), flow = idea || q.get('flow'), drawn = flow && (idea ? sketchesHere() : flowsHere()).find(d => d.key === flow); if (drawn && drawn.parts.length) { if (!mask || mask.d.key !== flow || isSketch(mask.d) !== !!idea) maskOpen(drawn, q.size > 1); if (q.size < 2) return true; } else if (mask) maskClose(); if (taleLink(q, drawn)) return true;
   if (!['in', 'at', 'on', 'show', 'line'].some(key => q.has(key))) return false; const id = q.get('in');
   /* A link into the tests brings them back, for this visit. */
-  if (testsOff && [id, q.get('on'), q.get('show')].some(s => s && !N.has(s) && hiddenParts.some(n => n.id === s))) { testsOff = false; renewMap(M); }
+  if (testsOff && [id, q.get('on'), q.get('show')].some(s => s && !N.has(s) && isHidden(s))) bringTests();
   let n = id ? byLink(id) : root, gone = ''; if (!n) { gone = id; let s = id; while (!n && (s = s.replace(/^~.*~|[.#/]?[^.#/]*$/, ''))) n = N.get(s); n ||= root; }
   if (now) past.length = 0; else remember(); dives = []; pend = 0; fly = null; hot = peeked = null; byKey = false; marked = null; if (lens) lens.grow = 0; lens = null;
   const s = q.get('show') && byLink(q.get('show')); if (s) choose(s); else if (!listing && (n !== root || !now)) choose(null);

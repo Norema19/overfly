@@ -25,7 +25,7 @@ const MENUS = [
     {icon: 'link', name: 'Copy a link', says: 'A link that brings you back to this exact place', key: 'K', go: press('link')}]],
   ['View', [
     {icon: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 8.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7', name: 'Light up', says: 'Keep one kind of part bright and dim the rest', there: () => kindsHere.length > 0, opts: () => [null, ...kindsHere].map(t => ({name: lightName(t), on: only === t, go: () => { if (only !== t) setOnly(t || only); }}))},
-    {icon: 'tests', name: 'Tests', says: 'Show the tests on the map, or only the code', key: 'T', there: () => phrase('tests'), check: () => !testsOff, go: () => toggleTests()}, '-',
+    {icon: 'tests', name: 'Tests', says: 'Show the tests on the map too, or only the code', key: 'T', there: () => phrase('tests'), check: () => !testsOff, go: () => toggleTests()}, '-',
     {icon: 'space', name: 'Space', says: 'Room between the parts', slide: true},
     {icon: 'point', name: 'Pointing', says: 'What pointing at a part does', opts: () => Object.entries(PEEKNAMES).map(([v, name]) => ({name, on: peek === v, go: () => setPeek(v, true)}))},
     {icon: 'tone', name: 'Colors', says: 'Dark or light, warm, cool or with high contrast', opts: () => STYLES.map(([v, name]) => ({name, on: toneName === v, go: () => { pickStyle(v); toneSay(); }}))},
@@ -73,14 +73,14 @@ let onsKey = null;
 function showOns() {
   if (!root) return; const list = [];
   if (simple && !document.body.classList.contains('running')) {
-    if (hiddenParts.length) list.push(['Tests hidden', 'Show the tests again (T)', toggleTests]);
+    if (hiddenParts.length) list.push(['Show tests', 'The tests are not on the map. Bring them back (T)', toggleTests, true]);
     if (only) list.push([upper(((SYS[only] || {}).many || (ROLE[only] || [])[1] || 'one kind')) + ' lit up', 'Show everything again', () => setOnly(only)]);
     if (mask && !alone()) list.push([(isSeq(mask.d) ? 'Sequence: ' : isTime(mask.d) && !onSketch() ? 'Timeline: ' : onSketch() ? 'Sketch, not proven: ' : 'Flow: ') + (mask.d.title.length > 34 ? mask.d.title.slice(0, 33) + '…' : mask.d.title), 'Back to the whole map (Escape)', () => maskClose()]);
     if (tale) list.push([(isStory(tale.d) ? 'Story: ' : 'Answer: ') + (tale.d.title.length > 34 ? tale.d.title.slice(0, 33) + '…' : tale.d.title), isStory(tale.d) ? 'End the story' : 'Close the answer', taleClose]);
     if (route && route.of) list.push([route.marks ? 'Hotspots' : 'A cycle', 'Take the marks off the map (Escape)', reportOff]); else if (route) list.push(['Route', 'Take the route off the map (Escape)', routeOff]);
   }
   const key = list.map(v => v[0]).join(); if (key === onsKey) return; onsKey = key;
-  $('ons').replaceChildren(...list.map(([name, why, off]) => el('button', {className: 'ison', title: why, ariaLabel: name + '. ' + why, onclick: () => { off(); showOns(); cv.focus({preventScroll: true}); }}, el('span', {textContent: name}), el('i', {textContent: '×'}))));
+  $('ons').replaceChildren(...list.map(([name, why, off, add]) => el('button', {className: add ? 'ison calmer' : 'ison', title: why, ariaLabel: name + '. ' + why, onclick: () => { off(); showOns(); cv.focus({preventScroll: true}); }}, el('span', {textContent: name}), ...(add ? [] : [el('i', {textContent: '×'})]))));
 }
 
 /* -- marks and keys: one sheet, with only what is on this map */
@@ -101,8 +101,8 @@ addEventListener('keydown', e => {
   else if (/^[a-z]$/i.test(e.key) && !/[ktlrdxecsnp]/i.test(e.key)) toast('That key does nothing here. Press ? for all keys.');
 });
 
-/* ---- Tips: one short line at the bottom, at the moment it is of use, and each only once. They stand in the empty row beside the
-   zoom buttons, so they cover nothing. ---- */
+/* ---- Tips: one short line at the bottom, at the moment it is of use, and each only once. They stand in the empty row under the
+   map, so they cover nothing. ---- */
 let told = {}, tipsOn = true, coach = null, coachAt = 0, finds = []; try { const v = JSON.parse(localStorage.getItem('codemap-told')); if (v) { tipsOn = v.on !== false; told = v.told || {}; } } catch {}
 function keepTold() { try { localStorage.setItem('codemap-told', JSON.stringify({on: tipsOn, told})); } catch {} if (!tipsOn) coachEnd(); }
 const born = performance.now(), codeOf = n => !n.link && group(n) === 'function' ? n : null;

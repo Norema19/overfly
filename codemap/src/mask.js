@@ -64,7 +64,7 @@ function maskOpen(d, still) {
 const whole2 = () => { whole.k = fitAll(root).k; }, heldView = () => { const a = anchor({x: cx, y: cy, k}); return {...a, n: null, id: a.n.id}; };
 /* Back to the whole map, where it was, or at `n`, a part of the flow. */
 function maskClose(n, line) {
-  if (!mask) return; handOff(true); if (alone()) return void moveTo(fitAll(root)); const {whole: data, was} = mask, ids = n ? n.part && n.part.ids.length ? n.part.ids : [realId(n)] : []; keepShot(); mask = null; sketchTone(false); listing = false; for (const r of data.runs || []) delete r.calls; load(data);
+  if (!mask) return; handOff(true); if (alone()) return void moveTo(fitAll(root)); const {whole: data, was} = mask, ids = n ? n.part && n.part.ids.length ? n.part.ids : [realId(n)] : []; keepShot(); mask = null; sketchTone(false); listing = false; for (const r of data.runs || []) delete r.calls; load(data); if (ids.length && !ids.some(id => N.has(id)) && ids.some(isHidden)) bringTests();
   const a = {...was, n: N.get(was.id) || root}; regain(a); [cx, cy, k] = [a.v.x, a.v.y, a.v.k]; hold(); quiet(); const to = ids.map(id => N.get(id)).find(Boolean); if (to) go(to, line); showOns(); dirty(); return to || null;
 }
 /* Tools that need all of the code leave the flow first. */
@@ -311,7 +311,7 @@ function maskCode(n, rows, bx, y0, i0, lh, e, cw, a, near) {
 }
 
 /* ---- The sidebar ---- */
-const PLAIN = {calls: 'calls', builds: 'makes a', runs: 'runs', asks: 'asks', sends: 'sends to', fires: 'sets off', next: 'goes on to', uses: 'uses'};
+const PLAIN = {calls: 'calls', builds: 'makes a', runs: 'runs', asks: 'asks', sends: 'sends to', fires: 'sets off', next: 'goes on to', readies: 'first runs', 'first runs': 'first runs', 'runs before': 'runs before', uses: 'uses'};
 function stepProof(s, d) {
   if (s.how === 'idea') return ['', ''];
   const more = s.changed ? 'Look again: this code has changed since the flow was saved.' : ''; if (s.how === 'change') return [stateProof(s), more]; if (s.how === 'answer') return ['the answer to ' + stepWord(d) + ' ' + (s.of + 1), more]; if (s.how === 'holds') return ['comes to it in ' + bare(s.at), more]; if (s.how === 'reach') return ['runs then', more]; if (s.how === 'on') return ['goes on there', more]; if (s.how === 'round') return ['the loop starts again', more]; if (s.how === 'picks') return ['reads what was kept there', more]; if (s.how === 'wakes') return ['ends the wait', more]; if (s.how === 'asks') return ['asks for ' + s.detail, more]; if (s.how === 'enter' && s.does === 'person') return ['takes in ' + s.detail, more]; if (s.how === 'enter') return ['answers to ' + (s.detail || 'the ' + s.does), more];

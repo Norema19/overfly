@@ -2,7 +2,7 @@
    on the map or by name. The route is read from the same links as the rest of the map, so it says what can happen, not what did.
    Calls count as near; what only names, imports or holds something is far, so such a step is taken only where no call leads on. ---- */
 let route = null, routing = false;                 /* {from, to, pick, found, at, step, t0}. routing: the sidebar shows it */
-const NEAR = {next: 1, calls: 2, asks: 2, sends: 2, fires: 2, runs: 1, setup: 0, leads: 1, table: 2, touches: 5, stored: 4, hands: 3, points: 6, holds: 6, names: 8, extends: 8, imports: 14};
+const NEAR = {next: 1, calls: 2, asks: 2, sends: 2, readies: 2, fires: 2, runs: 1, setup: 0, leads: 1, table: 2, touches: 5, stored: 4, hands: 3, points: 6, holds: 6, names: 8, extends: 8, imports: 14};
 /* Steps that are no proof that one sets off the other. */
 const LOOSE = new Set(['points', 'holds', 'names', 'extends', 'imports']);
 /* A part stands for itself, whatever copy of it was picked: a field for its table, code beside a table for that code. */
@@ -80,11 +80,11 @@ const siteOf = l => l.e && l.e.sites && l.e.sites[0], lineOf1 = l => { const s =
 const opSay = op => { const w = (op || '').split(' and ').filter(Boolean); return w.length ? listOf(['reads', 'writes', 'deletes'].filter(x => w.includes(x)).concat(w.filter(x => !/^(reads|writes|deletes)$/.test(x)))) : 'uses'; };
 function stepSay(l) {
   const s = siteOf(l), label = s && s.label ? ' ' + s.label : ''; if (isSys(l.a)) return 'leads to'; if (isSys(l.b)) return l.op || 'uses';
-  return {calls: group(l.b) === 'type' ? 'makes a new' : 'calls', asks: 'asks' + label, sends: 'sends a message' + (label ? ' on' + label : ''), fires: 'sets off', next: 'goes on to', hands: 'uses', names: 'uses', extends: 'is a kind of', imports: 'imports', runs: 'is done by', setup: 'starts with', holds: 'has inside', table: opSay(l.op), touches: 'uses', stored: 'is kept in', points: 'points to, by ' + l.op}[l.kind] || 'uses';
+  return {calls: group(l.b) === 'type' ? 'makes a new' : 'calls', asks: 'asks' + label, sends: 'sends a message' + (label ? ' on' + label : ''), fires: 'sets off', readies: 'first has Spring run', next: 'goes on to', hands: 'uses', names: 'uses', extends: 'is a kind of', imports: 'imports', runs: 'is done by', setup: 'starts with', holds: 'has inside', table: opSay(l.op), touches: 'uses', stored: 'is kept in', points: 'points to, by ' + l.op}[l.kind] || 'uses';
 }
 /* The conditions that stand before a call, as the scenarios say them. */
 function stepWhen(l) {
-  if (!l.e || !/^(calls|asks|sends)$/.test(l.kind)) return ''; const all = callsIn(l.a).list.filter(c => c.e === l.e), c = all.length === 1 ? all[0] : null; return c ? c.ctx.filter(x => !/^(asks|sends|maybe)$/.test(x.t)).map(says2).join('; ') : '';
+  if (!l.e || !/^(calls|asks|sends)$/.test(l.kind)) return ''; const all = callsIn(l.a).list.filter(c => c.e === l.e), c = all.length === 1 ? all[0] : null; return c ? c.ctx.filter(x => !/^(asks|sends|readies|maybe)$/.test(x.t)).map(says2).join('; ') : '';
 }
 const routeName = n => isSys(n) ? n.name + (n.mono ? ' ' + n.sub : '') : title(n), routeWhere = n => isSys(n) ? SYS[n.type].one : n.ent ? unitOf(n) + ' in ' + n.store.name : where(n);
 /* In the list a long path is cut to its end, with the service in front. The whole path shows when you point at it. */

@@ -12,7 +12,7 @@ function taleGo(p, steps) {
     const d = flowsHere().find(d => d.key === p.flow); if (!d || !d.parts.length) return toast('That flow is not here any more.', true); if (!mask || mask.d !== d) { maskOpen(d); if (p.step) mask.step = p.step - 1; } else { remember(); hot = null; }
     back(); if (p.step) maskStep(p.step - 1); moveTo(fitAll(root)); talePace(); return dirty();
   }
-  if (!p.at) return; if (mask) { maskClose(); back(); } if (!N.has(p.at) && hiddenParts.some(n => n.id === p.at)) { testsOff = false; renewMap(M); back(); }
+  if (!p.at) return; if (mask) { maskClose(); back(); } if (!N.has(p.at) && isHidden(p.at)) { bringTests(); back(); }
   const n = N.get(p.at); if (!n) return toast(bare(p.at) + ' is not in this code any more.', true); const from = holder(); go(n, p.line); steps ? taleSteps(from, n) : talePace();
 }
 /* Whoever is shown round has to see where they go. The pace is even, and a longer way takes longer than when you go there yourself. */

@@ -172,16 +172,18 @@ details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:1
 #handbar{position:fixed;z-index:4;top:calc(var(--head) + 6px);left:12px;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:5px 6px 5px 14px;background:var(--card);border:1px solid var(--line);border-left:2px solid var(--hue);font-size:13.5px}#handbar[hidden]{display:none}body.open #handbar{max-width:calc(100vw - var(--side) - 24px)}#handsay{color:var(--soft);overflow-wrap:anywhere}#handbar button{height:28px;color:var(--hue);white-space:nowrap}#handbar button:hover{text-decoration:underline}#handbar .go,#handform .go{border:1px solid var(--hue);padding:0 14px}
 #handform{position:fixed;z-index:5;width:min(330px,calc(100vw - 16px));max-height:calc(100dvh - var(--head) - var(--foot) - 16px);overflow:auto;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-top:2px solid var(--hue);font-size:13.5px;line-height:1.45}#handform h3{margin:0 0 8px;font:500 15px/1.3 var(--sans);overflow-wrap:anywhere}#handform label{display:block;margin-bottom:9px;color:var(--soft)}#handform input,#handform textarea{display:block;width:100%;margin-top:3px;padding:6px 8px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font:14px/1.4 var(--sans);resize:vertical}#handform input:focus,#handform textarea:focus{border-color:var(--hue);outline:none}#handform pre{margin:0 0 6px;padding:6px 8px;max-height:90px;overflow:auto;border-left:2px solid var(--hue);color:var(--soft);font:12px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}#handform p{margin:0 0 9px;color:var(--soft);overflow-wrap:anywhere}#handform .bad{color:var(--red)}#handform .end{display:flex;gap:6px 16px;align-items:center}#handform .end button{min-height:32px;color:var(--hue)}.by .byhand{color:var(--turn)}
 @media(max-width:820px){body.open #handbar{max-width:calc(100vw - 24px)}}@media(max-width:520px){#handbar{top:calc(var(--head) + 32px)}}@media(pointer:coarse){#handbar button,#handform .end button{height:40px}}
-#toast{position:fixed;z-index:6;left:50%;bottom:calc(var(--foot) + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:min(720px,calc(100vw - 24px));padding:8px 14px;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--add);font-size:14px}#toast.bad{border-top-color:var(--red)}.undo{flex:none;color:var(--hue);white-space:nowrap;padding:3px 0}.undo:hover{text-decoration:underline}.chg-say .undo{margin-left:auto}
+#toast{position:fixed;z-index:6;left:50%;bottom:calc(var(--foot) + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:min(720px,calc(100vw - 24px));padding:8px 14px;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--add);font-size:14px}body.running #toast{top:54px;bottom:auto}#toast.bad{border-top-color:var(--red)}.undo{flex:none;color:var(--hue);white-space:nowrap;padding:3px 0}.undo:hover{text-decoration:underline}.chg-say .undo{margin-left:auto}
 #tools{position:fixed;z-index:5;top:calc(var(--head) - 1px);width:254px;max-height:calc(100dvh - var(--head) - 8px);overflow:auto;padding:5px;background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--hue);box-shadow:0 12px 32px color-mix(in srgb,var(--shade) 67%,transparent)}
 .tool{display:flex!important;align-items:center;gap:10px;width:100%;height:30px;min-height:0;padding:0 8px;color:var(--soft);font-size:13.5px;white-space:nowrap}.tool:hover,.tool:focus-visible{background:var(--lift);color:var(--ink)}.tool>svg{width:15px;height:15px;color:var(--hue);flex:none;fill:none}.tool b{font-weight:400;font-size:13.5px;margin-right:auto;overflow:hidden;text-overflow:ellipsis}.tool kbd{font:400 11.5px var(--mono);color:var(--dim)}.tool[aria-pressed=true]{box-shadow:inset 2px 0 var(--hue);color:var(--ink)}
 .tick2{width:10px;height:5px;margin:-3px 2px 0 4px;flex:none;text-decoration:none;border:solid transparent;border-width:0 0 1.6px 1.6px;transform:rotate(-45deg)}[aria-checked=true]>.tick2{border-color:var(--hue)}#tools hr{border:0;border-top:1px solid var(--line);margin:5px 3px}#tools select{width:124px;height:23px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:0;font:12.5px var(--sans);padding:0 3px;cursor:pointer}#tools select:hover{border-color:var(--hue)}
 #gap,#tools input[type=range]{-webkit-appearance:none;appearance:none;height:28px;margin:0;background:none;cursor:pointer}#tools input[type=range]{width:124px}#tools input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,var(--hue) var(--at,0%),var(--line) 0)}#tools input::-moz-range-track{height:2px;background:linear-gradient(to right,var(--hue) var(--at,0%),var(--line) 0)}#tools input::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:14px;margin-top:-6px;border:0;border-radius:2px;background:var(--hue)}#tools input::-moz-range-thumb{width:8px;height:14px;border:0;border-radius:2px;background:var(--hue)}
-#menus{display:flex;margin-right:6px}#menus .main{display:flex;align-items:center;gap:4px;margin:0;padding:0 6px 0 10px}#menus svg{width:13px;height:13px;color:var(--dim)}#menus [aria-expanded=true]{background:var(--lift);color:var(--ink)}#ons{display:flex;gap:5px;margin-right:6px}#ons:empty{display:none}.ison{height:24px;padding:0 4px 0 9px;display:flex;align-items:center;gap:5px;white-space:nowrap;border:1px solid var(--hue);color:var(--hue);font-size:12.5px}.ison i{font:400 15px/1 var(--mono);padding:0 3px}.ison:hover{background:var(--lift)}
+#menus{display:flex;margin-right:6px}#menus .main{display:flex;align-items:center;gap:4px;margin:0;padding:0 6px 0 10px}#menus svg{width:13px;height:13px;color:var(--dim)}#menus [aria-expanded=true]{background:var(--lift);color:var(--ink)}#ons{display:flex;gap:5px;margin-right:6px}#ons:empty{display:none}.ison{height:24px;padding:0 4px 0 9px;display:flex;align-items:center;gap:5px;white-space:nowrap;border:1px solid var(--hue);color:var(--hue);font-size:12.5px}.ison i{font:400 15px/1 var(--mono);padding:0 3px}.ison.calmer{border-color:var(--line);padding:0 9px;flex:none}.ison:hover{background:var(--lift)}
 .simple header>.main:not(#chg,#runbtn){display:none}.simple:not(.running) #runbtn{display:none}.simple #link,.simple #depth,.simple #legend,.simple #types,.simple #point,.simple #space,.simple footer #sound,.simple #tone{display:none!important}
-.simple:not(.running) footer{background:none;border:0;pointer-events:none}.simple:not(.running) footer>*{pointer-events:auto}.simple:not(.running) footer>button,.simple:not(.running) #pct{background:var(--bg)}.simple:not(.running) footer>button:hover{background:var(--lift)}.simple:not(.running) #pct{height:31px;line-height:31px}.simple:not(.running) #fill{display:none}
+/* The buttons to move and zoom stand at the top left, so nothing lies over the map. In a narrow window, and with all buttons in the bars, they have the bar at the bottom. */
+#moves{display:flex;align-items:center;flex:none}header>.main{flex:none}header #moves{padding:0 2px 0 4px;border-right:1px solid var(--line)}header #moves button{width:30px;height:39px;display:grid;place-items:center;color:var(--soft);flex:none}header #moves button:hover{background:var(--lift);color:var(--ink)}header #moves button:disabled{opacity:.3;cursor:default;background:none}
+.simple:not(.running) #fill{display:none}@media(min-width:821px){.simple:not(.running) footer{background:none;border:0;pointer-events:none}.simple:not(.running) footer>*{pointer-events:auto}}
 #coach{display:flex;align-items:center;gap:14px;height:28px;margin:0 8px 0 14px;padding:0 4px 0 12px;background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--hue);color:var(--soft);font-size:13.5px;white-space:nowrap;overflow:hidden}#coach span{overflow:hidden;text-overflow:ellipsis}footer #coach button{width:auto;height:26px;display:block;padding:0 2px;color:var(--hue);flex:none}footer #coach button.shut{width:24px;text-align:center;color:var(--dim)}body.running #coach{display:none}
-.simple:not(.running) #hint{left:240px;bottom:1px;transform:none;height:28px;padding:0 12px;line-height:26px;font-size:13.5px;border-left:2px solid var(--hue);max-width:calc(100vw - 250px);overflow:hidden;text-overflow:ellipsis}
+.simple:not(.running) #hint{left:14px;bottom:2px;transform:none;height:28px;padding:0 12px;line-height:26px;font-size:13.5px;border-left:2px solid var(--hue);max-width:calc(100vw - 28px);overflow:hidden;text-overflow:ellipsis}
 @media(max-width:820px){
   .edpath{display:none}.edfoot{flex-wrap:wrap}#edit .edsay{flex:1 0 100%}
   footer{flex-wrap:wrap}#fill{order:-1;flex:0 0 100%;height:38px;border-bottom:1px solid var(--line)}#fill:not(:has(>:not([hidden]))){display:none}body.running #fill:has(#rnav[hidden]){display:none}#types,#rnav{border-left:0}#types button{height:29px}#space{margin-left:auto}#grip{display:none!important}
@@ -191,7 +193,7 @@ details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:1
   #hint{bottom:calc(var(--foot) + 12px)}body.open #hint{display:none}#panel.steps{height:54dvh}.steps .top{padding-top:9px;padding-bottom:7px}.steps .top p{display:none}.steps h2{font-size:18px;margin-top:2px}
 }
 @media(max-width:860px) and (min-width:521px){#side span,#list span,#chg span,#tests span,#route span{display:none}}@media(max-width:600px) and (min-width:521px){#find{width:96px;min-width:0}}
-@media(max-width:520px){#link{display:none}#gap{width:60px}footer #pct{display:none}footer #sound.waits{width:40px;padding:0;display:grid}#sound.waits span{display:none}header{flex-wrap:wrap;height:88px}#find{flex:1;border:0;height:44px;margin:0;order:-2}.main{order:-1;height:44px;margin:0!important;padding:0 12px}#trail{flex:0 0 100%;border-top:1px solid var(--line)}#trail button{height:42px}#q{font-size:16px}#side span,#list span,#chg span,#tests span,#route span,#model span,#legend{display:none!important}#hits{left:0;top:44px}}
+@media(max-width:520px){#link{display:none}#gap{width:60px}footer #pct{display:none}footer #sound.waits{width:40px;padding:0;display:grid}#sound.waits span{display:none}header{flex-wrap:wrap;height:88px}#find{flex:1;border:0;height:44px;margin:0;order:-2}.main{order:-1;height:44px;margin:0!important;padding:0 12px}#trail{flex:0 0 100%;border-top:1px solid var(--line)}#trail button{height:42px}#q{font-size:16px}#side span,#list span,#chg span,#tests span,#route span,#model span,#legend{display:none!important}#hits{left:0;top:44px}.simple #find{flex:1 1 90px;min-width:0}.simple #menus{order:-1;margin:0}.simple #menus .main{padding:0 4px 0 8px}.simple #trail{flex:1 1 60%;order:0}.simple #ons{order:1}}
 @media(pointer:coarse){header{min-height:48px}.main,#find{height:40px}footer button,#space,#depth{height:43px}footer button{width:40px}.row{min-height:44px}}
 @media(max-width:820px){.simple:not(.running) #hint,#coach{position:fixed;left:8px;bottom:calc(var(--foot) + 6px);margin:0;max-width:calc(100vw - 16px)}#coach{white-space:normal;height:auto;min-height:32px}#key{grid-template-columns:auto auto}}
 @media(max-width:820px){#panel.story .top p{display:none}}@media(max-width:640px){#key{grid-template-columns:1fr}#key span{white-space:normal}#ons{order:1}}
@@ -222,12 +224,14 @@ details{font-size:13px;color:var(--soft)}details pre{white-space:pre-wrap;font:1
 <aside id="panel" aria-label="Details" hidden></aside>
 <div id="grip" role="separator" aria-orientation="vertical" aria-label="Width of the sidebar" title="Drag to change the width, double click to reset"></div>
 <footer>
+  <div id="moves" role="group" aria-label="Move and zoom">
   <button id="back" aria-label="Back to the previous place" title="Back (Ctrl+[)"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
   <button id="fwd" aria-label="Forward again" title="Forward (Ctrl+])"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   <button id="all" aria-label="Show the whole project" title="Whole project"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <button id="out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
   <div id="pct" title="How large this place is shown. At 100% all of it fits the screen"></div>
   <button id="in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
   <div id="depth" aria-hidden="true"></div>
   <div id="coach" role="status" hidden></div>
   <div id="fill"><div id="types" role="group" aria-label="Show only one type" hidden></div></div>
@@ -1381,7 +1385,7 @@ function byIndent(n, s, pos) {
   return [...up.reverse(), ...out];
 }
 const says2 = c => says3({...c, s: tidy(c.s || '', 64)});
-const says3 = c => c.t === 'asks' ? 'over the network' + (c.s ? ': ' + c.s : '') : c.t === 'sends' ? 'once the message is read' + (c.s ? ' from ' + c.s : '') : c.t === 'if' ? (c.not ? 'only unless ' : 'only if ') + c.s : c.t === 'else' ? c.s ? 'otherwise, so not: ' + c.s : 'only in the other case' : c.t === 'loop' ? /^(do|loop)?$/.test(c.s) ? 'repeats' : 'repeats: ' + c.s : c.t === 'case' ? 'only for case ' + c.s : c.t === 'error' ? 'only after an error' + (c.s ? ': ' + c.s : '') : c.t === 'later' ? 'in an inner function, so only once that is called' : c.t === 'maybe' ? 'can be skipped by what stands before it' : c.t === 'end' ? 'at the very end' : 'at the same time as the rest';
+const says3 = c => c.t === 'readies' ? 'Spring runs it first' + (c.s ? ', ' + c.s : '') : c.t === 'asks' ? 'over the network' + (c.s ? ': ' + c.s : '') : c.t === 'sends' ? 'once the message is read' + (c.s ? ' from ' + c.s : '') : c.t === 'if' ? (c.not ? 'only unless ' : 'only if ') + c.s : c.t === 'else' ? c.s ? 'otherwise, so not: ' + c.s : 'only in the other case' : c.t === 'loop' ? /^(do|loop)?$/.test(c.s) ? 'repeats' : 'repeats: ' + c.s : c.t === 'case' ? 'only for case ' + c.s : c.t === 'error' ? 'only after an error' + (c.s ? ': ' + c.s : '') : c.t === 'later' ? 'in an inner function, so only once that is called' : c.t === 'maybe' ? 'can be skipped by what stands before it' : c.t === 'end' ? 'at the very end' : 'at the same time as the rest';
 
 /* Every call in one part, in the order in which it happens. */
 const NOTCALL = /^(if|for|while|switch|return|catch|function|await|new|sizeof|typeof|super|assert|not|and|or|in|is|elif|except|print|when|match|with|func|fn|fun|def|lambda|yield|throw|raise|else|do|foreach|using|lock|fixed|defined|isset|empty|array|list|echo|unset|import|require|include|void|make|len|append|panic|guard|let|var|case|init|self|this|cls|delete|instanceof|int|str|bool|float|dict|set|tuple|string|byte|char|double|long|isinstance|hasattr|getattr|Some|Ok|Err|None)$/;
@@ -2076,7 +2080,7 @@ function ends(n) {
   (function walk(m) { for (const e of m.outs) if (!inside(e.b, n)) add(out, e.b, e); for (const e of m.ins) if (!inside(e.a, n)) add(into, e.a, e); m.kids.forEach(walk); })(n);
   return n.ends = {out, into};
 }
-const VERB = {calls: ['calls', 'called by'], imports: ['imports', 'imported by'], extends: ['extends', 'extended by'], references: ['mentions', 'mentioned by'], keeps: ['implements', 'implemented by'], swaps: ['overrides', 'overridden in'], fits: ['fits', 'fitted by'], next: ['goes on to', 'comes after'], fires: ['sets off', 'set off by'], asks: ['asks', 'asked by'], sends: ['sends messages to', 'gets messages from'], points: ['points to', 'pointed at by'], holds: ['holds', 'held by']}, ORDER = ['extends', 'holds', 'points', 'asks', 'sends', 'next', 'calls', 'fires', 'imports', 'references'];
+const VERB = {calls: ['calls', 'called by'], imports: ['imports', 'imported by'], extends: ['extends', 'extended by'], references: ['mentions', 'mentioned by'], keeps: ['implements', 'implemented by'], swaps: ['overrides', 'overridden in'], fits: ['fits', 'fitted by'], next: ['goes on to', 'comes after'], fires: ['sets off', 'set off by'], asks: ['asks', 'asked by'], sends: ['sends messages to', 'gets messages from'], readies: ['first runs', 'runs before'], points: ['points to', 'pointed at by'], holds: ['holds', 'held by']}, ORDER = ['extends', 'holds', 'points', 'asks', 'sends', 'readies', 'next', 'calls', 'fires', 'imports', 'references'];
 const verb = (kinds, dir) => VERB[ORDER.find(x => kinds.has(x)) || 'references'][dir];
 function strongest(n) { if (n.strong) return n.strong; const {out, into} = ends(n); return n.strong = [...[...out.values()].map(v => ({...v, dir: 0})), ...[...into.values()].map(v => ({...v, dir: 1}))].filter(v => v.n.kind !== 'block').map(v => ({...v, verb: verbTo(n, v.n, v.kinds, v.dir)})).sort((a, b) => b.count + 40 * b.kinds.has('extends') + 3 * b.kinds.has('calls') - a.count - 40 * a.kinds.has('extends') - 3 * a.kinds.has('calls')); }
 function shown(n) { let best = n; for (let p = n; p; p = p.parent) if (p !== root && p.parent && opened(p.parent) <= .5) best = p.parent; return best; }
@@ -2139,7 +2143,7 @@ function drawRiders(closed) {
 const wide = () => innerWidth > 820, foot = () => FOOTH;
 /* The heights of the two bars, as they are on this screen, and the width of the sidebar, which you can drag. */
 let TOPH = 40, FOOTH = 32, sideW = 340; const SIDE0 = Math.round(clamp(innerWidth * .23, 340, 440));
-function bars() { TOPH = document.querySelector('header').offsetHeight; FOOTH = document.querySelector('footer').offsetHeight; const s = document.documentElement.style; s.setProperty('--head', TOPH + 'px'); s.setProperty('--foot', FOOTH + 'px'); }
+function bars() { const m = $('moves'), at = document.querySelector(document.body.classList.contains('simple') && wide() ? 'header' : 'footer'); if (m.parentNode !== at) at.prepend(m); TOPH = document.querySelector('header').offsetHeight; FOOTH = document.querySelector('footer').offsetHeight; const s = document.documentElement.style; s.setProperty('--head', TOPH + 'px'); s.setProperty('--foot', FOOTH + 'px'); }
 function setSide(w) { sideW = Math.round(clamp(w, 260, Math.max(260, Math.min(640, innerWidth * .5)))); document.documentElement.style.setProperty('--side', sideW + 'px'); }
 const atWhole = () => !act && !fly && trailKey === root && Math.abs(k / whole.k - 1) < .02;
 /* The sidebar came, went or changed its width: a view of the whole project takes the room there is now. */
@@ -2683,9 +2687,9 @@ function sysParts(body, n) {
 }
 
 /* ---- Several services on one map. Each is a part of its own; what goes from one to another goes over the network or through a
-   queue, never by a plain call, so those wires have the colour of what they cross. ---- */
-const OVER = {asks: 'sOut', sends: 'sQueue'}, CROSSES = new Set(Object.keys(OVER)), served = new Map();
-const crossing = (e, site) => (e.kind === 'sends' ? 'message on ' : '') + (site.label || (e.kind === 'sends' ? 'a queue' : 'a request'));
+   queue, never by a plain call, so those wires have the colour of what they cross. So has what Spring runs before a request is handled. ---- */
+const OVER = {asks: 'sOut', sends: 'sQueue', readies: 'sIn'}, CROSSES = new Set(Object.keys(OVER)), served = new Map();
+const crossing = (e, site) => e.kind === 'readies' ? 'Spring runs it first' + (site.label ? ', ' + site.label : '') : (e.kind === 'sends' ? 'message on ' : '') + (site.label || (e.kind === 'sends' ? 'a queue' : 'a request'));
 /* The folder that each service stands in. Folders that hold nothing but one other folder are joined later, so this is known first. */
 function servedBy(data) { served.clear(); for (const s of data.services || []) { const n = nodes.find(n => n.kind === 'folder' && n.path === s.dir); if (n) served.set(n.id, s); } }
 function nameServices() {
@@ -2702,7 +2706,7 @@ Object.assign(DRAWN, {
   action: DRAWN.cache, 'Apex action': DRAWN.cache, subflow: 'M2 3H8V8H2ZM8 5.5H11.2V10.5M8.5 10.5H14V14H8.5Z', wait: DRAWN.schedule, collection: 'M2 4H14M4 8H12M6 12H10', transform: 'M2 5H11M8.5 2.5 11 5 8.5 7.5M14 11H5M7.5 8.5 5 11 7.5 13.5', 'error message': 'M8 1.8 14.5 13.8H1.5ZM8 6V9.5M8 11.4V11.9', stage: 'M1.8 5H10.5L14 8 10.5 11H1.8Z', step: 'M1.8 5H10.5L14 8 10.5 11H1.8Z', end: 'M4 4H12V12H4Z', experiment: 'M6 2H10M7 2V6L3 13H13L9 6V2',
 });
 /* What one part can set off: a call, the next step of a flow, or an automation that starts because a record is saved. */
-const SETOFF = new Set(['calls', 'next', 'fires', 'asks', 'sends']);
+const SETOFF = new Set(['calls', 'next', 'fires', 'asks', 'sends', 'readies']);
 /* A description of settings, not program text. */
 const isXml = n => n.language === 'flow' || n.language === 'sfrule';
 
@@ -3319,7 +3323,7 @@ function runTests(has, keep = () => true, {most = 40, at: near = null} = {}) {
   return tests;
 }
 const runPast = () => { try { return JSON.parse(localStorage.getItem('codemap-runs:' + root.name) || '[]'); } catch { return []; } };
-const SLOWRUST = 'Rust is recorded with a debugger that stops at every line, which is many times slower than a normal run: a few hundred small tests can take minutes. Name one test to keep it short.', isCargo = c => /(^|[\s;&|/])cargo\s/.test(c);
+const SLOWRUST = 'Rust is recorded with a debugger that stops at every line, which is many times slower than a normal run: a few hundred small tests can take a minute or more. Name one test to keep it short.', isCargo = c => /(^|[\s;&|/])cargo\s/.test(c);
 /* Whether the run itself went wrong. An error that the code handled is no failure: the program ended well. Without an exit code, as in a
    run that was stopped, it is not known. */
 const runBad = run => run.exit !== 0 || (run.said || []).some(d => d.ok === false);
@@ -3332,11 +3336,11 @@ async function runCommand(command) {
   (M.runs = M.runs || []).push(run); runShow(run);
 }
 function runShow(run) {
-  runBuild(); $('dock').classList.remove('both'); $('rsug').hidden = true; $('rcmd').blur(); $('rform').hidden = true; sceneHide(); own = null; if (!run.calls) readRun(run); R = run; remember(); hot = marked = null; listing = false; choose(null);
+  runBuild(); $('dock').classList.remove('both'); $('rsug').hidden = true; $('rcmd').blur(); $('rform').hidden = true; sceneHide(); own = null; if (!run.pair) testsRan(run); if (!run.calls) readRun(run); R = run; remember(); hot = marked = null; listing = false; choose(null);
   act = {real: run, list: run.calls, i: 0, on: false, t0: 0, depth: 0, stop: null, given: new Map(), said: new Map(), top: run.calls[0], m: 0, over: !!run.pair};
   document.body.classList.add('running'); $('dock').hidden = false; $('rbody').hidden = $('rnav').hidden = false; $('rcard').hidden = cardOff; $('dock').classList.toggle('two', !!run.pair); $('rcard').classList.toggle('two', !!run.pair); $('rpair').hidden = !run.pair; $('rcmp').hidden = !!(run.read || run.pair) || !(runLive() || (M.runs || []).some(r => r !== run && r.events && r.events.length)); $('rback').textContent = ''; if (run.pair) pairBar(); $('rout').hidden = !(run.pair || [run]).some(r => r.output); $('rout').textContent = run.pair ? 'What they printed' : 'What it printed'; $('rfail').hidden = !run.failed || !runBad(run); ownButton(run); $('rfail').style.color = 'var(--red)'; $('rcmd').value = run.command || ''; $('rcmd').readOnly = false; $('rmode').textContent = run.read ? 'Read from the code' : 'Real run'; $('rmode').className = run.read ? 'read' : ''; $('rmode').title = run.read ? 'Nothing ran: these steps are what the code says it calls' : 'This really ran: the steps and values are what happened'; $('rgo').textContent = run.read ? 'Run it for real' : 'Run it'; $('rgo').disabled = run.read ? !(runLive() && runnable(run.start)) : !runLive(); $('rgo').title = $('rgo').disabled ? (runLive() ? 'This function cannot be run on its own from here' : 'This page is a file. Type overfly in the folder of the code to run it from the map') : ''; $('runbtn').lastChild.textContent = 'Close the scenario';
   const bad = run.exit ? 'It ended with exit code ' + run.exit + '. ' : '', cut = run.full ? 'Recording stopped at ' + run.events.length.toLocaleString('en') + ' steps, so the end of the run is missing. ' : '';
-  const thin = run.thinned ? 'Recording JavaScript slows it down, so a function called more than 200 times, or a line that ran more than 600 times, was only followed at first. ' : '';
+  const thin = !run.thinned ? '' : (run.files || []).some(f => /\.rs$/.test(f)) ? 'Recording Rust slows it down, so a function that was called or a line that ran over and over was only followed at first. ' : 'Recording JavaScript slows it down, so a function called more than 200 times, or a line that ran more than 600 times, was only followed at first. ';
   runSay(bad || cut || thin ? '<b>' + esc(bad + cut) + '</b>' + esc(thin) : '', !!bad); if (bad || cut || thin) setTimeout(() => { if (R === run && !$('rmsg').dataset.own && !$('rmsg').dataset.out) { runSay(''); runSize(); } }, 6000);
   if (run.steps && run.steps.filter(Boolean).length > 1) { const all = run.steps.filter(Boolean), z = all[all.length - 1], pad = (z.m1 - run.first.m0) * .03 + 1; runSize(); runView(run.first.m0 - pad, z.m1 + 1 + pad, true); return runTo(run.first.m0); }
   runSize(); const f = run.first, pad = (f.m1 - f.m0) * .03 + 1; runView(f.m0 - pad, f.m1 + 1 + pad, true); runTo(f.m0);
@@ -3802,6 +3806,7 @@ function pairPart(run) {
 }
 function readKeep(run) { const was = R; readRun(run); R = was; }
 function pairShow(A, ca, B, cb) {
+  if (!ca || !cb) testsRan(A, B);
   for (const r of [A, B]) if (!r.calls) readKeep(r); if (!ca || !cb) { const p = pairable(A, B); if (!p) return false; [ca, cb] = p; }
   const run = pairRuns(A, ca, B, cb); runShow(run); return true;
 }
@@ -4249,6 +4254,7 @@ function sceneBuild() {
 }
 function sceneHide() { if (picking) pickEnd(false); if ($('scene')) $('scene').hidden = true; }
 function ownOpen(f, o = {}) {
+  if (!testsSet && [...f.steps, ...f.mocks].some(s => s.file && isHidden(s.file + '#' + s.qualname))) bringTests();
   runBuild(); sceneBuild(); if (picking) pickEnd(false); own = f; ownKept = null;
   f.at = o.ask ? ['ask'] : o.mock === undefined && o.open === undefined && f.about ? ['case'] : o.mock !== undefined && o.mock !== null ? ['mock', o.mock] : o.open === -1 ? ['new'] : o.open !== undefined && o.open !== null ? ['step', o.open] : f.kind === 'command' ? ['cmd'] : f.steps.length ? ['step', 0] : ['new'];
   if (!own.run && R && R.flow && act && act.real === R && o.same) own.run = R;
@@ -4565,7 +4571,7 @@ function openLink(hash, now) {
   const idea = q.get('sketch'), flow = idea || q.get('flow'), drawn = flow && (idea ? sketchesHere() : flowsHere()).find(d => d.key === flow); if (drawn && drawn.parts.length) { if (!mask || mask.d.key !== flow || isSketch(mask.d) !== !!idea) maskOpen(drawn, q.size > 1); if (q.size < 2) return true; } else if (mask) maskClose(); if (taleLink(q, drawn)) return true;
   if (!['in', 'at', 'on', 'show', 'line'].some(key => q.has(key))) return false; const id = q.get('in');
   /* A link into the tests brings them back, for this visit. */
-  if (testsOff && [id, q.get('on'), q.get('show')].some(s => s && !N.has(s) && hiddenParts.some(n => n.id === s))) { testsOff = false; renewMap(M); }
+  if (testsOff && [id, q.get('on'), q.get('show')].some(s => s && !N.has(s) && isHidden(s))) bringTests();
   let n = id ? byLink(id) : root, gone = ''; if (!n) { gone = id; let s = id; while (!n && (s = s.replace(/^~.*~|[.#/]?[^.#/]*$/, ''))) n = N.get(s); n ||= root; }
   if (now) past.length = 0; else remember(); dives = []; pend = 0; fly = null; hot = peeked = null; byKey = false; marked = null; if (lens) lens.grow = 0; lens = null;
   const s = q.get('show') && byLink(q.get('show')); if (s) choose(s); else if (!listing && (n !== root || !now)) choose(null);
@@ -5003,7 +5009,7 @@ function modelPart(body, n) {
    on the map or by name. The route is read from the same links as the rest of the map, so it says what can happen, not what did.
    Calls count as near; what only names, imports or holds something is far, so such a step is taken only where no call leads on. ---- */
 let route = null, routing = false;                 /* {from, to, pick, found, at, step, t0}. routing: the sidebar shows it */
-const NEAR = {next: 1, calls: 2, asks: 2, sends: 2, fires: 2, runs: 1, setup: 0, leads: 1, table: 2, touches: 5, stored: 4, hands: 3, points: 6, holds: 6, names: 8, extends: 8, imports: 14};
+const NEAR = {next: 1, calls: 2, asks: 2, sends: 2, readies: 2, fires: 2, runs: 1, setup: 0, leads: 1, table: 2, touches: 5, stored: 4, hands: 3, points: 6, holds: 6, names: 8, extends: 8, imports: 14};
 /* Steps that are no proof that one sets off the other. */
 const LOOSE = new Set(['points', 'holds', 'names', 'extends', 'imports']);
 /* A part stands for itself, whatever copy of it was picked: a field for its table, code beside a table for that code. */
@@ -5081,11 +5087,11 @@ const siteOf = l => l.e && l.e.sites && l.e.sites[0], lineOf1 = l => { const s =
 const opSay = op => { const w = (op || '').split(' and ').filter(Boolean); return w.length ? listOf(['reads', 'writes', 'deletes'].filter(x => w.includes(x)).concat(w.filter(x => !/^(reads|writes|deletes)$/.test(x)))) : 'uses'; };
 function stepSay(l) {
   const s = siteOf(l), label = s && s.label ? ' ' + s.label : ''; if (isSys(l.a)) return 'leads to'; if (isSys(l.b)) return l.op || 'uses';
-  return {calls: group(l.b) === 'type' ? 'makes a new' : 'calls', asks: 'asks' + label, sends: 'sends a message' + (label ? ' on' + label : ''), fires: 'sets off', next: 'goes on to', hands: 'uses', names: 'uses', extends: 'is a kind of', imports: 'imports', runs: 'is done by', setup: 'starts with', holds: 'has inside', table: opSay(l.op), touches: 'uses', stored: 'is kept in', points: 'points to, by ' + l.op}[l.kind] || 'uses';
+  return {calls: group(l.b) === 'type' ? 'makes a new' : 'calls', asks: 'asks' + label, sends: 'sends a message' + (label ? ' on' + label : ''), fires: 'sets off', readies: 'first has Spring run', next: 'goes on to', hands: 'uses', names: 'uses', extends: 'is a kind of', imports: 'imports', runs: 'is done by', setup: 'starts with', holds: 'has inside', table: opSay(l.op), touches: 'uses', stored: 'is kept in', points: 'points to, by ' + l.op}[l.kind] || 'uses';
 }
 /* The conditions that stand before a call, as the scenarios say them. */
 function stepWhen(l) {
-  if (!l.e || !/^(calls|asks|sends)$/.test(l.kind)) return ''; const all = callsIn(l.a).list.filter(c => c.e === l.e), c = all.length === 1 ? all[0] : null; return c ? c.ctx.filter(x => !/^(asks|sends|maybe)$/.test(x.t)).map(says2).join('; ') : '';
+  if (!l.e || !/^(calls|asks|sends)$/.test(l.kind)) return ''; const all = callsIn(l.a).list.filter(c => c.e === l.e), c = all.length === 1 ? all[0] : null; return c ? c.ctx.filter(x => !/^(asks|sends|readies|maybe)$/.test(x.t)).map(says2).join('; ') : '';
 }
 const routeName = n => isSys(n) ? n.name + (n.mono ? ' ' + n.sub : '') : title(n), routeWhere = n => isSys(n) ? SYS[n.type].one : n.ent ? unitOf(n) + ' in ' + n.store.name : where(n);
 /* In the list a long path is cut to its end, with the service in front. The whole path shows when you point at it. */
@@ -5429,8 +5435,9 @@ function reportCycle(move) {
 /* In the sidebar of someone who is new here. */
 function reportPart(body) { if (alone() || nodes.filter(n => n.kind === 'file').length < 4) return; part(body, 'Before you change something', '', el('div', {className: 'rows'}, el('button', {className: 'row', onclick: () => reportOpen()}, el('b', {textContent: 'Cycles and hotspots'}), el('span', {textContent: 'Files that need each other, and files to be careful with'})))); }
 /* ---- Only the code: the map without its tests. The tests are left out before the map is laid out, so the code gets all the room,
-   and "used by" and the other numbers count only code. What runs them still knows them: see everyPart() and hiddenBy. ---- */
-let testsOff = false, hiddenParts = [], testCount = 0; try { testsOff = localStorage.getItem('codemap-tests') === 'off'; } catch {}
+   and "used by" and the other numbers count only code. What runs them still knows them: see everyPart() and hiddenBy.
+   This is how a map opens. Tests are there at once where the page is about them, such as changes to review, and always once you chose so. ---- */
+let testsOff = true, testsSet = false, hiddenParts = [], testCount = 0; try { const v = localStorage.getItem('codemap-tests'); testsSet = !!v; testsOff = v !== 'on'; } catch {}
 /* Files that are a test by their name, folders that hold only what tests need, and names that also stand for other things: those count when a test is in them.
    So the folder django/test and the file jinja2/tests.py, which are part of what those libraries offer, stay on the map. */
 const TESTFILE = /^(test_.+|.+[_.-](test|tests|spec|specs)|.*[a-z0-9](Tests?|Spec|TestCase)|conftest|test-?(utils?|helpers?))\.\w+$/, TESTHELP = /^(__tests__|test[_-]?(utils?|helpers?|support|fixtures?|data)|(src|integration|android|unit|functional|common|jvm|e2e)Test)$/, MAYBE = /^(tests?|specs?|e2e|cypress)$|^tests?[_-]|[a-z0-9](Tests?|Specs?)$|[._-](tests?|specs?)$/i;
@@ -5455,7 +5462,7 @@ function testInside(n) {
 /* Called while the map is loaded, when every part knows what is in it. Takes the tests out, and folders that held nothing else. */
 function leaveTests() {
   hiddenParts = []; const files = nodes.filter(n => n.kind === 'file'), tests = testFiles(files); for (const n of nodes) if (n.kind !== 'file' && testInside(n)) tests.add(n);
-  testCount = files.filter(f => tests.has(f)).length; const some = !M.mask && tests.size > 0 && testCount < files.length; $('tests').hidden = !some; showTestsButton(); if (!some || !testsOff) return;
+  testCount = files.filter(f => tests.has(f)).length; const some = !M.mask && tests.size > 0 && testCount < files.length; $('tests').hidden = !some; if (!testsSet) testsOff = !M.changes; showTestsButton(); if (!some || !testsOff) return;
   const gone = new Set(), drop = n => { if (gone.has(n)) return; gone.add(n); n.kids.forEach(drop); };
   for (const n of tests) { drop(n); for (let p = n.parent; p && p !== root && p.kind === 'folder' && p.kids.every(c => gone.has(c)); p = p.parent) gone.add(p); }
   hiddenParts = nodes.filter(n => gone.has(n)); nodes = nodes.filter(n => !gone.has(n)); for (const n of nodes) if (n.kids.length) n.kids = n.kids.filter(c => !gone.has(c)); for (const n of hiddenParts) { n.path = n.path || ''; N.delete(n.id); }
@@ -5468,7 +5475,15 @@ function hiddenLinks(edges) {
   for (const e of edges) { const a = at.get(e.from); if (!a || e.change === 'removed') continue; for (let p = at.get(e.to) || N.get(e.to); p && p.kind !== 'folder' && p !== root; p = p.parent) (p.hiddenBy ||= new Set()).add(a); }
 }
 const everyPart = () => hiddenParts.length ? nodes.concat(hiddenParts) : nodes;
-const goneSay = s => hiddenParts.some(n => n.id === s.file + '#' + s.qualname) ? 'in the tests, which are hidden. Press T outside this scenario to show them' : 'no longer in the code';
+const isHidden = id => hiddenParts.some(n => n.id === id);
+/* What leads into the tests brings them back, for this visit. */
+function bringTests() { testsOff = false; testsSet = true; renewMap(M); showOns(); }
+/* So does a run that goes through one, unless you hid them yourself: then its steps in them stand beside the map. */
+function testsRan(...runs) {
+  if (testsSet || !hiddenParts.length) return; const at = new Map(); for (const n of hiddenParts) if (n.path && (n.kind === 'file' || n.range)) { if (!at.has(n.path)) at.set(n.path, []); at.get(n.path).push(n); }
+  if (runs.some(r => (r.events || []).some(e => e[0] === 'c' && (at.get(r.files[e[1]]) || []).some(n => n.kind === 'file' || e[2] >= n.range.startLine && e[2] <= n.range.endLine)))) { bringTests(); toast('This run goes through tests, so they are on the map now.'); }
+}
+const goneSay = s => isHidden(s.file + '#' + s.qualname) ? 'in the tests, which are hidden. Press T outside this scenario to show them' : 'no longer in the code';
 /* The languages of what is on the map, in lines. */
 function languagesNow() {
   const all = M.project.languages || {}; if (!hiddenParts.length) return all; const out = {}; for (const n of nodes) if (n.kind === 'file' && !isGone(n)) { const t = ((M.project.syntax || {})[n.language] || {}).title; if (!t) return all; out[t] = (out[t] || 0) + n.loc; }
@@ -5476,7 +5491,7 @@ function languagesNow() {
 }
 function showTestsButton() { const b = $('tests'), n = testCount ? words(testCount, 'test file') : 'the tests inside files'; b.lastElementChild.textContent = testsOff ? 'Show tests' : 'Hide tests'; b.setAttribute('aria-pressed', testsOff); b.title = (testsOff ? 'Only the code is on the map. Bring back ' : 'See only the code, without ') + n + ' (T)'; }
 function toggleTests() {
-  if ($('tests').hidden || document.body.classList.contains('running')) return; testsOff = !testsOff; try { localStorage.setItem('codemap-tests', testsOff ? 'off' : 'on'); } catch {}
+  if ($('tests').hidden || document.body.classList.contains('running')) return; testsOff = !testsOff; testsSet = true; try { localStorage.setItem('codemap-tests', testsOff ? 'off' : 'on'); } catch {}
   renewMap(M);
 }
 $('tests').onclick = () => { toggleTests(); cv.focus({preventScroll: true}); };
@@ -5587,17 +5602,17 @@ function accessPart(body, n) {
 const ENTRY = /^(__\w+__|main|init|initialize|constructor|run|setUp|tearDown|toString|equals|hashCode)$/;
 function usedBy(n) {
   if (n.used) return n.used; if (group(n) !== 'function' || !n.range || isGone(n) || n.nativeKind === 'declaration') return n.used = {};
-  const home = n.parent, own = group(home) === 'type', callers = new Set(), files = new Set(); const checks = new Set(); let tests = 0, near = false, all = true;
-  for (const e of n.ins) { if (inside(e.a, n)) continue; if (isTest(e.a) && !isTest(n)) { tests++; checks.add(e.a); continue; } callers.add(e.a); const f = fileOf(e.a); if (f !== fileOf(n)) files.add(f); if (inside(e.a, home)) near = true; else all = false; }
-  const maybe = n.promise ? '' : (n.keepsOf || []).length ? 'It can also be called through ' + title(n.keepsOf[0]) + '.' : (n.swaps || []).length ? 'It can also be called through ' + title(n.swaps[0]) + '.' : n.beyond ? 'Its class builds on a library, which may call it as well.' : n.heard ? 'Its name is also used in other files, at places that could not be followed.' : outside(n) ? 'It runs for ' + outside(n) + '.' : ENTRY.test(n.name) || n.name === home.name || n.nativeKind === 'constructor' ? 'It may be called without its name being written.' : '';
-  const kind = files.size ? 'others' : callers.size && all && near ? 'in' : callers.size ? 'file' : tests ? 'tests' : 'none';
-  return n.used = {kind, own, callers: [...callers], files: files.size, tests: checks.size, maybe, helper: kind === 'in' && !maybe && !n.promise, wide: kind === 'in' && !maybe && !n.promise && !!n.access && !keptIn(n)};
+  const home = n.parent, own = group(home) === 'type', callers = new Set(), files = new Set(); const checks = new Set(); let tests = 0, near = false, all = true, front = 0;
+  for (const e of n.ins) { if (inside(e.a, n)) continue; if (e.kind === 'readies') { front++; continue; } if (isTest(e.a) && !isTest(n)) { tests++; checks.add(e.a); continue; } callers.add(e.a); const f = fileOf(e.a); if (f !== fileOf(n)) files.add(f); if (inside(e.a, home)) near = true; else all = false; }
+  const spring = 'by Spring, before ' + words(front, 'request handler'), maybe = front && callers.size ? 'It is also run ' + spring + '.' : n.promise ? '' : (n.keepsOf || []).length ? 'It can also be called through ' + title(n.keepsOf[0]) + '.' : (n.swaps || []).length ? 'It can also be called through ' + title(n.swaps[0]) + '.' : n.beyond ? 'Its class builds on a library, which may call it as well.' : n.heard ? 'Its name is also used in other files, at places that could not be followed.' : outside(n) ? 'It runs for ' + outside(n) + '.' : ENTRY.test(n.name) || n.name === home.name || n.nativeKind === 'constructor' ? 'It may be called without its name being written.' : '';
+  const kind = files.size ? 'others' : callers.size && all && near ? 'in' : callers.size ? 'file' : front ? 'front' : tests ? 'tests' : 'none';
+  return n.used = {kind, own, spring, callers: [...callers], files: files.size, tests: checks.size, maybe, helper: kind === 'in' && !maybe && !n.promise, wide: kind === 'in' && !maybe && !n.promise && !!n.access && !keptIn(n)};
 }
 const isHelper = n => group(n) === 'function' && !!usedBy(n).helper;
 function usedSaid(n) {
   const u = usedBy(n), by = u.callers && words(u.callers.filter(c => group(c) === 'function').length || u.callers.length, 'caller');
   const more = u.tests && u.kind !== 'tests' ? ', and ' + words(u.tests, 'test') : '';
-  const s = {in: (u.own ? 'only inside its class' : 'only inside its file') + ', ' + by, file: 'only in its own file, ' + by, others: 'from ' + words(u.files, 'other file'), tests: 'only by tests', none: 'no caller found'}[u.kind] || ''; return s && s + more;
+  const s = {in: (u.own ? 'only inside its class' : 'only inside its file') + ', ' + by, file: 'only in its own file, ' + by, others: 'from ' + words(u.files, 'other file'), front: u.spring, tests: 'only by tests', none: 'no caller found'}[u.kind] || ''; return s && s + more;
 }
 function usedRow(n, x, y, w, u, p) { const h = isHelper(n); g.fillStyle = h ? P.back : P.soft; const l = put(h ? 'helper' : 'called', x, y, 11 * u, CODE, w * .4, p); g.fillStyle = P.soft; put(usedSaid(n), x + l + 9 * u, y, 11.5 * u, TEXT, w - l - 9 * u, p); }
 function usedPart(body, n) {
@@ -6122,7 +6137,7 @@ async function bothRun(what, b, say) {
   if (!ran(x) || !ran(y)) { const only = ran(x) ? x : ran(y) ? y : null; return bad([el('b', {textContent: only ? 'Only one of the two could run.' : 'Neither of the two could run.'}), ...[x, y].map((q, i) => el('div', {className: 's' + 'ab'[i]}, el('span', {className: 'to'}, abTag(i), (i ? 'After the edit: ' : 'Before the edit: ') + end(q)), ...tail(q))), ...(only ? [el('button', {textContent: 'Watch the one that ran', onclick: () => runShow(only)})] : [])]); }
   bothShow(x, y); return true;
 }
-function bothShow(x, y) { for (const q of [x, y]) if (!q.calls) readKeep(q); const run = pairRuns(x, null, y, null); run.base = run.first.depth; bothFirst(run); runShow(run); }
+function bothShow(x, y) { testsRan(x, y); for (const q of [x, y]) if (!q.calls) readKeep(q); const run = pairRuns(x, null, y, null); run.base = run.first.depth; bothFirst(run); runShow(run); }
 /* Did a run come by the edit? 0: no, 1: only by lines around it that stayed the same, 2: by a changed line. */
 function bothPast(run) { const {file, at} = run.edit, to = run.side ? at[2] : at[1]; const other = lineDiff(...R.pair.map(r => r.texts[file].split('\n'))), odd = new Set(other.filter(r => r[0] === (run.side ? 1 : 2)).map(r => r[run.side ? 2 : 1] + 1)); let got = 0;
   for (const q of run.moments) { if (q.c.path !== file) continue; const no = ownNo(run, file, q.line); if (odd.has(no)) return 2; if (no >= at[0] && no <= to) got = 1; } return got; }
@@ -6373,7 +6388,7 @@ function taleGo(p, steps) {
     const d = flowsHere().find(d => d.key === p.flow); if (!d || !d.parts.length) return toast('That flow is not here any more.', true); if (!mask || mask.d !== d) { maskOpen(d); if (p.step) mask.step = p.step - 1; } else { remember(); hot = null; }
     back(); if (p.step) maskStep(p.step - 1); moveTo(fitAll(root)); talePace(); return dirty();
   }
-  if (!p.at) return; if (mask) { maskClose(); back(); } if (!N.has(p.at) && hiddenParts.some(n => n.id === p.at)) { testsOff = false; renewMap(M); back(); }
+  if (!p.at) return; if (mask) { maskClose(); back(); } if (!N.has(p.at) && isHidden(p.at)) { bringTests(); back(); }
   const n = N.get(p.at); if (!n) return toast(bare(p.at) + ' is not in this code any more.', true); const from = holder(); go(n, p.line); steps ? taleSteps(from, n) : talePace();
 }
 /* Whoever is shown round has to see where they go. The pace is even, and a longer way takes longer than when you go there yourself. */
@@ -6530,7 +6545,7 @@ function maskOpen(d, still) {
 const whole2 = () => { whole.k = fitAll(root).k; }, heldView = () => { const a = anchor({x: cx, y: cy, k}); return {...a, n: null, id: a.n.id}; };
 /* Back to the whole map, where it was, or at `n`, a part of the flow. */
 function maskClose(n, line) {
-  if (!mask) return; handOff(true); if (alone()) return void moveTo(fitAll(root)); const {whole: data, was} = mask, ids = n ? n.part && n.part.ids.length ? n.part.ids : [realId(n)] : []; keepShot(); mask = null; sketchTone(false); listing = false; for (const r of data.runs || []) delete r.calls; load(data);
+  if (!mask) return; handOff(true); if (alone()) return void moveTo(fitAll(root)); const {whole: data, was} = mask, ids = n ? n.part && n.part.ids.length ? n.part.ids : [realId(n)] : []; keepShot(); mask = null; sketchTone(false); listing = false; for (const r of data.runs || []) delete r.calls; load(data); if (ids.length && !ids.some(id => N.has(id)) && ids.some(isHidden)) bringTests();
   const a = {...was, n: N.get(was.id) || root}; regain(a); [cx, cy, k] = [a.v.x, a.v.y, a.v.k]; hold(); quiet(); const to = ids.map(id => N.get(id)).find(Boolean); if (to) go(to, line); showOns(); dirty(); return to || null;
 }
 /* Tools that need all of the code leave the flow first. */
@@ -6777,7 +6792,7 @@ function maskCode(n, rows, bx, y0, i0, lh, e, cw, a, near) {
 }
 
 /* ---- The sidebar ---- */
-const PLAIN = {calls: 'calls', builds: 'makes a', runs: 'runs', asks: 'asks', sends: 'sends to', fires: 'sets off', next: 'goes on to', uses: 'uses'};
+const PLAIN = {calls: 'calls', builds: 'makes a', runs: 'runs', asks: 'asks', sends: 'sends to', fires: 'sets off', next: 'goes on to', readies: 'first runs', 'first runs': 'first runs', 'runs before': 'runs before', uses: 'uses'};
 function stepProof(s, d) {
   if (s.how === 'idea') return ['', ''];
   const more = s.changed ? 'Look again: this code has changed since the flow was saved.' : ''; if (s.how === 'change') return [stateProof(s), more]; if (s.how === 'answer') return ['the answer to ' + stepWord(d) + ' ' + (s.of + 1), more]; if (s.how === 'holds') return ['comes to it in ' + bare(s.at), more]; if (s.how === 'reach') return ['runs then', more]; if (s.how === 'on') return ['goes on there', more]; if (s.how === 'round') return ['the loop starts again', more]; if (s.how === 'picks') return ['reads what was kept there', more]; if (s.how === 'wakes') return ['ends the wait', more]; if (s.how === 'asks') return ['asks for ' + s.detail, more]; if (s.how === 'enter' && s.does === 'person') return ['takes in ' + s.detail, more]; if (s.how === 'enter') return ['answers to ' + (s.detail || 'the ' + s.does), more];
@@ -7285,7 +7300,7 @@ const MENUS = [
     {icon: 'link', name: 'Copy a link', says: 'A link that brings you back to this exact place', key: 'K', go: press('link')}]],
   ['View', [
     {icon: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 8.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7', name: 'Light up', says: 'Keep one kind of part bright and dim the rest', there: () => kindsHere.length > 0, opts: () => [null, ...kindsHere].map(t => ({name: lightName(t), on: only === t, go: () => { if (only !== t) setOnly(t || only); }}))},
-    {icon: 'tests', name: 'Tests', says: 'Show the tests on the map, or only the code', key: 'T', there: () => phrase('tests'), check: () => !testsOff, go: () => toggleTests()}, '-',
+    {icon: 'tests', name: 'Tests', says: 'Show the tests on the map too, or only the code', key: 'T', there: () => phrase('tests'), check: () => !testsOff, go: () => toggleTests()}, '-',
     {icon: 'space', name: 'Space', says: 'Room between the parts', slide: true},
     {icon: 'point', name: 'Pointing', says: 'What pointing at a part does', opts: () => Object.entries(PEEKNAMES).map(([v, name]) => ({name, on: peek === v, go: () => setPeek(v, true)}))},
     {icon: 'tone', name: 'Colors', says: 'Dark or light, warm, cool or with high contrast', opts: () => STYLES.map(([v, name]) => ({name, on: toneName === v, go: () => { pickStyle(v); toneSay(); }}))},
@@ -7333,14 +7348,14 @@ let onsKey = null;
 function showOns() {
   if (!root) return; const list = [];
   if (simple && !document.body.classList.contains('running')) {
-    if (hiddenParts.length) list.push(['Tests hidden', 'Show the tests again (T)', toggleTests]);
+    if (hiddenParts.length) list.push(['Show tests', 'The tests are not on the map. Bring them back (T)', toggleTests, true]);
     if (only) list.push([upper(((SYS[only] || {}).many || (ROLE[only] || [])[1] || 'one kind')) + ' lit up', 'Show everything again', () => setOnly(only)]);
     if (mask && !alone()) list.push([(isSeq(mask.d) ? 'Sequence: ' : isTime(mask.d) && !onSketch() ? 'Timeline: ' : onSketch() ? 'Sketch, not proven: ' : 'Flow: ') + (mask.d.title.length > 34 ? mask.d.title.slice(0, 33) + '…' : mask.d.title), 'Back to the whole map (Escape)', () => maskClose()]);
     if (tale) list.push([(isStory(tale.d) ? 'Story: ' : 'Answer: ') + (tale.d.title.length > 34 ? tale.d.title.slice(0, 33) + '…' : tale.d.title), isStory(tale.d) ? 'End the story' : 'Close the answer', taleClose]);
     if (route && route.of) list.push([route.marks ? 'Hotspots' : 'A cycle', 'Take the marks off the map (Escape)', reportOff]); else if (route) list.push(['Route', 'Take the route off the map (Escape)', routeOff]);
   }
   const key = list.map(v => v[0]).join(); if (key === onsKey) return; onsKey = key;
-  $('ons').replaceChildren(...list.map(([name, why, off]) => el('button', {className: 'ison', title: why, ariaLabel: name + '. ' + why, onclick: () => { off(); showOns(); cv.focus({preventScroll: true}); }}, el('span', {textContent: name}), el('i', {textContent: '×'}))));
+  $('ons').replaceChildren(...list.map(([name, why, off, add]) => el('button', {className: add ? 'ison calmer' : 'ison', title: why, ariaLabel: name + '. ' + why, onclick: () => { off(); showOns(); cv.focus({preventScroll: true}); }}, el('span', {textContent: name}), ...(add ? [] : [el('i', {textContent: '×'})]))));
 }
 
 /* -- marks and keys: one sheet, with only what is on this map */
@@ -7361,8 +7376,8 @@ addEventListener('keydown', e => {
   else if (/^[a-z]$/i.test(e.key) && !/[ktlrdxecsnp]/i.test(e.key)) toast('That key does nothing here. Press ? for all keys.');
 });
 
-/* ---- Tips: one short line at the bottom, at the moment it is of use, and each only once. They stand in the empty row beside the
-   zoom buttons, so they cover nothing. ---- */
+/* ---- Tips: one short line at the bottom, at the moment it is of use, and each only once. They stand in the empty row under the
+   map, so they cover nothing. ---- */
 let told = {}, tipsOn = true, coach = null, coachAt = 0, finds = []; try { const v = JSON.parse(localStorage.getItem('codemap-told')); if (v) { tipsOn = v.on !== false; told = v.told || {}; } } catch {}
 function keepTold() { try { localStorage.setItem('codemap-told', JSON.stringify({on: tipsOn, told})); } catch {} if (!tipsOn) coachEnd(); }
 const born = performance.now(), codeOf = n => !n.link && group(n) === 'function' ? n : null;

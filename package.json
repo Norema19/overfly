@@ -1,6 +1,6 @@
 {
   "name": "overfly",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Turns a folder of source code into one zoomable map in your browser",
   "private": true,
   "license": "MIT",

@@ -46,6 +46,7 @@ function sceneBuild() {
 }
 function sceneHide() { if (picking) pickEnd(false); if ($('scene')) $('scene').hidden = true; }
 function ownOpen(f, o = {}) {
+  if (!testsSet && [...f.steps, ...f.mocks].some(s => s.file && isHidden(s.file + '#' + s.qualname))) bringTests();
   runBuild(); sceneBuild(); if (picking) pickEnd(false); own = f; ownKept = null;
   f.at = o.ask ? ['ask'] : o.mock === undefined && o.open === undefined && f.about ? ['case'] : o.mock !== undefined && o.mock !== null ? ['mock', o.mock] : o.open === -1 ? ['new'] : o.open !== undefined && o.open !== null ? ['step', o.open] : f.kind === 'command' ? ['cmd'] : f.steps.length ? ['step', 0] : ['new'];
   if (!own.run && R && R.flow && act && act.real === R && o.same) own.run = R;

@@ -8,7 +8,7 @@ const DIR = path.join('.overfly', 'diagrams'), LARGE = 300000, MOSTLEFT = 15, MO
 /* What a part can be when it is not code of the project: something outside that the code uses, or something that sets the code off. */
 const OUT = ['database', 'cache', 'queue', 'files', 'request', 'email'], ENTER = ['person', 'endpoint', 'command', 'schedule', 'event', 'screen', 'record'], KINDS = [...OUT, ...ENTER, ...logic.TYPES];
 /* Links that say one piece of code sets off another. Only naming something, such as a type, does not. */
-const LEADS = new Set(['calls', 'asks', 'sends', 'fires', 'next']), DEEP = 5, HOME = DIR.split(path.sep).join('/');
+const LEADS = new Set(['calls', 'asks', 'sends', 'fires', 'next', 'readies']), DEEP = 5, HOME = DIR.split(path.sep).join('/');
 
 const RULES = `A flow shows one process of a project as a few parts and the steps between them. Each part leads to its real code on the map, and each step
 to the line that does it. A step that the code does not prove is refused and not drawn. Never rename or bend a step only to get it accepted:
@@ -152,7 +152,10 @@ function finder(data) {
   const byId = new Map(data.nodes.map(n => [n.id, n])), kids = new Map(), byName = new Map(), out = new Map(), named = new Map(), tables = new Map(), enters = new Map(), lines = l => [...new Set(l.filter(Boolean))].sort((a, b) => a - b);
   for (const n of data.nodes) { if (n.parent) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n.id); } if (/block|docs|project/.test(n.kind)) continue; for (const s of new Set([n.name, n.id.split('#')[1]])) if (s) { if (!byName.has(s)) byName.set(s, []); byName.get(s).push(n); } }
   const put = (from, l) => { if (!out.has(from)) out.set(from, []); out.get(from).push(l); };
-  for (const e of data.edges) if (LEADS.has(e.kind) && e.change !== 'removed') put(e.from, {to: e.to, kind: e.kind, lines: lines((e.sites || []).map(s => s.line)), sure: e.confidence === 'resolved', ...((e.sites || []).some(s => s.toLine) ? {toLine: e.sites.find(s => s.toLine).toLine, into: e.sites.map(s => [s.line, s.toLine || 0])} : {}), ...((e.sites || []).some(s => s.table) && e.sites.every(s => s.table) ? {table: e.sites[0].label} : {})}); else if (e.kind === 'references' && e.change !== 'removed') { if (!named.has(e.from)) named.set(e.from, []); named.get(e.from).push({to: e.to, lines: lines((e.sites || []).map(s => s.line))}); }
+  for (const e of data.edges) if (LEADS.has(e.kind) && e.change !== 'removed') put(e.from, {to: e.to, kind: e.kind, lines: lines((e.sites || []).map(s => s.line)), sure: e.confidence === 'resolved', ...(e.kind === 'readies' ? {op: 'first runs'} : {}), ...((e.sites || []).some(s => s.toLine) ? {toLine: e.sites.find(s => s.toLine).toLine, into: e.sites.map(s => [s.line, s.toLine || 0])} : {}), ...((e.sites || []).some(s => s.table) && e.sites.every(s => s.table) ? {table: e.sites[0].label} : {})}); else if (e.kind === 'references' && e.change !== 'removed') { if (!named.has(e.from)) named.set(e.from, []); named.get(e.from).push({to: e.to, lines: lines((e.sites || []).map(s => s.line))}); }
+  /* What runs before a handler goes on to that handler. This stands apart: which handler comes next depends on the request, so no longer way goes over it. */
+  const ahead = new Map(), prepLine = n => { const l = (data.sources && data.sources[n.path] || '').split('\n').slice(n.range.startLine - 1, n.range.endLine), i = l.findIndex(s => /^\s*@.*\b(ModelAttribute|InitBinder)\b/.test(s)); return n.range.startLine + Math.max(0, i); };
+  for (const e of data.edges) if (e.kind === 'readies' && e.change !== 'removed' && byId.get(e.to)) ahead.set(e.to, [...ahead.get(e.to) || [], {to: e.from, kind: 'next', op: 'runs before', lines: [prepLine(byId.get(e.to))], sure: e.confidence === 'resolved'}]);
   const stored = data.model ? data.model.stored : [];
   for (const e of stored) for (const s of new Set([e.name, e.table, e.asName])) if (s && !(tables.get(s.toLowerCase()) || []).includes(e)) tables.set(s.toLowerCase(), [...tables.get(s.toLowerCase()) || [], e]);
   /* Two parts of a project can each have a table of the same name. Then the file says which is meant. */
@@ -195,7 +198,7 @@ function finder(data) {
   }, sets1 = (kind, ids) => [...ids].flatMap(id => (kind === 'person' ? deedsOf(id) : enters.get(id) || []).filter(e => e.type === kind && e.sure).map(e => [id, e]));
   /* All code that a piece of code sets off, near or far. */
   const flows1 = new Map(), leadsTo = id => { if (!flows1.has(id)) { const seen = new Set(byId.has(id) ? all(id) : [id]); for (const x of seen) for (const l of out.get(x) || []) if (l.sure && !l.idle) for (const y of [l.to, ...l.by || []]) if (!seen.has(y) && byId.has(y)) for (const z of /function|method|component/.test(byId.get(y).kind) ? all(y) : [y]) seen.add(z); flows1.set(id, seen); } return flows1.get(id); };
-  return {deedsOf, comesIn: sets1, leadsTo, byId, out, tableRef, named, enters, systems, all, find, near, stored, touches, logicOf, sources: data.sources || {}, text: (id, line) => { const n = byId.get(id), t = n && data.sources && data.sources[n.path]; if (!t || !line) return ''; if (!read.has(n.path)) read.set(n.path, t.split('\n')); return (read.get(n.path)[line - 1] || '').trim().slice(0, 300); }};
+  return {deedsOf, comesIn: sets1, leadsTo, byId, out, ahead, tableRef, named, enters, systems, all, find, near, stored, touches, logicOf, sources: data.sources || {}, text: (id, line) => { const n = byId.get(id), t = n && data.sources && data.sources[n.path]; if (!t || !line) return ''; if (!read.has(n.path)) read.set(n.path, t.split('\n')); return (read.get(n.path)[line - 1] || '').trim().slice(0, 300); }};
 }
 
 /* How one part reaches another in the code: the shortest ways over links that are certain, from anything in the first to anything in the
@@ -210,6 +213,7 @@ function waysTo(F, S, T, {at, line, goal, any, all, only} = {}) {
       const to = T.has(l.to) ? l.to : (l.by || []).find(x => T.has(x)); if (to) { hits.push({v: (l.sure ? 0 : 1) + (/#L\d+$/.test(x.id) ? .5 : 0) - (goal === l.to ? 2 : 0), x, l}); continue; }
       on(x, l, l.to); for (const y of l.by || []) on(x, l, y);
     }
+    if (!deep && !hits.length) for (const x of row) for (const l of F.ahead.get(x.id) || []) if ((l.sure || any) && T.has(l.to) && (!line || l.lines.includes(line)) && (!only || only(x.id, l))) hits.push({v: goal === l.to ? 0 : 2, x, l});
     found.push(...hits.sort((a, b) => a.v - b.v).map(best => { const steps = [{id: best.x.id, l: best.l}]; for (let x = best.x; by.has(x.key);) { const b = by.get(x.key); steps.unshift({id: b.x.id, l: b.l}); x = b.x; } return steps; })); if (found.length && !all) break; row = next;
   }
   return found;

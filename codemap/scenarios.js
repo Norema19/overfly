@@ -155,7 +155,7 @@ function reach(F, data, starts, mocks) {
   for (let i = 0; i < list.length; i++) { const [top, sure] = list[i], own = byId.get(top).kind === 'file' ? [top, ...F.all(top).filter(k => /#L\d+/.test(k) && byId.get(k).parent === top && !/__name__\s*==/.test(F.text(k, byId.get(k).range.startLine) || ''))] : F.all(top), path = byId.get(top).path;
     /* Loading its file runs what stands there outside every function. */
     if (!files.has(path) && /^(python|javascript|typescript|tsx|jsx)$/.test(byId.get(top).language || '')) { files.add(path); if (byId.has(path)) go(path, true, top); }
-    for (const id of own) for (const l of F.out.get(id) || []) { const good = sure && l.sure;
+    for (const id of own) for (const l of F.out.get(id) || []) { const good = sure && l.sure; if (l.kind === 'readies') continue;      /* Spring does that, and a step of a scenario calls the function itself */
       if (/^(kind|table) /.test(l.to)) { const lines = l.lines.filter(n => { const hit = inMock(path, n); if (hit) met.add(hit[0]); return !hit; }); if (l.lines.length && !lines.length) continue; if (!out.has(l.to)) out.set(l.to, []); out.get(l.to).push({id: top, line: lines[0] || 0, op: l.op, sure: good}); continue; }
       if (byId.get(top).kind === 'file' && !['calls', 'handles', 'runs'].includes(l.kind)) continue; if (l.by) for (const b of l.by) go(b, good, top); if (l.lines.length && l.lines.every(n => { const hit = inMock(path, n); if (hit && hit[1].name.split('.').pop() === (byId.get(l.to) || {}).name) { met.add(hit[0]); return true; } })) continue; go(l.to, good, top); } }
   const calls = new Map(), note = (id, what) => { if (!calls.has(id)) calls.set(id, []); calls.get(id).push(what); };

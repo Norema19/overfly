@@ -64,7 +64,7 @@ async function bothRun(what, b, say) {
   if (!ran(x) || !ran(y)) { const only = ran(x) ? x : ran(y) ? y : null; return bad([el('b', {textContent: only ? 'Only one of the two could run.' : 'Neither of the two could run.'}), ...[x, y].map((q, i) => el('div', {className: 's' + 'ab'[i]}, el('span', {className: 'to'}, abTag(i), (i ? 'After the edit: ' : 'Before the edit: ') + end(q)), ...tail(q))), ...(only ? [el('button', {textContent: 'Watch the one that ran', onclick: () => runShow(only)})] : [])]); }
   bothShow(x, y); return true;
 }
-function bothShow(x, y) { for (const q of [x, y]) if (!q.calls) readKeep(q); const run = pairRuns(x, null, y, null); run.base = run.first.depth; bothFirst(run); runShow(run); }
+function bothShow(x, y) { testsRan(x, y); for (const q of [x, y]) if (!q.calls) readKeep(q); const run = pairRuns(x, null, y, null); run.base = run.first.depth; bothFirst(run); runShow(run); }
 /* Did a run come by the edit? 0: no, 1: only by lines around it that stayed the same, 2: by a changed line. */
 function bothPast(run) { const {file, at} = run.edit, to = run.side ? at[2] : at[1]; const other = lineDiff(...R.pair.map(r => r.texts[file].split('\n'))), odd = new Set(other.filter(r => r[0] === (run.side ? 1 : 2)).map(r => r[run.side ? 2 : 1] + 1)); let got = 0;
   for (const q of run.moments) { if (q.c.path !== file) continue; const no = ownNo(run, file, q.line); if (odd.has(no)) return 2; if (no >= at[0] && no <= to) got = 1; } return got; }

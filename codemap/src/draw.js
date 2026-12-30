@@ -413,7 +413,7 @@ function ends(n) {
   (function walk(m) { for (const e of m.outs) if (!inside(e.b, n)) add(out, e.b, e); for (const e of m.ins) if (!inside(e.a, n)) add(into, e.a, e); m.kids.forEach(walk); })(n);
   return n.ends = {out, into};
 }
-const VERB = {calls: ['calls', 'called by'], imports: ['imports', 'imported by'], extends: ['extends', 'extended by'], references: ['mentions', 'mentioned by'], keeps: ['implements', 'implemented by'], swaps: ['overrides', 'overridden in'], fits: ['fits', 'fitted by'], next: ['goes on to', 'comes after'], fires: ['sets off', 'set off by'], asks: ['asks', 'asked by'], sends: ['sends messages to', 'gets messages from'], points: ['points to', 'pointed at by'], holds: ['holds', 'held by']}, ORDER = ['extends', 'holds', 'points', 'asks', 'sends', 'next', 'calls', 'fires', 'imports', 'references'];
+const VERB = {calls: ['calls', 'called by'], imports: ['imports', 'imported by'], extends: ['extends', 'extended by'], references: ['mentions', 'mentioned by'], keeps: ['implements', 'implemented by'], swaps: ['overrides', 'overridden in'], fits: ['fits', 'fitted by'], next: ['goes on to', 'comes after'], fires: ['sets off', 'set off by'], asks: ['asks', 'asked by'], sends: ['sends messages to', 'gets messages from'], readies: ['first runs', 'runs before'], points: ['points to', 'pointed at by'], holds: ['holds', 'held by']}, ORDER = ['extends', 'holds', 'points', 'asks', 'sends', 'readies', 'next', 'calls', 'fires', 'imports', 'references'];
 const verb = (kinds, dir) => VERB[ORDER.find(x => kinds.has(x)) || 'references'][dir];
 function strongest(n) { if (n.strong) return n.strong; const {out, into} = ends(n); return n.strong = [...[...out.values()].map(v => ({...v, dir: 0})), ...[...into.values()].map(v => ({...v, dir: 1}))].filter(v => v.n.kind !== 'block').map(v => ({...v, verb: verbTo(n, v.n, v.kinds, v.dir)})).sort((a, b) => b.count + 40 * b.kinds.has('extends') + 3 * b.kinds.has('calls') - a.count - 40 * a.kinds.has('extends') - 3 * a.kinds.has('calls')); }
 function shown(n) { let best = n; for (let p = n; p; p = p.parent) if (p !== root && p.parent && opened(p.parent) <= .5) best = p.parent; return best; }
@@ -476,7 +476,7 @@ function drawRiders(closed) {
 const wide = () => innerWidth > 820, foot = () => FOOTH;
 /* The heights of the two bars, as they are on this screen, and the width of the sidebar, which you can drag. */
 let TOPH = 40, FOOTH = 32, sideW = 340; const SIDE0 = Math.round(clamp(innerWidth * .23, 340, 440));
-function bars() { TOPH = document.querySelector('header').offsetHeight; FOOTH = document.querySelector('footer').offsetHeight; const s = document.documentElement.style; s.setProperty('--head', TOPH + 'px'); s.setProperty('--foot', FOOTH + 'px'); }
+function bars() { const m = $('moves'), at = document.querySelector(document.body.classList.contains('simple') && wide() ? 'header' : 'footer'); if (m.parentNode !== at) at.prepend(m); TOPH = document.querySelector('header').offsetHeight; FOOTH = document.querySelector('footer').offsetHeight; const s = document.documentElement.style; s.setProperty('--head', TOPH + 'px'); s.setProperty('--foot', FOOTH + 'px'); }
 function setSide(w) { sideW = Math.round(clamp(w, 260, Math.max(260, Math.min(640, innerWidth * .5)))); document.documentElement.style.setProperty('--side', sideW + 'px'); }
 const atWhole = () => !act && !fly && trailKey === root && Math.abs(k / whole.k - 1) < .02;
 /* The sidebar came, went or changed its width: a view of the whole project takes the room there is now. */

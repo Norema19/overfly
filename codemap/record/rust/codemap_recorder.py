@@ -21,6 +21,11 @@ import lldb
 MAX_EVENTS = int(os.environ.get('CODEMAP_MAX_EVENTS') or 200000)
 MAX_SECONDS = float(os.environ.get('CODEMAP_MAX_SECONDS') or 120)
 CALLS, HITS = 200, 600          # after that a function, or a line, runs at full speed
+SHARE = json.loads(os.environ.get('CODEMAP_SHARE') or 'null')
+# One of several parts of the same tests: each follows less of what is called over and over, and all of them together more.
+if SHARE: CALLS, HITS = max(40, 2 * CALLS // SHARE['of']), max(120, 2 * HITS // SHARE['of'])
+LOOPS = re.compile(r'\b(for|while|loop)\b')
+SAME = 4                        # a stop that so often told nothing new, and never anything else, is taken away
 ITEMS, DEPTH, TEXT = 8, 3, 160
 VOID = {'~': 'void'}
 LIBRARY = ('core::', 'alloc::', 'std::', 'hashbrown::', 'compiler_builtins::', '__rustc')
@@ -44,17 +49,24 @@ def head(name):
 
 class Memory:
     """The program's memory. Between two stops nothing changes, so what was read is kept until the next one."""
-    def __init__(self, process): self.process = process; self.error = lldb.SBError(); self.had = {}
+    def __init__(self, process): self.process = process; self.error = lldb.SBError(); self.had = {}; self.part = None
 
     def read(self, at, size):
         if size <= 0: return b''
         if at < 4096 or size > 1 << 20: return None
+        p = self.part
+        if p and p[0] <= at and at + size <= p[1]: return p[2][at - p[0]:at - p[0] + size]
         key = (at, size); got = self.had.get(key)
         if got is None:
             got = self.process.ReadMemory(at, size, self.error)
             if not self.error.Success() or got is None or len(got) != size: return None
             self.had[key] = got
         return got
+
+    def ahead(self, at, size):
+        """The room of one function, read at once: every question to the program costs time, however small."""
+        self.part = None; b = self.read(at, size)
+        if b: self.part = (at, at + size, b)
 
     def word(self, at):
         b = self.read(at, 8)
@@ -397,7 +409,7 @@ class Function:
 
 
 class Call:
-    __slots__ = ('f', 'top', 'back', 'out', 'line', 'seen', 'event', 'ready', 'future', 'mocked', 'index', 'again')
+    __slots__ = ('f', 'top', 'back', 'out', 'line', 'seen', 'event', 'ready', 'future', 'mocked', 'index', 'again', 'spot')
 
 
 class Strand:
@@ -414,7 +426,7 @@ class Recorder:
         self.events, self.files, self.at, self.values, self.known = [], [], {}, [], {}
         self.paths, self.text, self.places, self.functions, self.iters = {}, {}, {}, [], {}
         self.marks = []; self.hushed = False; self.asks = None; self.strands, self.current, self.full, self.thinned, self.trouble = {}, None, False, 0, None
-        self.points, self.returns, self.hits, self.futures = {}, {}, {}, set()
+        self.points, self.returns, self.hits, self.same, self.room, self.futures = {}, {}, {}, {}, {}, set()
         self.sent = [0, 0]; self.crash = 0
         self.mocks = {i: {'no': i, 'used': [0] * len(m['rules']), 'passed': 0, 'ready': True} for i, m in enumerate(json.loads(os.environ.get('CODEMAP_MOCKS') or '[]')) if m['file'].endswith('.rs')}
         self.t0 = time.time()
@@ -588,7 +600,10 @@ class Recorder:
                 if not n or n.startswith(('__', '_task_context', '{')) or n == 'iter' and not c.f.iter or a == lldb.LLDB_INVALID_ADDRESS or not t.IsValid(): continue
                 line = v.GetDeclaration().GetLine()
                 seen[n] = (n, a - sp if sp <= a <= c.top + 256 else None, t, v.GetValueType() == lldb.eValueTypeVariableArgument, line)
-            self.places[key] = plan = list(seen.values())
+            self.places[key] = plan = list(seen.values()); own = [(p[1], p[1] + p[2].GetByteSize()) for p in plan if p[1] is not None]
+            lo, hi = min((a for a, _ in own), default=0), max((b for _, b in own), default=0); self.room[key] = (lo, hi - lo) if len(own) > 1 and hi - lo <= 4096 else None
+        room = self.room[key]
+        if room: self.memory.ahead(sp + room[0], room[1])
         slow = {v.GetName(): v.GetLoadAddress() for v in frame.GetVariables(True, True, False, True)} if any(p[1] is None for p in plan) else {}
         out = []
         for n, off, t, arg, line in plan:
@@ -641,7 +656,7 @@ class Recorder:
         f.calls += 1
         if f.calls > CALLS: self.quiet(f); return
         if f.armed is None: self.arm(f)
-        c = Call(); c.f, c.top, c.line, c.seen, c.ready, c.out, c.future = f, sp, 0, {}, False, 0, None; c.mocked = False; c.index = 0; c.again = 0
+        c = Call(); c.f, c.top, c.line, c.seen, c.ready, c.out, c.future = f, sp, 0, {}, False, 0, None; c.mocked = False; c.index = 0; c.again = 0; c.spot = None
         reg = lambda n: frame.FindRegister(n).GetValueAsUnsigned()
         if self.arm64: c.back = reg('lr') & 0x0000ffffffffffff; c.out = reg('x8')
         else: c.back = self.memory.word(sp) or 0; c.out = reg('rdi')
@@ -681,17 +696,24 @@ class Recorder:
         if not c.ready: self.begun(s, frame, at)
         if not c.line and self.opening(f, frame): return
         if c.again < 0: c.again = n
-        if c.mocked or c.event is None or c.line == n and not self.loops(c, at): return
-        ch = self.changes(c, frame, at, n); c.line = n; self.add(s, ['l', n, ch] if ch else ['l', n])
+        if c.mocked or c.event is None: return
+        # The same place again within one call is the next round of a loop.
+        if c.line == n and c.spot != at:
+            # One line has several places where it begins, such as each part of a chain of calls. Most are only ever passed on the way through that line.
+            # The line of a loop is come back to from inside it, so that one stays: its first rounds can have been empty.
+            k = self.same.get(at, 0)
+            if k >= 0:
+                self.same[at] = k + 1
+                if k + 1 >= SAME and not LOOPS.search(self.source(f.file, n)): self.drop(at, ('l', f, n))
+            return
+        self.same[at] = -1
+        ch = self.changes(c, frame, at, n); c.line = n; c.spot = at; self.add(s, ['l', n, ch] if ch else ['l', n])
         if h > HITS: self.thinned += 1; self.drop(at, ('l', f, n))
 
     def opening(self, f, frame):
         """An async function first stops at its opening brace, before its inputs are in place."""
         e = frame.GetLineEntry(); src = self.source(f.file, e.GetLine()); k = e.GetColumn()
         return f.poll and 0 < k <= len(src) and (src[k - 1] == '{' or e.GetLine() == f.line and src.rstrip().endswith('{'))
-
-    @staticmethod
-    def loops(c, at): return False
 
     def returned(self, s, at, frame, sp):
         while s.stack and s.stack[-1].top < sp and s.stack[-1].back != at: self.leave(s, 'x' if s.error else 'r', s.error or VOID)
@@ -812,7 +834,7 @@ class Recorder:
         self.t0 = time.time()          # getting ready takes a while in a large program, and is not part of the run
         self.over = False; clock = threading.Thread(target=self.watch, daemon=True); clock.start()
         while process.GetState() == T.eStateStopped:
-            self.memory.had = {}; bad = False
+            self.memory.had = {}; self.memory.part = None; bad = False
             for thread in process:
                 r = thread.GetStopReason()
                 if r == T.eStopReasonBreakpoint:
@@ -867,6 +889,7 @@ class Recorder:
         info = self.target.GetLaunchInfo(); argv = [os.path.basename(self.target.GetExecutable().GetFilename() or '')] + [info.GetArgumentAtIndex(i) for i in range(info.GetNumArguments())]
         data = {'version': 1, 'language': 'rust', 'way': 'lldb', 'argv': argv[:20], 'seconds': round(time.time() - self.t0, 3), 'full': self.full, 'files': self.files, 'values': self.values, 'events': self.events}
         if self.thinned: data['thinned'] = self.thinned
+        if SHARE: data['share'] = SHARE
         if self.mocks: data['mocks'] = list(self.mocks.values())
         if self.trouble: data['trouble'] = self.trouble
         path = os.environ['CODEMAP_TRACE'].replace('%p', 'rust-' + str(os.getpid()))

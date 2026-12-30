@@ -168,6 +168,7 @@ function pairPart(run) {
 }
 function readKeep(run) { const was = R; readRun(run); R = was; }
 function pairShow(A, ca, B, cb) {
+  if (!ca || !cb) testsRan(A, B);
   for (const r of [A, B]) if (!r.calls) readKeep(r); if (!ca || !cb) { const p = pairable(A, B); if (!p) return false; [ca, cb] = p; }
   const run = pairRuns(A, ca, B, cb); runShow(run); return true;
 }
