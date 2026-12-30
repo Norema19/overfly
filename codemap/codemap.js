@@ -11,7 +11,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), {spawn} = 
    settled by now what follows from it, compiles them fully all the same and can run out of memory there, so it needs the others. */
 for (const f of ['--liftoff-only', '--no-wasm-tier-up', '--no-wasm-dynamic-tiering']) require('v8').setFlagsFromString(f);
 const {buildMap, readme, BY_EXT} = require('./engine.js'), {languageOf} = require('./languages.js'), {works} = require('./flows.js'), {spelling} = require('./apex.js');
-const {isSchema} = require('./schema.js'), {parseAll} = require('./trees.js'), {isSetup, parse: setup, SPRING} = require('./setup.js'), saved = require('./saved.js'), drawings = require('./diagrams.js'), sketches = require('./sketches.js'), {history} = require('./history.js'), REPORT = require('./report.js'), written = require('./written.js'), scenarios = require('./scenarios.js'), {flowFile, readFlows, writeFlows, freshFlow, flowSays, calledOutside} = scenarios;
+const {isSchema} = require('./schema.js'), {parseAll} = require('./trees.js'), {isSetup, parse: setup, SPRING} = require('./setup.js'), saved = require('./saved.js'), drawings = require('./diagrams.js'), sketches = require('./sketches.js'), {history} = require('./history.js'), REPORT = require('./report.js'), LAYERS = require('./layers.js'), layered = require('./layered.js'), written = require('./written.js'), scenarios = require('./scenarios.js'), {flowFile, readFlows, writeFlows, freshFlow, flowSays, calledOutside} = scenarios;
 
 const SKIP = /(^|\/)(node_modules|staticresources|bower_components|vendor|third_party|Pods|venv|env|__pycache__|site-packages|build|dist|out|target|coverage|\.[^/]+|[^/]+\.egg-info)\//;
 const MAX = 800000, SLOW = 1000;      /* SLOW: milliseconds after which a map is worth keeping */
@@ -43,6 +43,8 @@ const HELP = `Usage: overfly [<folder> ...] [options]
                         is proven, and it says so. It works in a folder without code too. With --page or -o the
                         file has only the sketch in it and none of your code
       --report          tell which files and folders go round in a cycle, and which files to be careful with; no page is made
+                        (the same is in the page, under Explore)
+      --layers          tell how the folders stand above each other, and which links go back up or skip a layer; no page is made
                         (the same is in the page, under Explore)
       --answer "<name>"  open the page on a written answer to a question about the code, with what the code shows under each sentence
       --story "<name>"  open the page on a guided story: a walk over the map, stop by stop
@@ -81,13 +83,13 @@ function options(argv, short) {
     const a = argv[i], value = () => { if (argv[i + 1] === undefined) stop(`${a} needs a value.`); return argv[++i]; };
     if (a === '-h' || a === '--help') { process.stdout.write(HELP); process.exit(0); }
     else if (a === '-v' || a === '--version') { process.stdout.write(require('../package.json').version + '\n'); process.exit(0); }
-    else if (a === '-o' || a === '--output') o.output = value(); else if (a === '--page') o.page = true; else if (a === '--json') o.json = value(); else if (a === '--name') o.name = value(); else if (a === '--no-open') o.open = false; else if (a === '--run') (o.runs = o.runs || []).push(value()); else if (a === '--flow') (o.flows = o.flows || []).push(value()); else if (a === '--flows') o.allFlows = true; else if (a === '--diagram') o.diagram = value(); else if (a === '--sketch') o.sketch = value(); else if (a === '--answer') o.answer = value(); else if (a === '--story') o.story = value(); else if (a === '--scenario') o.scenario = value(); else if (a === '--check-diagrams') o.checkDiagrams = true; else if (a === '--report') o.report = true; else if (a === '--mcp') o.mcp = true; else if (a === '--diagram-guide') { process.stdout.write(drawings.GUIDE + written.GUIDE); process.exit(0); } else if (a === '--live') o.live = true; else if (a === '--ai') o.ai = o.live = true; else if (a === '--no-ai') o.noAi = true; else if (a === '--ai-model') { o.aiModel = value(); o.ai = o.live = true; } else if (a === '--ai-url') { o.aiUrl = value(); o.ai = o.live = true; } else if (a === '--claude') { o.claude = value(); o.ai = o.live = true; } else if (a === '--fresh') o.fresh = true; else if (a === '--changes') o.changes = argv[i + 1] !== undefined && !argv[i + 1].startsWith('-') && (o.source || i + 2 < argv.length || /^(pr|mr)[:\/#!]?\d+$|^https?:\/\/|\.\./i.test(argv[i + 1])) ? argv[++i] : true; else if (a.startsWith('--changes=')) o.changes = a.slice(10); else if (a === '--compare') o.compare = true; else if (a === '--python') o.python = value(); else if (a === '--node') o.node = value(); else if (a === '--java') o.java = value(); else if (a === '--lldb') o.lldb = value();
+    else if (a === '-o' || a === '--output') o.output = value(); else if (a === '--page') o.page = true; else if (a === '--json') o.json = value(); else if (a === '--name') o.name = value(); else if (a === '--no-open') o.open = false; else if (a === '--run') (o.runs = o.runs || []).push(value()); else if (a === '--flow') (o.flows = o.flows || []).push(value()); else if (a === '--flows') o.allFlows = true; else if (a === '--diagram') o.diagram = value(); else if (a === '--sketch') o.sketch = value(); else if (a === '--answer') o.answer = value(); else if (a === '--story') o.story = value(); else if (a === '--scenario') o.scenario = value(); else if (a === '--check-diagrams') o.checkDiagrams = true; else if (a === '--report') o.report = true; else if (a === '--layers') o.layers = true; else if (a === '--mcp') o.mcp = true; else if (a === '--diagram-guide') { process.stdout.write(drawings.GUIDE + written.GUIDE); process.exit(0); } else if (a === '--live') o.live = true; else if (a === '--ai') o.ai = o.live = true; else if (a === '--no-ai') o.noAi = true; else if (a === '--ai-model') { o.aiModel = value(); o.ai = o.live = true; } else if (a === '--ai-url') { o.aiUrl = value(); o.ai = o.live = true; } else if (a === '--claude') { o.claude = value(); o.ai = o.live = true; } else if (a === '--fresh') o.fresh = true; else if (a === '--changes') o.changes = argv[i + 1] !== undefined && !argv[i + 1].startsWith('-') && (o.source || i + 2 < argv.length || /^(pr|mr)[:\/#!]?\d+$|^https?:\/\/|\.\./i.test(argv[i + 1])) ? argv[++i] : true; else if (a.startsWith('--changes=')) o.changes = a.slice(10); else if (a === '--compare') o.compare = true; else if (a === '--python') o.python = value(); else if (a === '--node') o.node = value(); else if (a === '--java') o.java = value(); else if (a === '--lldb') o.lldb = value();
     else if (a.startsWith('-')) stop(`Unknown option ${a}.\n\n${HELP}`); else { o.source = o.source || a; (o.sources = o.sources || []).push(a); }
   }
   if (short && !o.source) { const at = path.resolve('.'); if (at === os.homedir() || at === path.dirname(at)) { if (o.mcp || o.sketch) o.noProject = true; else stop('Go to the folder of a project first, or name one: overfly path/to/code\n(overfly --help lists what else it can do.)'); } o.source = o.noProject ? os.homedir() : '.'; o.sources = [o.source]; }
   if (o.page && o.live) stop('--page writes a file and stops, so it cannot go together with --live or --ai.');
-  if (short && !(o.live || o.page || o.output || o.json || o.flows || o.allFlows || o.checkDiagrams || o.report || o.mcp)) o.live = o.byItself = true;
-  if (o.report && (o.live || o.page || o.output || o.json || o.runs || o.flows || o.allFlows || o.checkDiagrams || o.mcp)) stop('--report only writes text, so it goes without --live, --ai, --page, --output, --json, --run, --flow, --check-diagrams and --mcp.');
+  if (short && !(o.live || o.page || o.output || o.json || o.flows || o.allFlows || o.checkDiagrams || o.report || o.layers || o.mcp)) o.live = o.byItself = true;
+  for (const w of ['report', 'layers']) if (o[w] && (o.live || o.page || o.output || o.json || o.runs || o.flows || o.allFlows || o.checkDiagrams || o.mcp || o.report && o.layers)) stop(`--${w} only writes text, so it goes without ${o.report && o.layers ? (w === 'report' ? '--layers' : '--report') : '--live, --ai, --page, --output, --json, --run, --flow, --check-diagrams and --mcp'}.`);
   if (!o.source) stop(HELP); if (o.ai && o.noAi) stop('--no-ai switches the explanations off, so it cannot go together with --ai, --ai-url, --ai-model or --claude.'); if (o.ai && o.json) stop('--ai works in the page, so it cannot go together with --json.'); return o;
 }
 function stop(text) { process.stderr.write(text + '\n'); process.exit(1); }
@@ -159,7 +161,7 @@ function read(root, at, given = []) {
 const embed = v => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 const forPage = data => ({...data, machines: undefined, outside: calledOutside(data)});
 /* The drawn flows are read each time a page is made, so one that was just written is there after a reload. */
-const drawn = (root, data) => { const all = root ? drawings.readDiagrams(root, data) : [], ideas = root ? sketches.readSketches(root) : []; return {...(all.length ? {diagrams: all} : {}), ...(ideas.length ? {sketches: ideas} : {}), ...(root ? written.readAll(root, data, all) : {}), ...cases(root, data)}; };
+const drawn = (root, data) => { const all = root ? drawings.readDiagrams(root, data) : [], ideas = root ? sketches.readSketches(root) : []; return {...(all.length ? {diagrams: all} : {}), ...(ideas.length ? {sketches: ideas} : {}), ...(root ? written.readAll(root, data, all) : {}), ...cases(root, data), ...(root ? {layers: layered.read(root) || undefined} : {})}; };
 /* The scenarios, each looked up in the code as it is now. Nothing of them runs for that. */
 const cases = (root, data) => { if (!root) return {}; try { const flows = readFlows(root); return flows.length ? {scenarios: scenarios.readAll(root, data).map((s, i) => ({...s, flow: flows[i]}))} : {}; } catch { return {}; } };
 /* What the page may do when it is served from here: run its own script and nothing else, ask this command and nobody else, and never be shown inside
@@ -213,11 +215,12 @@ async function open1(short) {
   const aside = o.byItself && !o.live, out = aside ? saved.pageFile(root, file) : path.resolve(o.json || o.output || file);
   /* A sketch that is written to a file goes there alone, without the code around it. */
   if (o.sketch && (o.page || o.output)) return alone(root, o);
-  let got; try { got = await map(root, name, {keep: true, fresh: o.fresh, at: at && at.head, given}); } catch (e) { if (!e.empty || o.json || o.runs || o.flows || o.allFlows || o.checkDiagrams || o.report || !sketches.readSketches(root).some(d => d.parts.length)) throw e; return alone(root, o); }
+  let got; try { got = await map(root, name, {keep: true, fresh: o.fresh, at: at && at.head, given}); } catch (e) { if (!e.empty || o.json || o.runs || o.flows || o.allFlows || o.checkDiagrams || o.report || o.layers || !sketches.readSketches(root).some(d => d.parts.length)) throw e; return alone(root, o); }
   const {data: read, big, save, extra} = got;
   /* The changes go into a copy: the map that is kept for next time stays that of the code alone. */
   const data = at ? await review(root, name, read, at, extra) : read;
   if (o.report) { process.stdout.write(REPORT.ofMap(data)); save(); return; }
+  if (o.layers) { process.stdout.write(LAYERS.ofMap(data, layered.read(root))); save(); return; }
   if (o.checkDiagrams) { const all = drawings.readDiagrams(root, data); console.log(all.length ? all.map(d => drawings.report(d, data)).join('\n') : `There are no drawn flows in ${path.join(root, drawings.DIR)}. overfly --diagram-guide tells how to write one.`); const ideas = sketches.readSketches(root); if (ideas.length) console.log(`Not looked up, because a sketch has no code: ${ideas.map(d => d.title).join(', ')}`); const told = Object.values(written.readAll(root, data, all)).flat(), F = told.length ? drawings.finder(data) : null; for (const d of told) console.log(written.report(d, F)); const plays = scenarios.readAll(root, data); if (plays.length) { const G = drawings.finder(data); for (const s of plays) console.log(scenarios.report(s, G)); } if ([...all, ...told, ...plays].some(d => d.problems.length)) process.exitCode = 1; save(); return; }
   if (o.diagram) { const all = drawings.readDiagrams(root, data), d = all.find(d => d.key === o.diagram || d.title === o.diagram); if (!d) stop(`There is no drawn flow called "${o.diagram}". There are: ${all.map(d => d.title).join(', ') || 'none'}`); if (!d.parts.length) stop(drawings.report(d, data)); o.diagram = d.key; }
   for (const type of ['answer', 'story']) if (o[type]) { const all = written.readAll(root, data)[written.MANY[type]] || [], d = all.find(d => d.key === o[type] || d.title === o[type]); if (!d) stop(`There is no ${type} called "${o[type]}". There are: ${all.map(d => d.title).join(', ') || 'none'}`); o[type] = d.key; }
@@ -327,6 +330,14 @@ function serve(data, root, o, record, again) {
       req.on('end', () => {
         let q; try { q = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { return send(400, 'text/plain', 'Bad request.'); } if (!q || q.token !== token) return send(403, 'text/plain', 'No.');
         const hand = require('./hand.js'); try { send(200, 'application/json', JSON.stringify({file: hand.save(root, q.sketch === true ? sketches.DIR : drawings.DIR, q, drawings)})); } catch (e) { send(e instanceof hand.Refused ? 409 : 500, 'application/json', JSON.stringify({error: String(e.message || e)})); }
+      }); return;
+    }
+    /* The order of the layers, as someone chose it in the page. See layered.js. */
+    if (req.method === 'POST' && req.url === '/layers') {
+      const parts = []; let size = 0; req.on('data', b => { parts.push(b); if ((size += b.length) > 1e5) req.destroy(); });
+      req.on('end', () => {
+        let q; try { q = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { return send(400, 'text/plain', 'Bad request.'); } if (!q || q.token !== token) return send(403, 'text/plain', 'No.');
+        try { send(200, 'application/json', JSON.stringify({file: layered.write(root, q.order === null ? null : q.order)})); } catch (e) { send(e instanceof layered.Refused ? 409 : 500, 'application/json', JSON.stringify({error: String(e.message || e)})); }
       }); return;
     }
     if (req.method === 'POST' && (req.url === '/edit' || req.url === '/undo')) {

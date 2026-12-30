@@ -154,7 +154,7 @@ function lostPairs() {
     v.lost = (v.lost || 0) + e.count; const dir = v.a === prev ? 'lab' : 'lba'; v[dir] = (v[dir] || 0) + e.count;
   }
 }
-const pairHue = p => p.gone ? CHANGE.removed : p.isNew ? CHANGE.added : p.over ? P[OVER[p.over]] : null;
+const pairHue = p => p.gone ? CHANGE.removed : p.isNew ? CHANGE.added : layerHue(p) || (p.over ? P[OVER[p.over]] : null);
 /* The links of one part that are gone, by the part at the other end. */
 function lostEnds(n) {
   if (n.lostEnds) return n.lostEnds; const out = new Map(), into = new Map(), add = (set, m, e) => { const v = set.get(m) || {n: m, count: 0, kinds: new Map()}; v.count += e.count; v.kinds.set(e.kind, (v.kinds.get(e.kind) || 0) + e.count); set.set(m, v); };
