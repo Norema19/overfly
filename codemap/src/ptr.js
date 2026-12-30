@@ -20,7 +20,7 @@ cv.addEventListener('pointermove', e => {
     if (!pinch) { q.x0 = q.x; q.y0 = q.y; calmUntil = 0; } if (pinch) { q.x0 = pinch.x0; q.y0 = pinch.y0; const n = current(), free = !live() && !cable && (n.code || k > fitAll(n).k * 1.02); if (free) { cx -= (q.x - pinch.x) / k; cy -= (q.y - pinch.y) / k; } if (!calmUntil) zoomStep(Math.log(q.d / pinch.d), free ? q.x : q.x0, free ? q.y : q.y0, 40); quiet(); dirty(); }
     pinch = q; return;
   }
-  if (down && cable) { if (Math.abs(e.clientY - (down.at ?? down.y)) > 5 || down.moved) { down.moved = true; cableSlide((down.at ?? down.y) - e.clientY); down.at = e.clientY; } return; }
+  if (down && cable) { if (Math.abs(e.clientY - (down.at ?? down.y)) > 5 || down.moved) { down.moved = true; cableSlide((down.at ?? down.y) - e.clientY, (down.ax ?? down.x) - e.clientX); down.at = e.clientY; down.ax = e.clientX; } return; }
   if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; if (!down.moved && Math.hypot(dx, dy) > 5) { down.moved = true; dives = []; cv.classList.add('drag'); $('tip').hidden = true; } if (down.moved) { cx = down.cx - dx / k; cy = down.cy - dy / k; hold(); dirty(); } return; }
   if (e.pointerType === 'touch' || keysHold(e)) return;
   mouse = [e.clientX, e.clientY]; hover(e.clientX, e.clientY);

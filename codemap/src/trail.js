@@ -32,6 +32,6 @@ function trailShut(back) { const box = $('trailmore'); if (box.hidden) return fa
 function trailPlace() { const t = $('trail'), up = document.body.classList.contains('running'), at = document.querySelector(up ? 'header' : 'footer'); if (t.parentNode === at) return; if (up) $('link').before(t); else at.prepend(t); }
 $('trailmore').addEventListener('keydown', e => { const all = [...$('trailmore').children], i = all.indexOf(document.activeElement), to = e.key === 'ArrowDown' ? all[(i + 1) % all.length] : e.key === 'ArrowUp' ? all[(i - 1 + all.length) % all.length] : null; if (to) { e.preventDefault(); e.stopPropagation(); to.focus(); } });
 addEventListener('pointerdown', e => { if (!$('trailmore').contains(e.target) && !$('trail').contains(e.target)) trailShut(); }, true);
-{ let was = 0; new ResizeObserver(() => { const w = $('trail').clientWidth; if (w !== was) { was = w; trailDraw(); } }).observe($('trail')); }
+{ let was = 0; /* Drawn in the next picture: changing the path inside the observer makes the browser report a loop. */ new ResizeObserver(() => requestAnimationFrame(() => { const w = $('trail').clientWidth; if (w !== was) { was = w; trailDraw(); } })).observe($('trail')); }
 new MutationObserver(() => { if ($('trail').parentNode !== document.querySelector(document.body.classList.contains('running') ? 'header' : 'footer')) bars(); }).observe(document.body, {attributes: true, attributeFilter: ['class']});
 if (document.fonts) document.fonts.ready.then(() => trailDraw());
