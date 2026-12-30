@@ -87,7 +87,7 @@ function maskFind() {
 /* Another level is the one you are in: its steps play from the start. */
 function maskLevel(L) { if (mask.lv === L) return false; mask.lv = L; mask.step = -1; mask.on = false; mask.clock = mask.laps = 0; return true; }
 /* Into the flow of a part, at one of its steps. */
-function maskInto(L, i = -1) { if (!L || !L.inflow) return; maskLevel(L); mask.on = false; mask.step = i; mask.clock = 0; hot = null; remember(); moveTo(fitAll(L)); if (wide()) maskPanel(L); else maskMark(); dirty(); }
+function maskInto(L, i = -1) { if (!L || !L.inflow) return; cable = null; maskLevel(L); mask.on = false; mask.step = i; mask.clock = 0; hot = null; remember(); moveTo(fitAll(L)); if (wide()) maskPanel(L); else maskMark(); dirty(); }
 /* How a part compares is said about the whole code, not about these few parts. */
 function maskMeasure() { for (const n of nodes) Object.assign(n, mask.old.get(realId(n))); for (const n of nodes) if (n.part) n.hub = false; }
 const maskDims = n => onMask() && !n.part && !act && (() => { const p = partHolding(n); if (!p || !mask.lit.has(p)) return false; if (mask.lit.has(n)) return false; for (let q = n.parent; q && q !== p; q = q.parent) if (mask.core.has(q)) return false; return !mask.core.has(p) || p.kind === 'folder'; })();
@@ -344,8 +344,8 @@ function maskMark() {
   const b = $('play'); if (b) b.replaceChildren(glyph(mask.on ? GLYPH.pause : GLYPH.play), mask.on ? 'Pause' : 'Play'); $('stepno').textContent = mask.step < 0 ? words(mask.lv.inflow.steps.length, stepWord(mask.lv.inflow)) : mask.step + 1 + ' of ' + mask.lv.inflow.steps.length;
 }
 const toFlow = () => { hot = null; if (current() !== mask.lv || live()) { remember(); moveTo(fitAll(mask.lv)); } };
-function maskPlay() { handOff(true); mask.on = !mask.on; if (mask.on) { if (mask.step < 0) { mask.step = 0; mask.clock = 0; } toFlow(); } maskMark(); dirty(); }
-function maskStep(i) { const m = mask.lv.inflow.steps.length; if (!m) return; if (hand) return handForm({what: 'step', i: (i + m) % m}); mask.on = false; mask.step = (i + m) % m; mask.clock = 0; toFlow(); maskMark(); dirty(); }
+function maskPlay() { cable = null; handOff(true); mask.on = !mask.on; if (mask.on) { if (mask.step < 0) { mask.step = 0; mask.clock = 0; } toFlow(); } maskMark(); dirty(); }
+function maskStep(i) { const m = mask.lv.inflow.steps.length; if (!m) return; cable = null; if (hand) return handForm({what: 'step', i: (i + m) % m}); mask.on = false; mask.step = (i + m) % m; mask.clock = 0; toFlow(); maskMark(); dirty(); }
 /* All drawn flows of the project: those that hold others first. */
 const overFlows = d => sameKind(d).filter(o => o !== d && o.parts.some(p => p.flow === d.key)), topFlow = d => !overFlows(d).length;
 function flowRows(body, name, list) { list = [...list.filter(topFlow), ...list.filter(d => !topFlow(d))]; const slot = el('div', {className: 'rows'}); for (const d of list) { const bad = d.problems.length; slot.append(el('button', {className: 'row', disabled: !d.parts.length, onclick: () => { maskOpen(d); cv.focus({preventScroll: true}); }}, el('b', {textContent: d.title}), el('span', {textContent: !d.parts.length ? upper(d.problems[0]) : (isStates(d) ? words(stateCount(d), 'state') + ', ' + words(d.steps.length, 'change') + '. ' + d.about : isTime(d) ? 'Timeline, ' + words(d.steps.length, 'event') + '. ' + d.about : (isSeq(d) ? 'Sequence, ' + words(d.steps.length, 'message') + '. ' + d.about : d.about || words(d.steps.length, 'step') + '.')) + (overFlows(d).length ? ' Is inside: ' + overFlows(d).map(o => o.title).join(', ') + '.' : '') + (bad ? ' ' + upper(words(bad, 'thing')) + ' to repair.' : d.steps.some(s => s.changed) ? ' Code has changed, look again.' : '')}))); } part(body, name, String(list.length), slot); }

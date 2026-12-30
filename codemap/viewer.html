@@ -1413,11 +1413,15 @@ function cableOpen(w, x, y) {
   /* The one that stands left on the map stands left in here too. */
   ws.left = (a, b) => { const up = n => ws.flatMap(v => [v.from, v.to]).find(p => n === p || inside(n, p)) || n; return mid(up(a)) > mid(up(b)) + 1; };
   const tree = cableTree(ws), places = placesIn(tree), one = ws[0], flip = places[0].flip, ends = n => [...new Set(ws.map(n))], A = ends(v => v.from), B = ends(v => v.to), name = l => l.length === 1 ? nameAt(l[0]) : words(l.length, 'part'), swap = mid(A[0]) > mid(B[0]) + 1;
-  cable = {w: one, tree, places, C: one.C || P.hue, L: name(swap ? B : A), Rt: name(swap ? A : B), flip, both: places.some(p => p.flip !== flip), at: [x, y], t: 0, to: 1, level: tree, k: null, z: 0, dir: 1, aim: null, moved: 0, since: 0, hold: 0, back: 0, nodes, wires: w.ways || null, pts: w.pts, spots: [], mouse: null, total: ws.reduce((s, v) => s + v.flow.total, 0)};
+  const total = ws.reduce((s, v) => s + v.flow.total, 0);
   const calls = places.filter(p => p.r && p.r.kind === 'calls').length, more = ws.some(v => !v.flow.sys && v.flow.total > v.flow.list.length), ran = places.reduce((s, p) => s + (p.runs = ranThrough(p)).length, 0);
   const list = ws.flatMap(v => v.flow.sys ? [] : v.flow.list), names = places.some(p => p.r && p.r.kind !== 'imports') ? list.filter(r => r.kind === 'imports').length : 0;
-  cable.say = [calls ? words(calls, 'call') : '', places.length - calls ? words(places.length - calls, places.some(p => p.t) ? 'use' : 'other use') : '', names ? words(names, 'import') : '', more ? 'the first of ' + words(cable.total, 'place') : '', ran ? words(ran, 'time') + ' in the recorded run' : ''].filter(Boolean).join(', ');
-  if (tree.kids.length === 1) cable.lone = tree.kids[0];
+  const say = [calls ? words(calls, 'call') : '', places.length - calls ? words(places.length - calls, places.some(p => p.t) ? 'use' : 'other use') : '', names ? words(names, 'import') : '', more ? 'the first of ' + words(total, 'place') : '', ran ? words(ran, 'time') + ' in the recorded run' : ''].filter(Boolean).join(', ');
+  return cableBegin({w: one, tree, places, C: one.C || P.hue, L: name(swap ? B : A), Rt: name(swap ? A : B), flip, both: places.some(p => p.flip !== flip), at: [x, y], wires: w.ways || null, pts: w.pts, total, say});
+}
+/* `o` is what this wire is: its tree of bundles, its two names, its color and where it lies on the map. */
+function cableBegin(o) {
+  cable = {t: 0, to: 1, level: o.tree, k: null, z: 0, dir: 1, aim: null, moved: 0, since: 0, hold: 0, back: 0, nodes, spots: [], mouse: null, ...o}; if (o.tree.kids.length === 1) cable.lone = o.tree.kids[0];
   $('tip').hidden = true; $('said').textContent = 'Inside the line between ' + cable.L + ' and ' + cable.Rt + ': ' + cable.say; hot = null; overWire = null; peeked = null; settled(); if (typeof stepAt === 'function') stepAt(2); dirty(); return true;
 }
 function cableShut() { if (!cable) return; cable.to = 0; settled(); dirty(); }
@@ -1473,7 +1477,7 @@ function cableGlide(c, ms) {
 }
 /* One step of the wheel. True when it was for the wire. */
 function cableStep(step, x, y, near) {
-  const c = cable; if (!c) { if (step <= 0 || near >= 1e9 || live() || act || mask || hand || k < fit(current()).k * .8) return false; const u = under(x, y); return !!u.wire && cableOpen(u.wire, x, y); }
+  const c = cable; if (!c) { if (step <= 0 || near >= 1e9 || live() || act || hand || k < fit(current()).k * .8) return false; const u = under(x, y); if (mask) { const st = stepOf(u, x, y); return !!st && stepCable(st, x, y); } return u.arrow ? arrowCable(u.arrow, x, y) : !!u.wire && cableOpen(u.wire, x, y); }
   if (!c.to) return true; const q = cableBox(c); if (near >= 1e9) { x = q.x + q.w / 2; y = q.y + q.h / 2; } c.moved = now; if (c.level.kids.length) c.eye = [x, y]; dirty();
   if (step > 0) {
     /* A short stop at each level, so that you see it, also when the hand is still going. */
@@ -1505,7 +1509,7 @@ function cableGlow() {
   const w = overWire; if (cable || !w || !w.ways || !w.rest) return; g.globalAlpha = .95; g.strokeStyle = w.C || P.hue; g.lineWidth = 2.6; g.beginPath(); w.ways.forEach(trace); g.stroke(); g.globalAlpha = 1;
 }
 function drawCable() {
-  const c = cable; if (!c) return; if (c.nodes !== nodes || act || mask || hand || fly) { cable = null; return; }
+  const c = cable; if (!c) return; if (c.nodes !== nodes || act || (mask ? !c.st || mask.on : c.st) || hand || fly) { cable = null; return; }
   c.t = calm.matches ? c.to : clamp(c.t + (c.to ? step / 240 : -step / 180), 0, 1); if (c.t !== c.to) changing = true; if (!c.t && !c.to) { cable = null; if (mouse) setTimeout(() => { if (mouse && !cable) hover(...mouse); }); return; } if (c.t === 1) cableGlide(c, step); if (c.k) changing = true;
   const full = cableBox(c), e = ease(0, 1, c.t), [x0, y0] = c.at, q = {x: lerp(x0 - 34, full.x, e), y: lerp(y0 - 5, full.y, e), w: lerp(68, full.w, e), h: lerp(10, full.h, e)};
   g.globalAlpha = .78 * e; g.fillStyle = P.bg; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.strokeStyle = c.C; g.lineWidth = lerp(2.6, 5, e); g.beginPath(); if (c.wires) c.wires.forEach(trace); else if (c.pts) c.pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke();
@@ -1518,7 +1522,7 @@ function drawCable() {
 function cableButton(c, word, right, y, go) { const w = textW(word, CODE) * 10.5 + 14, b = {x: right - w, y: y - 10, w, h: 20, go}, on = c.mouse && hits2(b, ...c.mouse); g.lineWidth = 1; g.strokeStyle = on ? P.hue : P.line; g.strokeRect(b.x, b.y, w, 20); g.fillStyle = on ? P.hue : P.soft; put(word, b.x + 7, y + .5, 10.5, CODE); c.spots.push(b); return b.x - 6; }
 function cableHead(c, q, a) {
   g.globalAlpha = a; const y = q.y + 19, x = q.x + 14, end = q.x + q.w - 12, button = (word, right, go) => cableButton(c, word, right, y, go);
-  let to = button('Close', end, cableShut); if (!c.k && c.level.kind === 'end' && onMap(c.level)) to = button('On the map', to, () => cableGo(c.level.n, c.level.line)); to = button('List', to, () => { const w = c.w; cable = null; showFlow(w); }); const free = to - x - 10, half = (free - 40) / 2;
+  let to = button('Close', end, cableShut); if (!c.k && c.level.kind === 'end' && onMap(c.level)) to = button('On the map', to, () => cableGo(c.level.n, c.level.line)); to = button('List', to, () => { const w = c.w; cable = null; w.list ? w.list() : showFlow(w); }); const free = to - x - 10, half = (free - 40) / 2;
   g.fillStyle = P.ink; const l = put(clipMid(c.L, BOLD, 15, half), x, y, 15, BOLD), ax = x + l + 10; g.strokeStyle = g.fillStyle = c.C; g.lineWidth = 1.6; g.beginPath(); g.moveTo(ax, y); g.lineTo(ax + 22, y); g.stroke(); const head = (x, s) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x - 6 * s, y - 3.6); g.lineTo(x - 6 * s, y + 3.6); g.fill(); }; if (c.both || !c.flip) head(ax + 24, 1); if (c.both || c.flip) head(ax - 2, -1);
   g.fillStyle = P.ink; put(clipMid(c.Rt, BOLD, 15, half), ax + 34, y, 15, BOLD); cableWay(c, x, y + 20, q.w - 28, a); g.fillStyle = P.line; g.fillRect(q.x, q.y + CABLE.head - 1, q.w, 1);
 }
@@ -1579,10 +1583,10 @@ function dotsOn(c, n, x0, x1, y, s, many, hue = P.ink) { if (calm.matches) retur
 /* ---- One place: the element that sends, the strands, the element that takes. An element opens in place into its code. ---- */
 /* The two ends of a place, the left one first. */
 function placeEnds(p) {
-  if (p.ends) return p.ends; const one = n => { const part = isSys(n) && p.t.ent && tableIn(n, p.t.ent) || n; return endOf(part, p, isSys(n) || !(p.t || n === p.a) ? 0 : p.line); }; return p.ends = p.flip ? [one(p.b), one(p.a)] : [one(p.a), one(p.b)];
+  if (p.ends) return p.ends; const one = n => { const part = isSys(n) && p.t.ent && tableIn(n, p.t.ent) || n; return endOf(part, p, p.st ? n === p.on ? p.line : 0 : isSys(n) || !(p.t || n === p.a) ? 0 : p.line); }; return p.ends = p.flip ? [one(p.b), one(p.a)] : [one(p.a), one(p.b)];
 }
 /* An element that can be opened: the part of the map it stands for, `of` the place or the opened element it stands in. */
-function endOf(n, of, line) { const from = n.range ? n.range.startLine : 1, lines = n.path && !isSys(n) ? Math.min(lineSet(n.path).length, n.range ? n.range.endLine : 1e9) - from + 1 : 0; return {kind: 'end', kids: [], of, n, sys: isSys(n), name: n.name, line, from, total: Math.max(0, lines), w: 1}; }
+function endOf(n, of, line) { const from = n.range ? n.range.startLine : 1, lines = n.path && !isSys(n) ? Math.min(lineSet(n.path).length, n.range ? n.range.endLine : 1e9) - from + 1 : 0; return {kind: 'end', kids: [], of, n, sys: isSys(n), name: n.part ? n.part.name : n.name, line, from, total: Math.max(0, lines), w: 1}; }
 /* A database is filled when you go in. The wire is about one of its tables, so that is the element, inside its database. */
 function tableIn(t, id) { furnish(t); return (function find(n) { for (const c of n.kids) { if (c.ent && c.ent.id === id) return c; const d = find(c); if (d) return d; } return null; })(t); }
 const kindSays = n => n.kind || 'part', endSays = e => e.note ? 'what passes here' : e.sys ? SYS[e.n.type].one : e.n.ent ? words(e.n.ent.fields.length, 'field') : e.n.deed ? e.n.nativeKind : kindSays(e.n) + (e.total > 1 ? ', ' + words(e.total, 'line') : '');
@@ -1611,6 +1615,7 @@ function codeLine(path, no, x, y, px, most, ind) {
 /* An element as it stands beside the strands: where it comes from, its name, what it is, and the one line that matters here. */
 function tileFit(e, max) {
   const n = e.n, lay = e.sys ? [] : originLay(n, max - 16), map = onMap(e), sub = map ? '' : endSays(e), top = lay.length ? ORIGIN.h + 7 : 0;
+  if (map && n.part) return {map, lay, sub, top, h0: 76, w: Math.max(originWide(lay), Math.min(max - 16, 150)) + 16, h: top + 76 + 16};      /* a part of a flow says more than a name */
   const w0 = map && e.sys ? clamp(Math.max(textW(n.name, BOLD) * 14, textW(n.sub || '', CODE) * 10.5) + 60, 130, max - 16) : map ? clamp(textW(withTakes(n), BOLD) * 13.5 + 68, 110, max - 16) : clamp(Math.max(textW(e.name, CODEB) * 13.5 + 18, textW(sub, CODE) * 10.5) + 22, 114, max - 16), h0 = map && (e.sys || n.ent) ? 54 : map ? hasLine(n) ? 57 : group(n) === 'function' ? 54 : 36 : 48;
   return {map, lay, sub, top, h0, w: Math.max(originWide(lay), w0) + 16, h: top + h0 + 16};
 }
@@ -1634,7 +1639,7 @@ const wholeValue = (v, call) => v.v === undefined || !call ? v.real : (v.bad ? '
    so does every value of the recorded run, with its name above. `same`: another strand here is an element, so this one is too.
    `cap` is the height it may have when there is not room for all. */
 function strandFit(p, v, call, max, px, cap, same) {
-  const label = (v.word ? v.word + (/^[\w$., ]+$/.test(v.word) && v.says && !p.t && p.r.kind === 'calls' ? ': ' : ' ') : '') + v.says + (v.use ? ', ' + v.use : ''), wide = s => textW(s, CODE) * px;
+  const label = (v.word ? v.word + (/^[\w$., ]+$/.test(v.word) && v.says && !p.t && p.r && p.r.kind === 'calls' ? ': ' : ' ') : '') + v.says + (v.use ? ', ' + v.use : ''), wide = s => textW(s, CODE) * px;
   const cut = v.all || wide(label) > max, code = v.all ? v.all.split('\n') : [label], title2 = v.all && v.word || (v.way < 0 ? 'what comes back' : 'what goes in');
   if (!v.real) return !cut && (!same || v.dim || /^(…|nothing|given back)$/.test(v.says)) ? {lines: [label], h: cap || 30} : {lines: [], chip: clip(label, CODE, px, max - 76), full: {title: title2, lines: code}, h: cap || 38};
   const rows = wholeValue(v, call).split('\n'), low = cap && cap < 46;      /* no room for the name above it: then the name is in it */
@@ -1674,7 +1679,7 @@ function placeFit(c, p, W1, full) {
 const onMap = e => !e.note && e.n.w > 0 && typeof tile === 'function';
 /* How large it is when it is open: its code at a size that reads well, and no larger than the room. */
 function endView(e, bw, bh) {
-  const n = e.n; if (e.sys) furnish(n); if (!n.code && !n.kids.length) { const w = Math.min(FULL, bw); return {kk: 0, w, h: Math.min(wants(n, FULL, 330), bh)}; }
+  const n = e.n; if (e.sys) furnish(n); if (!n.code && !n.kids.length || n.inflow) { const w = Math.min(FULL, bw); return {kk: 0, w, h: Math.min(wants(n, FULL, 330), bh)}; }
   let kk = Math.min(bw / n.w, bh / n.h); if (n.code) { const all = bw * n.em / n.w; kk = (all >= 7.4 ? Math.min(all, 10.5) : clamp(bw / n.colw, 6.5, 10.5)) / n.em; } /* No higher than its lines: on the map it has the height of its place. */ const high = n.code && n.per ? Math.min(n.h, n.head + (Math.min(n.per, e.total || n.per) * LH + 3) * n.em) : n.h; return {kk, high: high * kk, w: Math.min(n.w * kk, bw), h: Math.min(high * kk, bh)};
 }
 /* What moves by itself on a part (how open it is, which rows its card has) is kept apart for the copy in the wire. */
@@ -1741,6 +1746,7 @@ function fieldsAt(p) {
 }
 /* What passes, each thing on its own strand: [name, what the code says, 1 when it goes to the part used, -1 when it comes back, its value in the run] */
 function strandsOf(p, call, most) {
+  if (p.st && !(p.r && p.r.kind === 'calls')) return stepStrands(p);
   if (p.t) { const t = p.t, out = [{word: doing(t), says: about2(t), way: 1}]; const f = fieldsAt(p); if (through(t)) out.push({word: '', says: through(t), way: 1, dim: true}); if (f.length) out.push({word: 'names', says: f.join(', '), way: 1}); if (t.type === 'database' && /^reads?$/.test(doing(t))) out.push({word: '', says: 'what it finds', way: -1}); return out; }
   const r = p.r, val = v => runSaid(call.run, () => rtext(v, most)); if (r.kind !== 'calls') return r.sets !== undefined ? [{word: r.op === '=' ? 'set to' : r.op, says: r.sets, way: 1, all: r.whole && r.whole[0]}] : [{word: r.kind === 'extends' ? 'gets' : r.kind === 'imports' ? 'the name' : 'read', says: r.back, way: -1}];
   const args = call ? Object.entries(call.args).filter(([k]) => !/^(self|cls|this)$/.test(k)) : [], used = new Set(), out = (r.sends || []).map((s, i) => { const m = s.match(/^([\w$]+): ([^]*)$/), name = m ? m[1] : '', a = args.find(([k]) => k === name || !m && s.split('.').pop() === k) || args.length === r.sends.length && args[i]; if (a) used.add(a[0]); return {word: name || a && a[0] || '', says: m ? m[2] : s, way: 1, all: r.whole && r.whole[i], real: a ? val(a[1]) : '', v: a && a[1]}; });
@@ -1772,6 +1778,39 @@ function cablePlace(c, r, q, x, w, a, over) {
     wireLines(f.lines, mid, wy, px, v.dim ? P.soft : ink);
   });
   if (!p.sure) { g.fillStyle = P.dim; put('a best guess, from the name', L + 10, y1 + high - 7, 10.5, TEXT, Rr - L - 20); } g.restore(); g.globalAlpha = 1;
+}
+
+/* ---- The wires that are drawn by hand or by an AI: a step of a flow and a message of a sequence. Each is one place: the code that does it,
+   what passes, and the code it goes to. What they are is in the flow itself, proven before the page was made: see diagrams.js. ---- */
+/* The step that zooming at this point would open. A message of a sequence is a small part of the map too, that lies on its wire. */
+function stepOf(u, x, y) {
+  if (!onMask() || u.dive || u.behind) return null; if (u.n.msg !== undefined && !u.open && !u.row) return {L: u.n.parent, i: u.n.msg};
+  return !u.row && !u.side && !u.link && (u.n === root || u.open) ? stepUnder(x, y) : null;
+}
+const codeIn = (top, id) => { if (!top || !id) return null; if (realId(top) === id) return top; for (const c of top.kids) { const n = codeIn(c, id); if (n) return n; } return null; };
+function stepPlace(L, i) {
+  const d = L.inflow, s = d.steps[i], A0 = L.lvl.parts.get(s.from), B0 = L.lvl.parts.get(s.to); if (!A0 || !B0) return null;
+  /* What comes in is answered by the code it goes to; everything else is done by the code it leaves from. */
+  const enter = /^(enter|picks)$/.test(s.how), at = codeIn(enter ? B0 : A0, s.at), goal = s.goal !== s.at && codeIn(B0, s.goal), a = enter ? A0 : at || A0, b = enter ? at || B0 : goal || B0, has = n => n && n.range && n.path && s.line >= n.range.startLine && s.line <= n.range.endLine;
+  /* A call is read where it stands, as on the map: what it is given and what comes back. */
+  const from = N.get(s.at), on = (e, t) => e.kind === 'calls' && (e.sites || []).find(t => t.line === s.line), edges = from && realId(from) === s.at && /^(direct|through|own)$/.test(s.how) && !/^(table|kind) /.test(s.goal || '') ? from.outs.filter(e => on(e)) : [], e = edges.find(e => realId(e.b) === s.goal) || edges.find(e => (s.via || []).includes(realId(e.b))) || (edges.length === 1 ? edges[0] : null);
+  const mid = n => { const q = boxNow(n); return q.x + q.w / 2; };
+  return {kind: 'place', kids: [], w: 1, st: {L, i, s, d}, r: e ? reading(e, on(e)) : null, a, b, on: (enter || /^(reach|on|round|holds)$/.test(s.how) ? [b, a] : at ? [a] : [a, b]).find(has) || null, line: s.line || 0, sure: true, hue: stepHue(s), name: stepSays(s), flip: mid(A0) > mid(B0) + 1, runs: []};
+}
+/* What a step says when it is not a call: how the code proves it, and the line that does it. */
+function stepStrands(p) {
+  const {s, d} = p.st, code = (s.text || '').replace(/\s+/g, ' ').trim(), gives = s.how === 'answer' && (code.match(/^return\b\s*(.+?);?$/) || [])[1], out = [{word: '', says: gives || stepProof(s, d)[0] || stepSays(s) || 'goes on', way: 1}];
+  if (code && s.line && !gives) out.push({word: 'line ' + s.line, says: code, way: 1}); if (/read/.test(s.does || '') && /^table /.test(s.goal || '')) out.push({word: '', says: 'what it finds', way: -1}); return out;
+}
+function stepCable(st, x, y) {
+  const L = st.L, d = L.inflow; if (!L.lvl || isSketch(d) || isTime(d) || isStates(d)) return false; const p = stepPlace(L, st.i); if (!p) return false; const s = d.steps[st.i], line = (L.lvl.lines || []).find(l => l.i === st.i);
+  mask.on = false; if (mask.lv === L) { mask.step = st.i; mask.clock = 0; maskMark(); }
+  return cableBegin({w: {list: () => maskPick(st)}, st, tree: {kind: 'all', w: 1, kids: [p]}, places: [p], C: p.hue, L: partOf1(d, p.flip ? s.to : s.from).name, Rt: partOf1(d, p.flip ? s.from : s.to).name, flip: p.flip, both: false, at: [x, y], wires: line ? [line.way] : null, total: 1, say: upper(stepWord(d)) + ' ' + (st.i + 1) + (stepSays(s) ? ': ' + stepSays(s) : '')});
+}
+/* ---- An arrow between two layers: everything in the one that uses something in the other, as the wires between two folders. ---- */
+function arrowCable(l, x, y) {
+  const of = name => root.kids.find(c => c.layer && c.layer.name === name), a = of(l.from), b = of(l.to), outs = []; if (!a || !b) return false; (function walk(m) { for (const e of m.outs) if (inside(e.b, b)) outs.push(e); m.kids.forEach(walk); })(a); if (!outs.length) return false;
+  const arrow = (root.arrows || []).find(r => r.g === l); return cableOpen({from: a, to: b, flow: trips({}, b, {edges: [outs, []]}), C: l.way === 'up' ? P.turn : P.hue, pts: arrow && arrow.pts, list: () => layerGroup(l)}, x, y);
 }
 
 /* ---- What one function sets off, step by step, read from the code: the calls in it in the order they happen,
@@ -7493,7 +7532,7 @@ function maskFind() {
 /* Another level is the one you are in: its steps play from the start. */
 function maskLevel(L) { if (mask.lv === L) return false; mask.lv = L; mask.step = -1; mask.on = false; mask.clock = mask.laps = 0; return true; }
 /* Into the flow of a part, at one of its steps. */
-function maskInto(L, i = -1) { if (!L || !L.inflow) return; maskLevel(L); mask.on = false; mask.step = i; mask.clock = 0; hot = null; remember(); moveTo(fitAll(L)); if (wide()) maskPanel(L); else maskMark(); dirty(); }
+function maskInto(L, i = -1) { if (!L || !L.inflow) return; cable = null; maskLevel(L); mask.on = false; mask.step = i; mask.clock = 0; hot = null; remember(); moveTo(fitAll(L)); if (wide()) maskPanel(L); else maskMark(); dirty(); }
 /* How a part compares is said about the whole code, not about these few parts. */
 function maskMeasure() { for (const n of nodes) Object.assign(n, mask.old.get(realId(n))); for (const n of nodes) if (n.part) n.hub = false; }
 const maskDims = n => onMask() && !n.part && !act && (() => { const p = partHolding(n); if (!p || !mask.lit.has(p)) return false; if (mask.lit.has(n)) return false; for (let q = n.parent; q && q !== p; q = q.parent) if (mask.core.has(q)) return false; return !mask.core.has(p) || p.kind === 'folder'; })();
@@ -7750,8 +7789,8 @@ function maskMark() {
   const b = $('play'); if (b) b.replaceChildren(glyph(mask.on ? GLYPH.pause : GLYPH.play), mask.on ? 'Pause' : 'Play'); $('stepno').textContent = mask.step < 0 ? words(mask.lv.inflow.steps.length, stepWord(mask.lv.inflow)) : mask.step + 1 + ' of ' + mask.lv.inflow.steps.length;
 }
 const toFlow = () => { hot = null; if (current() !== mask.lv || live()) { remember(); moveTo(fitAll(mask.lv)); } };
-function maskPlay() { handOff(true); mask.on = !mask.on; if (mask.on) { if (mask.step < 0) { mask.step = 0; mask.clock = 0; } toFlow(); } maskMark(); dirty(); }
-function maskStep(i) { const m = mask.lv.inflow.steps.length; if (!m) return; if (hand) return handForm({what: 'step', i: (i + m) % m}); mask.on = false; mask.step = (i + m) % m; mask.clock = 0; toFlow(); maskMark(); dirty(); }
+function maskPlay() { cable = null; handOff(true); mask.on = !mask.on; if (mask.on) { if (mask.step < 0) { mask.step = 0; mask.clock = 0; } toFlow(); } maskMark(); dirty(); }
+function maskStep(i) { const m = mask.lv.inflow.steps.length; if (!m) return; cable = null; if (hand) return handForm({what: 'step', i: (i + m) % m}); mask.on = false; mask.step = (i + m) % m; mask.clock = 0; toFlow(); maskMark(); dirty(); }
 /* All drawn flows of the project: those that hold others first. */
 const overFlows = d => sameKind(d).filter(o => o !== d && o.parts.some(p => p.flow === d.key)), topFlow = d => !overFlows(d).length;
 function flowRows(body, name, list) { list = [...list.filter(topFlow), ...list.filter(d => !topFlow(d))]; const slot = el('div', {className: 'rows'}); for (const d of list) { const bad = d.problems.length; slot.append(el('button', {className: 'row', disabled: !d.parts.length, onclick: () => { maskOpen(d); cv.focus({preventScroll: true}); }}, el('b', {textContent: d.title}), el('span', {textContent: !d.parts.length ? upper(d.problems[0]) : (isStates(d) ? words(stateCount(d), 'state') + ', ' + words(d.steps.length, 'change') + '. ' + d.about : isTime(d) ? 'Timeline, ' + words(d.steps.length, 'event') + '. ' + d.about : (isSeq(d) ? 'Sequence, ' + words(d.steps.length, 'message') + '. ' + d.about : d.about || words(d.steps.length, 'step') + '.')) + (overFlows(d).length ? ' Is inside: ' + overFlows(d).map(o => o.title).join(', ') + '.' : '') + (bad ? ' ' + upper(words(bad, 'thing')) + ' to repair.' : d.steps.some(s => s.changed) ? ' Code has changed, look again.' : '')}))); } part(body, name, String(list.length), slot); }
