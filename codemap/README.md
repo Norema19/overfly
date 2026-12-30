@@ -375,7 +375,7 @@ An outage, a meeting or a plan is not in git. Such a timeline can only be a sket
 
 Ask your AI a question about the code, for example: "Use Overfly to answer in writing which orders are refused." You get one page beside the map: the answer first, then what stands behind it. Or ask for a story: "Use Overfly to make a story of one order, for someone who is new here." The map then goes from stop to stop, with a few words at each. Any AI that speaks MCP can do it (see [Let your AI build a flow](#let-your-ai-build-a-flow)). To read them, no AI is needed.
 
-They are under "Explore", as "Answers" and "Stories", once a project has one. In a story, the left and right arrow go to the stop before and the next one, and Space lets it go on by itself. It stops as soon as you move the map. A link to a place ("K") also brings back the story and the stop.
+They are under "Explore", as "Answers" and "Stories", once a project has one. In a story, the left and right arrow go to the stop before and the next one, and Space lets it go on by itself. It stops as soon as you move the map. Between two stops the map goes one level at a time, with a short rest at each and a frame around the part it goes into next. Above the stops you choose how fast it moves and how long it stays. A click on the stop it is on its way to brings you there at once. A link to a place ("K") also brings back the story and the stop.
 
 **A sentence is never called proven.** Overfly can hold a claim such as "place calls charge" against the code, but not a sentence. So the page keeps them apart:
 

@@ -69,6 +69,10 @@ module.exports = async tell => {
 
     /* The way between two stops: even, and never faster than the eye can follow, however far apart they are. One step is a zoom of about 3.9 times. */
     wrong = []; const {taleFly, evenly} = new Function('const clamp = (v, a, b) => Math.max(a, Math.min(b, v));' + cut('const taleFly', 'function talePace') + '\nreturn {taleFly, evenly};')(); if (evenly(0) !== 0 || Math.abs(evenly(1) - 1) > 1e-9) wrong.push('it does not go from the start to the end');
-    for (const far of [.2, 1, 5, 9, 13.5, 20]) { let top = 0; for (let t = 0; t < 1; t += .01) { const step = evenly(Math.min(1, t + .01)) - evenly(t); if (step < 0) wrong.push('it goes back'); top = Math.max(top, step); } const pace = top * 100 * far / taleFly(far) * 1000; if (pace > 4) wrong.push(`a way of ${far} steps goes at ${pace.toFixed(1)} steps a second`); } tell('the pace between two stops', wrong);
+    for (const far of [.2, 1, 5, 9, 13.5, 20]) { let top = 0; for (let t = 0; t < 1; t += .01) { const step = evenly(Math.min(1, t + .01)) - evenly(t); if (step < 0) wrong.push('it goes back'); top = Math.max(top, step); } const pace = top * 100 * far / taleFly(far) * 1000; if (pace > 4) wrong.push(`a way of ${far} steps goes at ${pace.toFixed(1)} steps a second`); } 
+    /* From one stop to the next: out level by level to what holds both, then in again, and never past a level. */
+    const lv = (id, k, parent) => ({id, k, parent}), root1 = lv('root', 1), A = lv('A', 4, root1), A2 = lv('A2', 16, A), f1 = lv('f1', 64, A2), B = lv('B', 4.2, root1), B2 = lv('B2', 5, B), B3 = lv('B3', 20, B2), f2 = lv('f2', 80, B3), walk = new Function('root', 'fitAll', cut('function taleLevels', 'function taleSteps') + '\nreturn taleLevels;')(root1, n => ({k: n.k, n})), way = (a, b, k1, k2) => walk(a, b, k1, {k: k2}).map(w => w.n.id).join(' ');
+    for (const [got1, want] of [[way(f1, f2, 64, 80), 'A2 A root B B3'], [way(f1, f1, 64, 70), ''], [way(f1, A2, 64, 16), ''], [way(root1, f1, 1, 64), 'A A2'], [way(f2, B2, 80, 5), 'B3'], [way(A2, f1, 16, 200), 'f1']]) if (got1 !== want) wrong.push(`it goes by "${got1}" and not by "${want}"`);
+    tell('the pace between two stops', wrong);
   } finally { fs.rmSync(top, {recursive: true, force: true}); }
 };

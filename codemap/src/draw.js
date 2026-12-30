@@ -214,7 +214,7 @@ function render() {
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.textRendering = 'optimizeSpeed'; g.fontVariantLigatures = 'none';
   const closed = []; open(root, 1, closed);
   const steps = act && !hot && !dives.length, joined = steps ? drawSteps() : drawLinks(closed); if (act && route) routeOff(); if (routeLit()) drawRoute();
-  paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); handTop(); dives.forEach(drawDive); if (steps) drawRider(); else drawKey(); sketchMark();
+  paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); handTop(); dives.forEach(drawDive); drawAhead(); if (steps) drawRider(); else drawKey(); sketchMark();
   g.globalAlpha = 1; chrome(); runFrame();
 }
 
@@ -613,7 +613,7 @@ let slow = 0, worked = 0;
 const SHUT = .1, LETGO = 90;      /* how far a card must have shrunk to go on closing, and how long after the last scroll it does so */
 function tick(at) {
   frame = 0; const began = performance.now(), dt = clamp(at - before, 1, 50); before = at; let busy = false; turn++; step = dt; changing = false;
-  if (fly) { const t = clamp((at - fly.t0) / fly.ms, 0, 1), e = fly.even ? evenly(t) : t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t), v = t === 1 ? fly.v : fly.f.at(e * fly.f.S); [cx, cy, k] = [v.x, v.y, v.k]; if (t === 1) { /* A move in several legs: stand still for a moment, then fly the next leg. */ const q = fly.next; fly = null; if (q && q.length) { const to = q.shift(); if (to.hold) fly = {f: {S: 0, at: () => v}, v, t0: at, ms: to.hold, next: q}; else { const f = flight(here(), to); fly = {f, v: to, t0: at, ms: Math.max(clamp(f.S * 330, 320, 1800) * (to.slow || 1), to.least || 0), next: q}; } dirty(); } } }
+  if (fly) { const t = clamp((at - fly.t0) / fly.ms, 0, 1), e = fly.even ? evenly(t) : t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t), v = t === 1 ? fly.v : fly.f.at(e * fly.f.S); [cx, cy, k] = [v.x, v.y, v.k]; if (t === 1) { /* A move in several legs: stand still for a moment, then fly the next leg. */ const q = fly.next; fly = null; if (q && q.length) { const to = q.shift(); if (to.hold) fly = {f: {S: 0, at: () => v}, v, t0: at, ms: to.hold, into: to.into, next: q}; else { const f = flight(here(), to); fly = {f, v: to, t0: at, even: to.even, ms: to.ms || Math.max(clamp(f.S * 330, 320, 1800) * (to.slow || 1), to.least || 0), next: q}; } dirty(); } } }
   if (pend) { const step = Math.abs(pend) < .002 ? pend : pend * (1 - Math.exp(-dt / 65)); pend -= step; zoomStep(step, ax, ay, near); if (mouse) hover(mouse[0], mouse[1]); }
   const pinching = touches.size > 1, idle = Math.abs(pend) < .03 && !pinching && performance.now() - lastWheel > LETGO;
   for (const e of [...dives]) {
