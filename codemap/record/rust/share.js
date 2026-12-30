@@ -25,14 +25,15 @@ function plan(file, args, env = process.env) {
 }
 /* The words of the test program, once for all parts: the number of tests at the top, and one line for how they went. */
 function said(outs, all) {
-  const sum = {passed: 0, failed: 0, ignored: 0, measured: 0}, bad = [], text = []; let found = 0, long = 0, ends = 0;
+  const sum = {passed: 0, failed: 0, ignored: 0, measured: 0}, bad = [], why = [], text = []; let found = 0, long = 0, ends = 0;
   for (const o of outs) {
     let t = o.replace(/^\n?running (\d+) tests?\n/m, '');
     t = t.replace(/\n?^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out(?:; finished in ([\d.]+)s)?\n*/m, (_, p, f, i, m, x, s) => { ends++; ['passed', 'failed', 'ignored', 'measured'].forEach((k, j) => { sum[k] += +[p, f, i, m][j]; }); found = Math.max(found, +p + +f + +i + +m + +x); long = Math.max(long, +s || 0); return ''; });
-    t = t.replace(/\n*^failures:\n((?: {4}\S.*\n)+)\n*$/m, (_, l) => { bad.push(l); return '\n'; }); text.push(t.replace(/\n+$/, '\n'));
+    /* At the end stand what the failed tests said and their names, each under the word failures. */
+    const l = /\n*^failures:\n((?: {4}\S.*\n)+)\n*$/m.exec(t); if (l) { bad.push(l[1]); t = t.slice(0, l.index) + '\n'; const i = t.lastIndexOf('\nfailures:\n'); if (i >= 0) { why.push(t.slice(i + 11).replace(/^\n+|\n+$/g, '')); t = t.slice(0, i); } } text.push(t.replace(/\n+$/, '\n'));
   }
   const done = Object.values(sum).reduce((a, b) => a + b, 0);
-  return `\nrunning ${all} tests\n${text.join('')}${bad.length ? `\nfailures:\n${bad.join('')}` : ''}${ends === outs.length ? `\ntest result: ${sum.failed ? 'FAILED' : 'ok'}. ${sum.passed} passed; ${sum.failed} failed; ${sum.ignored} ignored; ${sum.measured} measured; ${Math.max(0, found - done)} filtered out; finished in ${long.toFixed(2)}s\n\n` : ''}`;
+  return `\nrunning ${all} tests\n${text.join('')}${bad.length ? `\nfailures:\n${why.filter(Boolean).map(s => `\n${s}\n`).join('')}\nfailures:\n${bad.join('')}` : ''}${ends === outs.length ? `\ntest result: ${sum.failed ? 'FAILED' : 'ok'}. ${sum.passed} passed; ${sum.failed} failed; ${sum.ignored} ignored; ${sum.measured} measured; ${Math.max(0, found - done)} filtered out; finished in ${long.toFixed(2)}s\n\n` : ''}`;
 }
 async function run(script, file, args) {
   const p = plan(file, args); if (!p) { const c = spawn(script, [file, ...args], {stdio: 'inherit', env: around()}); c.on('error', () => process.exit(1)); return c.on('close', code => process.exit(code ?? 1)); }

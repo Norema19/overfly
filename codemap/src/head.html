@@ -360,6 +360,8 @@ function measure() {
 
 function load(data) {
   if (!data.mask) mask = null;
+  /* A flight, a zoom or a card that is opening belongs to the map before this one. Here it would lead nowhere. */
+  fly = null; pend = 0; dives = [];
   M = data; sets.clear(); raws.clear(); runs.clear(); LEXERS.clear(); links.clear(); tokens.clear(); rawToks.clear(); sel = hot = lens = null; past.length = ahead.length = 0; route = null; routing = false; $('route').setAttribute('aria-pressed', false);
   /* The map works on copies, so the same data can be laid out again, with or without the tests. */
   nodes = data.nodes.map(n => ({...n})); N = new Map(); lostEdges = [];

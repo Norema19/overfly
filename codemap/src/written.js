@@ -70,7 +70,7 @@ function talesShow(type) {
 
 /* -- a story, stop by stop */
 function taleStop(i) {
-  if (!tale || !isStory(tale.d)) return; const {d} = tale; i = clamp(i, 0, d.stops.length - 1); const s = d.stops[i]; if (!s) return; if (fly && fly.next && i === tale.i && !tale.on) { const v = fly.next[fly.next.length - 1]; fly = null; [cx, cy, k] = [v.x, v.y, v.k]; turn++; return dirty(); } tale.i = i; if (!telling()) talePanel(); taleMark(); $('said').textContent = `Stop ${i + 1} of ${d.stops.length}: ${s.title.replace(/[^?!.]$/, '$&.')} ${s.say.replace(/`/g, '')}${s.unproven ? ' Not proven.' : ''}`; const p = s.place || s.proof[0]; if (p) taleGo(p, true); taleWait();
+  if (!tale || !isStory(tale.d)) return; const {d} = tale; i = clamp(i, 0, d.stops.length - 1); const s = d.stops[i]; if (!s) return; if (fly && fly.next && i === tale.i && !tale.on) { land(); return dirty(); } tale.i = i; if (!telling()) talePanel(); taleMark(); $('said').textContent = `Stop ${i + 1} of ${d.stops.length}: ${s.title.replace(/[^?!.]$/, '$&.')} ${s.say.replace(/`/g, '')}${s.unproven ? ' Not proven.' : ''}`; const p = s.place || s.proof[0]; if (p) taleGo(p, true); taleWait();
 }
 /* As long as someone needs to read it, and a flow needs to play. */
 const taleTime = s => { const f = !s.place && s.proof[0], d = f && f.flow && !f.step && flowsHere().find(d => d.key === f.flow); return taleSet.stay * Math.max(clamp(800 + 32 * (s.title + s.say + (s.unproven || '')).length, 2500, 13000), d ? d.steps.reduce((t, s) => t + GOES + stands(s), 1500) : 0); };

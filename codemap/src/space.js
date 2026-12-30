@@ -33,7 +33,7 @@ function regain({v, n, x, y, rel, f}) { const all = fitAll(n).k; v.k = all * (re
 /* The place that fills the screen, also for a view that is not the one on the screen now. */
 function holder() { const m = room(), x = ((m.l + W - m.r) / 2 - W / 2) / k + cx, y = ((m.t + H - m.b) / 2 - H / 2) / k + cy; let n = root; for (;;) { const c = doors(n).find(c => c.w * k > openAt() * .92 && (c.w * k > (W - m.l - m.r) * .85 || c.h * k > (H - m.t - m.b) * .85) && x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h); if (!c) return n; n = c; } }
 function setAir(v) {
-  v = clamp(v, 1, AIRMAX); if (v === air) return; if (fly) { [cx, cy, k] = [fly.v.x, fly.v.y, fly.v.k]; fly = null; } pend = 0; dives = []; if (lens) lens.grow = 0; lens = hot = null;
+  v = clamp(v, 1, AIRMAX); if (v === air) return; land(); pend = 0; dives = []; if (lens) lens.grow = 0; lens = hot = null;
   /* While steps play, the part of this step stays where it is on the screen, if it is in sight. */
   const m = room(), part = act && act.list[act.i] ? shown(act.list[act.i].n) : null, px = part && sx(part.x + part.w / 2), py = part && sy(part.y + part.h / 2), seen = part && px > m.l && px < W - m.r && py > m.t && py < H - m.b;
   const now = {x: cx, y: cy, k}, held = [now, ...past, ...ahead].map(anchor); air = v; try { localStorage.setItem('codemap-spacing', v); } catch {}
