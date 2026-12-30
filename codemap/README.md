@@ -378,7 +378,7 @@ Any flow, states, sequence or sketch can be changed without asking an AI. Open i
 - **Move a box:** drag it. The wires find their way again, a box never comes to lie on another one, and a thin line shows when it stands straight above or beside another. In a sequence you drag who takes part to the left or the right; the order of the messages comes from the code and stays.
 - **Change words:** click a box, the words of a step or the name of an area. For a step you can click it in the sidebar as well. "Title and text" at the top changes the title and what stands below it.
 - **Undo** or Ctrl+Z (Cmd+Z) takes back one change at a time. "Arrange again" lets Overfly place the boxes itself.
-- **In a sketch** "Edit" is at the top left, and nothing else moves when you move one box: the camera and the other boxes stay where they are, and so do the lines between them unless the box now stands in their way.
+- **In a sketch** you can also add and remove parts and lines, see [Draw a sketch by hand](#draw-a-sketch-by-hand). "Edit" is at the top left, and nothing else moves when you move one box: the camera and the other boxes stay where they are, and so do the lines between them unless the box now stands in their way.
 - **With the keyboard:** the arrows choose a box, Shift and an arrow moves it, Enter changes its words, and Escape leaves.
 
 It is saved at once in the file of the drawing: in `.overfly/diagrams/<name>.json`, or for a sketch in `.overfly/sketches/<name>.json`. `layout` in it has the middle of each box, across in widths of a box and down in heights of one. When the file says something else by now than your page does, nothing is written over it. In a page that is a file, such as one made with `-o`, a change lasts only as long as the page is open.
@@ -461,7 +461,7 @@ To begin one by hand, in any folder, also an empty one:
       overfly sketch
       overfly sketch "A supper club that cooks what is left"
 
-This opens an empty page in your browser. Press "Edit" and draw. There is nothing to save: with your first change the sketch gets a file in `.overfly/sketches` of that folder, and each change after that is kept at once. The second form gives the sketch its title and its file a name, and opens that sketch when it is there already. A folder can stand behind it: `overfly sketch "A supper club" ~/ideas`. In your home folder sketches are kept in `~/.overfly/sketches`. When a folder cannot be written, Overfly says so before you draw.
+This opens an empty page in your browser, ready to draw on. There is nothing to save: with your first change the sketch gets a file in `.overfly/sketches` of that folder, and each change after that is kept at once. The second form gives the sketch its title and its file a name, and opens that sketch when it is there already. A folder can stand behind it: `overfly sketch "A supper club" ~/ideas`. In your home folder sketches are kept in `~/.overfly/sketches`. When a folder cannot be written, Overfly says so before you draw.
 
 The page works as long as the command runs. Press Ctrl+C to stop, and type `overfly sketch` with the name to go on; the address is the same each time, unless something else uses it.
 
@@ -494,6 +494,20 @@ A sketch can also be shown on the map of its project, or written to a file:
       overfly --sketch "A supper club that cooks what is left" -o supper-club.html
 
 The first shows it on the map of the project when there is code. The second writes a file with only the sketch, to pass on. Once the idea is built, ask your AI to draw it as a flow: then every step is held against the code.
+
+### Draw a sketch by hand
+
+Press "Edit" at the top left, or E. An empty sketch is ready to draw on as soon as it opens. The toolbar stands at the top, and the line below it says what you can do next.
+
+- **A new part:** double-click where it should stand, and type its name. Or press "Part", "Person", "Database" or "Decision" in the toolbar, or drag one of them onto the page. A new part takes a free place, in line with the others when it is nearly so.
+- **A line:** point at a part and drag from one of its + signs, or from its edge, to another part. Let go on an empty place and a new part comes there, connected. A press on the + makes the next part on that side. "Line" in the toolbar does the same with two presses. Out of a decision the first line says "yes" and the second "no", which you can change.
+- **Change:** click a part or a line, and a small form comes up beside it: for a part its name, what it does, its kind and its area; for a line its words, the answer, from where to where, its place in the order, and whether it happens at a later time. You see what you type in the drawing at once. It is kept when you go on with something else.
+- **Areas:** type a new name under "Area" to make one. A part that you drop in an area belongs to it.
+- **Take away:** "Delete" in the form, or the Delete key. The lines of a part go with it.
+- **Undo and redo:** each action is one step. Ctrl+Z and Ctrl+Y, or Cmd+Z and Shift+Cmd+Z.
+- **With the keyboard:** the arrows choose a part, typing changes its name, Ctrl+Enter (Cmd+Enter) makes the next part, connected to this one. Escape closes the form, then lets go of the part, then stops.
+
+Lines find their own way round the parts, and no part comes to lie on another. There is no free pen. Each change is written to the file of the sketch at once. When your AI or another page has changed that file in the meantime, Overfly asks which version should stay.
 
 ## Inside a database
 
@@ -829,8 +843,8 @@ What to know about it:
 | `record/java/` | The recorder for Java, and `record/sample-java/`, the same shop in Java with Maven |
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
-| `src/` | The parts of the page. `src/theme.js` holds every color, by the name of its job: something new uses `P.hue` on the canvas and `var(--hue)` in CSS, and `node test.js theme` finds a color that stands anywhere else. `src/pen.js` changes a sketch by hand, always through `penDo`, and `src/still.js` is zooming in a sketch: cards that grow above a drawing that does not move. `src/cable.js` is what a line opens into, `src/list.js` is the sortable list. `src/trail.js` is the path of arrows under the map. `src/report.js` shows cycles and hotspots. `src/layers.js` shows the project as its layers. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/hand.js` changes a drawing by hand. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
-| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `cable`, `trail`, `report`, `layers`, `diagrams`, `picture`, `states`, `sequences`, `timelines`, `sketches`, `still`, `written`, `scenarios`, `hand`, `keep`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
+| `src/` | The parts of the page. `src/theme.js` holds every color, by the name of its job: something new uses `P.hue` on the canvas and `var(--hue)` in CSS, and `node test.js theme` finds a color that stands anywhere else. `src/pen.js` is drawing a sketch by hand: the toolbar, the form, the mouse and the keys, with every change through `penDo`, and `src/still.js` is zooming in a sketch: cards that grow above a drawing that does not move. `src/cable.js` is what a line opens into, `src/list.js` is the sortable list. `src/trail.js` is the path of arrows under the map. `src/report.js` shows cycles and hotspots. `src/layers.js` shows the project as its layers. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/hand.js` changes a drawing by hand. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
+| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `cable`, `trail`, `report`, `layers`, `diagrams`, `picture`, `states`, `sequences`, `timelines`, `sketches`, `still`, `written`, `scenarios`, `hand`, `pen`, `keep`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `src/inside.js` | What is inside an element of "Comes in" or "Outside" |
 | `src/idle.js` | Which parts nothing uses, and which files normally stand alone |

@@ -63,6 +63,8 @@ function maskOpen(d, still) {
   mask = {d, lv: null, whole, was, old, from, seen: [], step: -1, on: false, clock: 0, laps: 0, born: still || calm.matches ? 0 : performance.now()}; listing = false; load(maskData(whole, d)); sketchTone(isSketch(d)); mask.root = root; maskFind();
   /* A sketch begins calm: all of it on the screen, and nothing that moves or plays before you ask for it. */
   const quiet1 = isSketch(d); if (quiet1) { mask.laps = 9; if (!still && !$('panel').hidden) shutSide(); sketchBar(); } else if (wide()) maskPanel(root); const v = fitAll(root); [cx, cy, k] = [v.x, v.y, v.k]; whole2(); mask.on = !quiet1 && !still && !calm.matches && d.steps.length > 0; if (mask.on) maskMark(); quiet(); dirty();
+  /* An empty page is there to draw on. */
+  if (quiet1 && !still && !d.parts.length) handOn();
 }
 const whole2 = () => { whole.k = fitAll(root).k; }, heldView = () => { const a = anchor({x: cx, y: cy, k}); return {...a, n: null, id: a.n.id}; };
 /* Back to the whole map, where it was, or at `n`, a part of the flow. */
