@@ -1703,7 +1703,8 @@ function settle(n, key, want, ms) {
   if (v === undefined || n[at] < turn - 2 || calm.matches) n[key] = want; else if (n[at] !== turn && v !== want) { n[key] = want > v ? Math.min(1, v + step / ms) : Math.max(0, v - step / ms); if (n[key] !== want) changing = true; }
   n[at] = turn; return n[key];
 }
-const opened = n => { const e = dives.find(e => e.n === n && !e.done); return !e ? openness(n) : held(e) ? settle(n, 'open', e.wide || e.t > (n.inflow ? .3 : .7) ? 1 : 0, 260) : 0; };
+let layerAjar = null;   /* the layer whose inside shows below its words, before it is open */
+const opened = n => { if (n === layerAjar) return 1; const e = dives.find(e => e.n === n && !e.done); return !e ? openness(n) : held(e) ? settle(n, 'open', e.wide || e.t > (n.inflow ? .3 : .7) ? 1 : 0, 260) : 0; };
 /* Behind a dive, the card it came from is still closed. */
 const held = e => Math.abs(k - diveRect(e).w / e.n.w) < 1e-9 * k + 1e-12;
 const openness = n => n === root ? 1 : n.kids.length || n.code ? settle(n, 'open', n.w * k > openAt() * (n.inflow ? .66 : .92) && (n.kind !== 'system' || nearest(n)) ? 1 : 0, 340) : 0;
@@ -2266,7 +2267,7 @@ function drawDive(d) {
   const t = d.done ? d.left : ease(0, 1, d.t); g.globalAlpha = .8 * t; g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
   within(d, q => {
     const n = d.n, o = opened(n); g.globalAlpha = 1; g.shadowColor = P.shade; g.shadowBlur = 40; g.fillStyle = o > .5 ? P.field : P.card; g.fillRect(q.x, q.y, q.w, q.h); g.shadowBlur = 0;
-    if (o <= .5) { g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h); g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, 2); corners(q.x, q.y, q.w, q.h, tint(n)); n.card ? layerCard(n, q, 1, 1 - ease(0, .5, o)) : isSys(n) ? sysOpen(n, 1, q, 1 - ease(0, .5, o)) : card(n, 1, q, 1 - ease(0, .5, o)); changeTag(n, q, 1); return; }
+    if (o <= .5) { g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h); g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, 2); corners(q.x, q.y, q.w, q.h, tint(n)); n.card ? layerGrown(d, n, q, 1 - ease(0, .5, o)) : isSys(n) ? sysOpen(n, 1, q, 1 - ease(0, .5, o)) : card(n, 1, q, 1 - ease(0, .5, o)); changeTag(n, q, 1); return; }
     const closed = []; open(n, 1, closed); paint(closed, null); if (n.inflow && onMask()) flowTop(n); g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h);
   });
 }
@@ -5560,14 +5561,14 @@ const layerWords = () => M.layers && M.layers.described, layersGiven = () => { c
 /* Called while the map is loaded, before anything is counted or placed. */
 function layersLay(data) {
   layered = null; layerPick = layerOver = null; if (!layersOn || data.mask) return; const r = layered = LAYERS.make({nodes: data.nodes, edges: data.edges, touches: data.touches, text: p => data.sources[p], gone: p => !N.has(p), given: layersGiven()}); if (!r.layers.length) return;
-  const leaves = n => n.kind === 'folder' || n === root ? n.kids.flatMap(leaves) : [n], byPath = new Map(leaves(root).map(n => [n.path, n])), taken = new Set(), fresh = [];
+  const leaves = n => n.kind === 'folder' || n === root ? n.kids.flatMap(leaves) : [n], byPath = new Map(leaves(root).map(n => [n.path, n])), taken = new Set(), fresh = [], gone = new Map();
   /* The fewest parts that hold just these files: whole folders where they can be. */
   const cover = (n, has) => { if (n !== root && n.kind !== 'folder') return has(n) ? [n] : []; const all = leaves(n); return n !== root && all.length && all.every(has) ? [n] : n.kids.flatMap(c => cover(c, has)); };
-  const make = (f, kids) => { let n = kids.length === 1 && kids[0].kind === 'folder' ? kids[0] : null; if (!n) { n = {id: 'layer:' + f.name, kind: 'folder', path: '', range: null, signature: null, doc: null, summary: r.by === 'job' && LAYERS.JOBSAY[f.name] ? {text: LAYERS.JOBSAY[f.name]} : null, loc: kids.reduce((s, c) => s + (c.loc || 0), 0), kids, outs: [], ins: []}; for (const c of kids) c.parent = n; N.set(n.id, n); fresh.push(n); } n.layer = f; n.name = f.name; if (f.says) n.summary = null; return n; };
+  const make = (f, kids) => { let n = kids.length === 1 && kids[0].kind === 'folder' ? kids[0] : null; if (!n) { const came = []; /* A folder that holds nearly all of it would be one more door to go through. */ for (let i = 0; i < 9 && kids.length < 4; i++) { const big = kids.filter(c => c.kind === 'folder' && c.kids.length).sort((a, b) => (b.loc || 0) - (a.loc || 0))[0]; if (!big) break; came.push(big); kids = kids.flatMap(c => c === big ? c.kids : [c]); } n = {id: 'layer:' + f.name, kind: 'folder', path: '', range: null, signature: null, doc: null, summary: r.by === 'job' && LAYERS.JOBSAY[f.name] ? {text: LAYERS.JOBSAY[f.name]} : null, loc: kids.reduce((s, c) => s + (c.loc || 0), 0), kids, outs: [], ins: []}; for (const c of kids) c.parent = n; N.set(n.id, n); fresh.push(n); for (const c of came) gone.set(c, n); } n.layer = f; n.name = f.name; if (f.says) n.summary = null; return n; };
   const found = r.layers.map(q => q.map(f => { const set = new Set(f.list.map(p => byPath.get(p)).filter(Boolean)), whole = f.path && N.get(f.path), kids = whole ? [whole] : cover(root, n => set.has(n)); for (const c of kids) for (const n of leaves(c)) taken.add(n); return [f, kids]; }).filter(([, kids]) => kids.length)).filter(q => q.length);
   const beside = cover(root, n => !taken.has(n)), rows = found.map(q => q.map(([f, kids]) => make(f, kids))), rest = beside.length ? make({name: r.by === 'job' ? LAYERS.NOJOB : 'In no layer', rest: true, list: beside.flatMap(leaves).map(n => n.path), files: beside.flatMap(leaves).length}, beside) : null;
   root.kids = [...rows.flat(), ...(rest ? [rest] : [])]; for (const c of root.kids) c.parent = root; root.bands = {rows, rest};
-  const kept = new Set([root]); (function walk(n) { for (const c of n.kids) { kept.add(c); walk(c); } })(root); for (const [id, n] of N) if (!kept.has(n)) N.set(id, root); nodes = nodes.filter(n => kept.has(n)); nodes.push(...fresh);
+  const kept = new Set([root]); (function walk(n) { for (const c of n.kids) { kept.add(c); walk(c); } })(root); for (const [id, n] of N) if (!kept.has(n)) N.set(id, gone.get(n) || root); nodes = nodes.filter(n => kept.has(n)); nodes.push(...fresh);
 }
 /* What there is to know about a layer, read from the code and from git. */
 function layerFacts(n) {
@@ -5592,10 +5593,10 @@ function bandsPlace(n, fw, fh) {
 }
 const restLayer = n => ({x: sx(n.parent.x + n.card.x), y: sy(n.parent.y + n.card.y), w: n.card.w * k, h: n.card.h * k, s: 1, t: 1});
 /* ---- One layer, closed: the larger it is, the more it says ---- */
-function layerCard(n, q, a, fade = 1) {
-  if (q.x > W || q.y > H || q.x + q.w < 0 || q.y + q.h < 0) return; const F = layerFacts(n), f = n.layer, on = n === hot || n === sel, hue = f.rest ? P.dim : P.hue, u = clamp(Math.min(q.w / (q.w < 640 ? 430 : 890), q.h / (f.rest ? 74 : 108)), .74, 1.7), pad = 16 * u, linked = !picked() || picked().split('\n').includes(n.name); a *= linked ? 1 : .45;
+function layerCard(n, q, a, fade = 1, top = q.h) {
+  if (q.x > W || q.y > H || q.x + q.w < 0 || q.y + q.h < 0) return; const F = layerFacts(n), f = n.layer, on = n === hot || n === sel, hue = f.rest ? P.dim : P.hue, u = clamp(Math.min(q.w / (q.w < 640 ? 430 : 890), top / (f.rest ? 74 : 108)), .74, 1.7), pad = 16 * u, linked = !picked() || picked().split('\n').includes(n.name); a *= linked ? 1 : .45;
   g.globalAlpha = a; g.fillStyle = f.rest ? P.field : P.card; g.fillRect(q.x, q.y, q.w, q.h); g.lineWidth = on ? 2 : 1.2; g.strokeStyle = hue; g.globalAlpha = a * (on ? 1 : f.rest ? .5 : .7); if (f.rest) g.setLineDash([5, 5]); g.strokeRect(q.x, q.y, q.w, q.h); g.setLineDash([]); g.globalAlpha = a; if (!f.rest) { g.fillStyle = hue; g.fillRect(q.x - 1, q.y - 1, 5, q.h + 2); } if (on) corners(q.x, q.y, q.w, q.h, hue);
-  g.globalAlpha = a = a * fade; const x = q.x + pad + 4, end = q.y + q.h - 7 * u, cols = q.w / u, left = cols > 560 ? q.w * (cols > 860 ? .36 : .5) - pad : q.w - pad * 2; let y = q.y + Math.min(21 * u, q.h / 2);
+  q = {...q, h: top}; g.globalAlpha = a = a * fade; const x = q.x + pad + 4, end = q.y + q.h - 7 * u, cols = q.w / u, left = cols > 560 ? q.w * (cols > 860 ? .36 : .5) - pad : q.w - pad * 2; let y = q.y + Math.min(21 * u, q.h / 2);
   /* What it is */
   const room1 = left - 4, size = clamp(room1 * .72 / textW(n.name, BOLD), 12 * u, 19 * u); g.fillStyle = P.ink; const nw = Math.min(put(n.name, x, y, size, BOLD, room1) || 1e9, textW(n.name, BOLD) * size), count = words(f.files, 'file'); g.fillStyle = P.dim; if (room1 - nw > textW(count, CODE) * 11 * u + 12 * u) put(count, x + nw + 10 * u, y + 1, 11 * u, CODE);
   y += 21 * u; const facts = [n.loc ? words(n.loc, 'line') : '', F.changes ? words(F.changes, 'change') + ' in a year' : ''].filter(Boolean).join(', '), foot = facts || F.up ? 1 : 0, lines = F.says ? wrapText(F.says, 12.5 * u, room1 - (F.byAi ? aiMark.width * u : 0)) : [], fit1 = Math.max(0, Math.min(lines.length, 4, Math.floor((end - y - Math.min(1, foot) * 15 * u + 8 * u) / (16 * u))));
@@ -5610,6 +5611,14 @@ function layerCard(n, q, a, fade = 1) {
   /* What comes in, what it reaches outside, and what the others use of it. */
   const ends = [...F.into.map(m => ({type: m.type, text: m.count + ' ' + wordOf(m)})), ...F.outs.map(o => ({type: o.type, text: o.name}))]; if (ends.length) { let bx = x3; for (const e of ends) { const w = Math.min(w3, 20 * u + textW(e.text, CODEB) * 9.9 * u + 6 * u); if (bx + w > x3 + w3 && bx > x3) { bx = x3; yy += 22 * u; if (yy + 9 * u > end) break; } bx += badge(e.type, e.text, bx, yy - 9 * u, 18 * u, w3) + 6 * u; } yy += 22 * u; }
   if (F.doors.length && yy + 19 * u < end) { g.fillStyle = P.dim; put('others use', x3, yy, 10 * u, CODE, w3); yy += 16 * u; for (const d of F.doors) { if (yy + 3 * u > end) break; const over = overRow === d.n && d.n, many = words(d.by, 'file'), mw = textW(many, CODE) * 10 * u; g.fillStyle = over ? P.hue : P.ink; put(fileSay(d.path).replace(/(.)\.\w+$/, '$1'), x3, yy, 11.5 * u, TEXT, w3 - mw - 10 * u); g.fillStyle = P.dim; right(many, x3 + w3, yy, 10 * u, CODE); if (d.n && fade === 1) spots.push({x: x3, y: yy - 8 * u, w: w3, h: 16 * u, n: d.n, of: n}); yy += 16 * u; } }
+}
+/* On the way into a layer its words stay on top, and the room below fills with what is inside, as the same map that opens in the end. */
+function layerGrown(d, n, q, fade) {
+  const top = Math.min(q.h, d.from.h * clamp(q.w / d.from.w, 1, 1.25)), y = q.y + top, h = q.y + q.h - y; layerCard(n, q, 1, fade, top); if (h < 60 || !n.kids.length) return;
+  const pad = 14, r = {x: q.x + pad, y: y + 8, w: q.w - pad * 2, h: h - 8 - pad}, old = [cx, cy, k], kept = spots.length, z = Math.min(r.w / n.w, r.h / (n.h - n.head)), tall = (n.h - n.head) * z, x0 = r.x + (r.w - n.w * z) / 2, y0 = r.y + (r.h - tall) / 2;
+  g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip(); k = z; cx = n.x + (W / 2 - x0) / k; cy = n.y + n.head + (H / 2 - y0) / k;
+  layerAjar = n; try { const closed = []; open(n, 1, closed); paint(closed, null); } finally { layerAjar = null; [cx, cy, k] = old; g.restore(); spots.length = kept; }
+  g.globalAlpha = 1 - ease(50, 120, h) * fade; g.fillStyle = P.card; g.fillRect(r.x - 4, r.y, r.w + 8, r.h); g.globalAlpha = .7; g.strokeStyle = P.line; g.lineWidth = 1; g.beginPath(); g.moveTo(q.x + pad, y + .5); g.lineTo(q.x + q.w - pad, y + .5); g.stroke(); g.globalAlpha = 1;
 }
 const chipSay = c => c.kind === 'file' ? fileSay(c.path).replace(/(.)\.\w+$/, '$1') : c.name;
 /* A part on the card of its layer, to go straight into it. */

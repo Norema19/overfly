@@ -32,7 +32,8 @@ function settle(n, key, want, ms) {
   if (v === undefined || n[at] < turn - 2 || calm.matches) n[key] = want; else if (n[at] !== turn && v !== want) { n[key] = want > v ? Math.min(1, v + step / ms) : Math.max(0, v - step / ms); if (n[key] !== want) changing = true; }
   n[at] = turn; return n[key];
 }
-const opened = n => { const e = dives.find(e => e.n === n && !e.done); return !e ? openness(n) : held(e) ? settle(n, 'open', e.wide || e.t > (n.inflow ? .3 : .7) ? 1 : 0, 260) : 0; };
+let layerAjar = null;   /* the layer whose inside shows below its words, before it is open */
+const opened = n => { if (n === layerAjar) return 1; const e = dives.find(e => e.n === n && !e.done); return !e ? openness(n) : held(e) ? settle(n, 'open', e.wide || e.t > (n.inflow ? .3 : .7) ? 1 : 0, 260) : 0; };
 /* Behind a dive, the card it came from is still closed. */
 const held = e => Math.abs(k - diveRect(e).w / e.n.w) < 1e-9 * k + 1e-12;
 const openness = n => n === root ? 1 : n.kids.length || n.code ? settle(n, 'open', n.w * k > openAt() * (n.inflow ? .66 : .92) && (n.kind !== 'system' || nearest(n)) ? 1 : 0, 340) : 0;
@@ -595,7 +596,7 @@ function drawDive(d) {
   const t = d.done ? d.left : ease(0, 1, d.t); g.globalAlpha = .8 * t; g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
   within(d, q => {
     const n = d.n, o = opened(n); g.globalAlpha = 1; g.shadowColor = P.shade; g.shadowBlur = 40; g.fillStyle = o > .5 ? P.field : P.card; g.fillRect(q.x, q.y, q.w, q.h); g.shadowBlur = 0;
-    if (o <= .5) { g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h); g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, 2); corners(q.x, q.y, q.w, q.h, tint(n)); n.card ? layerCard(n, q, 1, 1 - ease(0, .5, o)) : isSys(n) ? sysOpen(n, 1, q, 1 - ease(0, .5, o)) : card(n, 1, q, 1 - ease(0, .5, o)); changeTag(n, q, 1); return; }
+    if (o <= .5) { g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h); g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, 2); corners(q.x, q.y, q.w, q.h, tint(n)); n.card ? layerGrown(d, n, q, 1 - ease(0, .5, o)) : isSys(n) ? sysOpen(n, 1, q, 1 - ease(0, .5, o)) : card(n, 1, q, 1 - ease(0, .5, o)); changeTag(n, q, 1); return; }
     const closed = []; open(n, 1, closed); paint(closed, null); if (n.inflow && onMask()) flowTop(n); g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h);
   });
 }
