@@ -2773,7 +2773,8 @@ function zoomStep(step, x, y, near) {
     /* Where pointing shows only the links, the first zoom opens the card, and stops there. */
     if (!d && linksFirst() && near < 1e9 && hot && !hot.card && !hot.link && hot !== root && peeked !== hot && !(lens === hot && lens.grow > 0)) { peeked = hot; settled(); return; }
     if (d && Math.hypot(x - d.at[0], y - d.at[1]) > 10) { const t = target(x, y, 0); if (t && t.n !== d.n && inside(t.n, d.n)) d = dive(t.n, t.from ? boxOf(t.from, t.n) : within(live(), () => lensRect(t.n)), x, y); else if (!t || t.n === d.n) d.at = [x, y]; }
-    else if (!d) { const t = target(x, y, near); if (t && !t.n.kids.length && !t.n.code) return; if (t) { dives = []; d = dive(t.n, t.from ? boxOf(t.from, t.n) : lensRect(t.n), x, y); d.wide = openness(t.n) > .5; } }
+    else if (!d) { const t = target(x, y, near); /* A part of a sketch has nothing inside but its words. It opens to be read, once: there is nowhere further in. */
+      if (t && !t.n.kids.length && !t.n.code && !(t.n.part && t.n.part.idea && k < fit(t.n).k * .9)) return; if (t) { dives = []; d = dive(t.n, t.from ? boxOf(t.from, t.n) : lensRect(t.n), x, y); d.wide = openness(t.n) > .5; } }
     if (!d) return zoomAt(Math.exp(step), x, y);
     d.t += step / DEPTH; if (d.t >= 1) arrive(d); return;
   }
@@ -7728,6 +7729,7 @@ function drawFlowTop() {
   if (!onMask()) return; const all = mask.drawn = mask.seen; mask.seen = []; if (dives.length) return;
   if (!fly) { const L = levelOf(current()); if (maskLevel(L) && $('panel').classList.contains('mask') && !$('panel').hidden) maskPanel(L); } for (const n of all) flowTop(n);
 }
+const hits3 = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 function flowTop(n) {
   if (isSeq(n.inflow)) return seqTop(n); if (isTime(n.inflow)) return timeTop(n);
   if (n === root && risen() < 1) return; const d = n.inflow, {lines} = n.lvl, seen = !n.kids.some(c => opened(c) > .5), a = n !== root ? ease(.45, 1, opened(n)) : mask.born ? ease(RISE, RISE + 450, performance.now() - mask.born) : 1, mine = mask.lv === n; if (!lines.length) return;
@@ -7740,8 +7742,8 @@ function flowTop(n) {
     if (gap) { g.globalAlpha = a; g.fillStyle = ground; g.fillRect(q.x, q.y, q.w, q.h); } g.globalAlpha = a * (on ? 1 : .35); if (shot) g.halo = gap ? '' : ground; say1(l, rows, q.x + (gap ? 4 : 0), q.y + (gap ? 1 : 0), px, no, now1 ? P.ink : P.soft); if (shot) g.halo = '';
   }
   for (const {l, q, s} of said.tags) { const on = lines.find(o => o.i === l.i).on; g.globalAlpha = a * (on ? 1 : .35); g.fillStyle = ground; g.fillRect(q.x, q.y, q.w, q.h); g.fillStyle = P.turn; put(s, q.x + 4, q.y + q.h / 2 + .5, px, CODEB); }
-  /* Words that did not fit, for as long as they are asked for. */
-  for (const {l, x, y} of full) { const p1 = Math.max(px, 10), no = textW(String(l.i + 1), CODEB) * p1, rows = onLines(l.s.say, TEXT, p1, 180, 6), w = Math.max(...rows.map(t => textW(t, TEXT) * p1)) + no + p1 * .5, h = rows.length * p1 * 1.22, X = clamp(x - w / 2, 8, Math.max(8, W - m.r - w - 8)), Y = clamp(y - h / 2, m.t, H - m.b - h); g.globalAlpha = a; g.fillStyle = ground; g.fillRect(X - 5, Y - 3, w + 10, h + 6); say1(l, rows, X, Y, p1, no, P.ink); }
+  /* Words that did not fit, for as long as they are asked for. They go below a tag such as "refused" or "later", not over it. */
+  for (const {l, x, y} of full) { const p1 = Math.max(px, 10), no = textW(String(l.i + 1), CODEB) * p1, rows = onLines(l.s.say, TEXT, p1, 180, 6), w = Math.max(...rows.map(t => textW(t, TEXT) * p1)) + no + p1 * .5, h = rows.length * p1 * 1.22, X = clamp(x - w / 2, 8, Math.max(8, W - m.r - w - 8)), tag = said.tags.find(t => hits3(t.q, {x: X - 5, y: y - h / 2 - 3, w: w + 10, h: h + 6})), Y = clamp(tag ? tag.q.y + tag.q.h + 5 : y - h / 2, m.t, H - m.b - h); g.globalAlpha = a; g.fillStyle = ground; g.fillRect(X - 5, Y - 3, w + 10, h + 6); say1(l, rows, X, Y, p1, no, P.ink); }
 }
 /* The dot: along the step that plays, then it stands at the part it reached while the words are read. It goes under the words, so it never covers what is being read. */
 function flowPlays(n, lines, a) {
