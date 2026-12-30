@@ -30,6 +30,12 @@ const CASES = [
   ['C, headers', {'a.h': '#include "b.h"\nint a(void);\n', 'b.h': '#include "a.h"\nint b(void);\n', 'a.c': '#include "a.h"\nint a(void) { return b(); }\n', 'b.c': '#include "b.h"\nint b(void) { return a(); }\n'}, 'a.h b.h top'],
   ['C, a header of the system by its form', {'poll.h': '#include "sock.h"\nint p(void);\n', 'sock.h': '#include <poll.h>\nint s(void);\n'}, 'poll.h sock.h?'],
   ['tests do not count', {'a.py': 'import tests.b\n', 'tests/b.py': 'import a\n'}, 'none'],
+  ['examples beside the code do not count', {'src/a.py': 'X = 1\nY = 2\n', 'examples/b.py': 'import c\n', 'examples/c.py': 'import b\n'}, 'none'],
+  ['samples in the name of a package do', {'src/main/java/org/samples/shop/Cart.java': 'package org.samples.shop;\nclass Cart {\n  Item first;\n}\n', 'src/main/java/org/samples/shop/Item.java': 'package org.samples.shop;\nclass Item {\n  Cart in;\n}\n', 'src/test/java/org/samples/shop/CartTests.java': 'package org.samples.shop;\nclass CartTests {\n  Cart c;\n}\n'}, 'src/main/java/org/samples/shop/Cart.java src/main/java/org/samples/shop/Item.java'],
+  ['a project that only serves a test does not', {'src/main/java/a/Z.java': 'package a;\nclass Z {\n  int z;\n}\n', 'test-shop/src/main/java/a/Cart.java': 'package a;\nclass Cart {\n  Item first;\n}\n', 'test-shop/src/main/java/a/Item.java': 'package a;\nclass Item {\n  Cart in;\n}\n'}, 'none'],
+  ['a page called docs does', {'src/app/docs/a.ts': "import {b} from './b';\nexport const a = () => b;\n", 'src/app/docs/b.ts': "import {a} from './a';\nexport const b = () => a;\n", 'src/app/c.ts': 'export const c = 1;\n'}, 'src/app/docs/a.ts src/app/docs/b.ts top'],
+  ['a folder docs in a Python package does', {'shop/__init__.py': '', 'shop/docs/__init__.py': '', 'shop/docs/a.py': 'import shop.docs.b\n', 'shop/docs/b.py': 'import shop.docs.a\n'}, 'shop/docs/a.py shop/docs/b.py top'],
+  ['a project of examples only', {'examples/b.py': 'import c\n', 'examples/c.py': 'import b\n', 'examples/tests/d.py': 'import b\n'}, 'examples/b.py examples/c.py top'],
   ['folders, without a file that goes round', {'shop/db/load.py': 'from shop.web import names\nX = names.N\n', 'shop/db/save.py': 'S = 1\n', 'shop/web/page.py': 'from shop.db.save import S\n', 'shop/web/names.py': 'N = 1\n', 'shop/__init__.py': '', 'shop/db/__init__.py': '', 'shop/web/__init__.py': ''}, '(shop/db shop/web)'],
 ];
 module.exports = async tell => {
