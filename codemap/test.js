@@ -1,7 +1,7 @@
 'use strict';
 /* node test.js: for each language, a small project whose links are known.
    One part at a time, for instance side by side: node test.js code, salesforce, model, run, compare, changes, edit, both, hover, keys, calm, trail, theme, ai, tests, services,
-   route, cable, layers, access, safe, hand,
+   route, cable, layers, access, safe, hand, still,
  flows or forms. */
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
 const {map} = require('./codemap.js');
@@ -219,6 +219,7 @@ const pageParts = () => fs.readFileSync(path.join(__dirname, 'speak.js'), 'utf8'
   if (!process.argv[2] || /^(code|timelines)$/.test(process.argv[2])) await require('./test-timelines.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|diagrams)$/.test(process.argv[2])) await require('./test-diagrams.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|sketches)$/.test(process.argv[2])) await require('./test-sketches.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
+  if (!process.argv[2] || /^(code|still)$/.test(process.argv[2])) await require('./test-still.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|written)$/.test(process.argv[2])) await require('./test-written.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|scenarios)$/.test(process.argv[2])) await require('./test-scenarios.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
   if (!process.argv[2] || /^(code|hand)$/.test(process.argv[2])) await require('./test-hand.js')((what, wrong) => { console.log(`${wrong.length ? 'FAIL' : 'ok  '} ${what}`); if (wrong.length) { failed++; wrong.forEach(w => console.log('     ' + w)); } });
@@ -542,7 +543,7 @@ const pageParts = () => fs.readFileSync(path.join(__dirname, 'speak.js'), 'utf8'
   }
   if (!process.argv[2] || process.argv[2] === 'zoom') {
     const vm = require('vm'), wrong = [], asked = [], node = {hidden: true, style: {}, classList: {add() {}, remove() {}, toggle() {}}}, box = {time: 1000, innerWidth: 1400, innerHeight: 900, document: {addEventListener() {}, hidden: false, querySelector: () => node}, SANS: 's', MONO: 'm', calm: {matches: false}, $: () => node, clamp: (v, a, b) => v < a ? a : v > b ? b : v, lerp: (a, b, t) => a + (b - a) * t,
-      requestAnimationFrame: f => asked.push(f), setTimeout: () => 0, clearTimeout() {}, k: 1, cx: 0, cy: 0, W: 1400, H: 900, root: {}, hot: null, lens: null, sel: null, act: null, touches: new Map(), mouse0: [5, 5], linkSoon() {}};
+      requestAnimationFrame: f => asked.push(f), setTimeout: () => 0, clearTimeout() {}, k: 1, cx: 0, cy: 0, W: 1400, H: 900, root: {}, hot: null, lens: null, sel: null, act: null, touches: new Map(), mouse0: [5, 5], linkSoon() {}, onSketch: () => false, stillTick: () => false};
     box.performance = {now: () => box.time}; vm.createContext(box); vm.runInContext(fs.readFileSync(path.join(__dirname, 'src', 'peek.js'), 'utf8') + fs.readFileSync(path.join(__dirname, 'src', 'draw.js'), 'utf8') + `
       var ended = ''; render = () => {}; hover = () => dirty(); mouse = mouse0; surface = () => { dives = []; ended = 'closed'; }; arrive = () => { dives = []; ended = 'open'; };
       function shrink(t, more, scroll) { ended = ''; dives = [{n: {}, t, top: 1, out: true, back: true, ...more}]; pend = scroll; lastWheel = performance.now(); if (scroll) zoomStep = step => { dives[0].t += step / DEPTH; }; dirty(); }`, box);

@@ -228,7 +228,7 @@ function render() {
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.textRendering = 'optimizeSpeed'; g.fontVariantLigatures = 'none';
   const closed = []; open(root, 1, closed);
   const steps = act && !hot && !dives.length, joined = steps ? drawSteps() : drawLinks(closed); if (act && route) routeOff(); if (routeLit()) drawRoute();
-  cableGlow(); paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); handTop(); dives.forEach(drawDive); if (onSketch()) stillTop(); drawAhead(); drawCable(); if (steps) drawRider(); else drawKey(); sketchMark();
+  cableGlow(); paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); handTop(); dives.forEach(drawDive); if (onSketch()) stillTop(); drawAhead(); drawCable(); if (steps) drawRider(); else if (!grown) drawKey(); sketchMark();
   g.globalAlpha = 1; chrome(); runFrame();
 }
 
@@ -537,7 +537,7 @@ function moveTo(v) {
 /* The way back starts at the view you leave. Going somewhere new ends the way forward. */
 function remember(v = standing()) { past.push(v); if (past.length > 60) past.shift(); ahead.length = 0; backs(); }
 let marked = null;
-function go(n, line, from) { remember(); hot = null; if (isSys(n)) furnish(n); if (n.twin && n.kind === 'file') n = n.twin; marked = line ? {n, line} : null; choose(n); moveTo(fit(n, line, from && mid(from))); }
+function go(n, line, from) { if (stillGo(n)) return; remember(); hot = null; if (isSys(n)) furnish(n); if (n.twin && n.kind === 'file') n = n.twin; marked = line ? {n, line} : null; choose(n); moveTo(fit(n, line, from && mid(from))); }
 /* How far in it makes sense to go: until code is large, or until the parts inside fill the screen. */
 function deepest(x, y) { let n = root; for (;;) { const c = opened(n) > .5 && doors(n).find(c => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h); if (!c) break; n = c; } return n.code ? Math.max(22 / n.em, W * .8 / n.w) : n.kids.length ? W * 1.2 / n.least : W * 1.2 / n.w; }
 /* ---- Going into a card. The card under the pointer grows until it fills the view; everything behind it stays where it is.
@@ -563,7 +563,7 @@ function dive(n, from, x, y) { const v = fit(n); dives.push({n, t: 0, from, to: 
 function arrive(d) {
   /* A card that was let go too early to close is back where it was: that is no new place. */
   if (!d.out) remember();
-  [cx, cy, k] = [d.view.x, d.view.y, d.view.k]; if (lens) lens.grow = 0; lens = hot = null; overRow = null; dives = [d]; d.done = true; d.left = 1; settled(); if (!$('panel').hidden && wide()) choose(d.n); if (byKey) enterFirst(d.n);
+  [cx, cy, k] = [d.view.x, d.view.y, d.view.k]; if (lens) lens.grow = 0; lens = hot = null; overRow = null; dives = [d]; d.done = true; d.left = 1; settled(); stillInto(d.n, d); if (!$('panel').hidden && wide()) choose(d.n); if (byKey) enterFirst(d.n);
 }
 /* A long swipe stops at each card, so you do not fall through several at once. */
 function settled() { pend = 0; calmUntil = performance.now() + 520; }
@@ -583,7 +583,7 @@ function boxOf(b) { return {x: b.x, y: b.y, w: b.w, h: b.h}; }
 /* The pointer has left this card, further than a hand trembles. */
 const strayed = (d, x, y) => { const q = diveRect(d); return Math.hypot(x - d.at[0], y - d.at[1]) > 10 && !(x > q.x - 24 && x < q.x + q.w + 24 && y > q.y - 24 && y < q.y + q.h + 24); };
 function zoomStep(step, x, y, near) {
-  if (onSketch() && stillStep(step, x, y, near)) return; if (hand) return handZoom(step, x, y); if (cableStep(step, x, y, near)) return;
+  if (onSketch() && stillStep(step, x, y, near)) return; if (hand && !onSketch()) return handZoom(step, x, y); if (cableStep(step, x, y, near)) return;
   let d = live(); dives.forEach(e => e.cancel = e.auto = false);
   if (step > 0) {
     /* Zooming in beside the card is not meant for it: it goes back first. */
@@ -602,20 +602,20 @@ function zoomStep(step, x, y, near) {
     if (linksFirst() && peeked && lens === peeked) { peeked = null; settled(); return; }      /* and zooming out closes it again */
     const n = current(), v = fitAll(n); if (k > v.k * 1.02) { const f = Math.max(Math.exp(step), v.k / k), e = n.code ? 0 : clamp(1 - f, 0, 1); zoomAt(f, x, y); cx += (v.x - cx) * e; cy += (v.y - cy) * e; return; }
     if (n === root) { cx += (v.x - cx) * .3; cy += (v.y - cy) * .3; k = v.k; pend = 0; return; }
-    n.stay = 1; const to = rectOf(n), view = {x: cx, y: cy, k}, w = fit(n.parent, 0, mid(n)); [cx, cy, k] = [w.x, w.y, w.k]; if (lens) lens.grow = 0; lens = hot = null; dives = [{n, t: 1, from: lensRect(n), to, view, at: [x, y], out: true, back: true, top: 1}]; d = live(); d.wide = !n.card && d.from.w > openAt() * .92;
+    n.stay = 1; const to = rectOf(n), view = {x: cx, y: cy, k}, w = stillBack(n) || fit(n.parent, 0, mid(n)); [cx, cy, k] = [w.x, w.y, w.k]; if (lens) lens.grow = 0; lens = hot = null; dives = [{n, t: 1, from: lensRect(n), to, view, at: [x, y], out: true, back: true, top: 1}]; d = live(); d.wide = !n.card && d.from.w > openAt() * .92; if (onSketch()) { d.from = rectOf(n); stillInto(n.parent); }
   }
   if (!d.back) { d.back = true; d.top = d.t; } d.t += step / DEPTH; if (d.t <= 0) surface(d);
 }
 /* Back out: the card is a card again, on top of what holds it. */
 function surface(d) {
-  dives.pop(); const e = live(); if (e && e.out) { e.back = true; e.top = 1; } d.n.grow = dives.length ? 0 : 1; d.n.stay = 1; rested = mouse; if (!dives.length) { if (lens && lens !== d.n) lens.grow = 0; lens = peeked = d.n; }
+  dives.pop(); const e = live(); if (e && e.out) { e.back = true; e.top = 1; } d.n.grow = dives.length ? 0 : 1; d.n.stay = 1; rested = mouse; if (!dives.length) { if (lens && lens !== d.n) lens.grow = 0; lens = peeked = d.n; if (onSketch()) { d.n.grow = 0; lens = peeked = null; } }
   if (d.out) { remember({...here(), x: d.view.x, y: d.view.y, k: d.view.k}); settled(); if (wide() && !$('panel').hidden) d.n.parent === root ? overview() : choose(d.n.parent); } if (byKey && !dives.length) pointTo(d.n);
 }
 function drawDive(d) {
   const t = d.done ? d.left : ease(0, 1, d.t); g.globalAlpha = .8 * t; g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
   within(d, q => {
     const n = d.n, o = opened(n); g.globalAlpha = 1; g.shadowColor = P.shade; g.shadowBlur = 40; g.fillStyle = o > .5 ? P.field : P.card; g.fillRect(q.x, q.y, q.w, q.h); g.shadowBlur = 0;
-    if (o <= .5) { g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h); g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, 2); corners(q.x, q.y, q.w, q.h, tint(n)); n.card ? layerGrown(d, n, q, 1 - ease(0, .5, o)) : isSys(n) ? sysOpen(n, 1, q, 1 - ease(0, .5, o)) : card(n, 1, q, 1 - ease(0, .5, o)); changeTag(n, q, 1); return; }
+    if (o <= .5 && onSketch()) return stillTile(n, q, true); if (o <= .5) { g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h); g.fillStyle = tint(n); g.fillRect(q.x - .5, q.y - 1, q.w + 1, 2); corners(q.x, q.y, q.w, q.h, tint(n)); n.card ? layerGrown(d, n, q, 1 - ease(0, .5, o)) : isSys(n) ? sysOpen(n, 1, q, 1 - ease(0, .5, o)) : card(n, 1, q, 1 - ease(0, .5, o)); changeTag(n, q, 1); return; }
     const closed = []; open(n, 1, closed); paint(closed, null); if (n.inflow && onMask()) flowTop(n); g.globalAlpha = 1; g.lineWidth = 1; g.strokeStyle = tint(n); g.strokeRect(q.x, q.y, q.w, q.h);
   });
 }
@@ -652,9 +652,10 @@ function tick(at) {
     else if (e === live() && (e.back || e.out)) { if (!idle) busy = busy || !pinching; else { pend = 0; busy = true; if (!e.back) e.auto = true; else if (e.top - e.t > SHUT) e.cancel = true; else if (e.out) e.auto = true; else e.back = false; } }
     else if (!pend && !e.out && e.t > .72) { e.auto = true; busy = true; }
   }
-  /* The part you point at grows into its card. */
+  if (stillTick(dt, idle)) busy = true;
+  /* The part you point at grows into its card. In a sketch only zooming opens one. */
   if (peeked && peeked !== hot && !live()) peeked = null;
-  const want = !fly && hot && !hot.link && hot !== root && (!linksFirst() || peeked === hot || hot.card) ? hot : null; if (want && lens !== want) { if (lens) lens.grow = 0; lens = want; lens.stay = 0; waited = 0; rested = mouse; }
+  const want = !onSketch() && !fly && hot && !hot.link && hot !== root && (!linksFirst() || peeked === hot || hot.card) ? hot : null; if (want && lens !== want) { if (lens) lens.grow = 0; lens = want; lens.stay = 0; waited = 0; rested = mouse; }
   if (lens) { const to = want === lens ? 1 : 0, v = lens.grow || 0; lens.grow = calm.matches || to === v ? to : to > v ? Math.min(1, v + dt / 170) : Math.max(0, v - dt / 120); if (lens.grow !== to) busy = true; else if (!to) lens = null;
     /* Stay on it and the card grows by itself, saying more. Where the card waits for a zoom, it also grows only by zooming. */
     else if (!live() && (lens.stay || 0) < 1 && !linksFirst()) { waited += dt; if (calm.matches && waited > 380) lens.stay = 1; else if (waited > 380) lens.stay = Math.min(1, (lens.stay || 0) + dt / 620); rested = mouse; busy = true; } }
