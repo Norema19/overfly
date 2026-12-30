@@ -507,9 +507,26 @@ While the command runs, a function can be run on its own: any Python function, a
 - While something runs for longer than a few seconds, a line says what is being built and how long it has taken. A build may take up to an hour; the 10 minutes a run may take count from when the program starts.
 - For a JavaScript project the bar also offers the tests: `npm test`, and one test file with the runner the project uses (Vitest, Jest, Mocha or `node --test`). A project of several parts, each with its own `package.json` or `Cargo.toml` in a folder, gets the tests of each part, with a command that runs them from there.
 
-### Build a scenario, with mocks
+### Let your AI build a scenario
 
-While the command runs, "Play a scenario" and then "Build a scenario" opens the scenario builder. It takes the whole window: your steps and mocks stand on the left, and the one you are working on is on the right. A scenario puts a story together out of your own code, and can skip the parts you do not want to run. It works for Python, JavaScript, TypeScript, Java and Rust. Your files are not changed. In the code and in the saved file a scenario is called a flow.
+Say in your own words what should happen, such as "the bank does not answer twice, and the customer still pays once". Your AI looks up the functions, writes the steps, the values and what should come out, and skips what should not really happen. You read it, and you press Run. "Play a scenario" and then "Let your AI build it" gives you the text to paste to your AI. It needs the server that "Let your AI build a flow" describes:
+
+      claude mcp add overfly -- overfly --mcp
+
+- **Overfly checks what it writes, before it is saved.** Every function, input, class and name in a value has to be in your code, and the values have to be written in its language. What does not fit is refused with the reason, and nothing is saved.
+- **Nothing runs until you press Run.** A scenario runs your real code. Overfly gives an AI no way to start one, and opening it runs nothing. An AI that may use your terminal could type the command itself, as with any command, so that is yours to allow there.
+- **You see what it can really reach.** A table, a file or a web address that the steps can come to has to be mocked, or the AI has to say why not. Both stand on the first page of the scenario, under "What it can really reach outside". Overfly knows the usual libraries, not all of them, and follows the calls as far as the code shows them.
+- **Values cannot reach out.** A value that reads a file, asks the web or starts a command is refused. That belongs in a step, where you can see it. This is a check on what is written, not a wall around the code that runs.
+- **Each check says why.** The AI has to name the rule in the code or in your words that a check comes from. Read that: whether the rule is right is up to you.
+- **"Read the way on the map"** shows the calls of the last step, without running anything.
+
+      overfly --scenario "Bank is down twice"
+
+opens the page on one. After that you can change any step by hand, as below. Your AI can change it again too, and is told when you did. When the code changes, `--check-diagrams` says which scenarios no longer fit. The checks work for Python, JavaScript, TypeScript, Java and Rust. A scenario that is a command, such as a test, is made by hand.
+
+### Build a scenario by hand, with mocks
+
+While the command runs, "Play a scenario" and then "Build it by hand" opens the scenario builder. It takes the whole window: your steps and mocks stand on the left, and the one you are working on is on the right. A scenario puts a story together out of your own code, and can skip the parts you do not want to run. It works for Python, JavaScript, TypeScript, Java and Rust. Your files are not changed. In the code and in the saved file a scenario is called a flow.
 
 - **One function alone.** "Build a scenario" on the details of a function, or its name typed in the scenario bar, opens the builder with that function as the only step.
 - **Choosing a function.** Type its name, take one of the suggestions, or use "Pick it on the map": the builder steps aside, you go to the function the way you always do, and click it, or press "Use ..." once you are at it. Functions that can be picked have a frame. Escape goes back without choosing. The explanation on top shrinks to a small bar in the corner after a few seconds, or at once with its ×, so that it does not cover the map. "Back to the scenario" stays on that bar, and "?" shows the explanation again.
@@ -717,8 +734,10 @@ What to know about it:
 | `turns.js` | Reads in what order one function makes its calls, and under which conditions |
 | `sketches.js` | Drawings of ideas without code, kept apart from flows |
 | `written.js` | Written answers and guided stories: holds what they claim against the code |
+| `scenarios.js` | Scenarios: keeps them, and holds what an AI writes against the code, with what they can really reach outside |
+| `speak.js` | What a function takes and gives back, and how a value is written in each language, for the page and for `scenarios.js` |
 | `hand.js` | Drawings changed by hand: writes places and words to the file of the drawing, and nothing that a step claims about the code |
-| `mcp.js` | The server for AI tools: looks things up in the map and saves flows, answers, stories and sketches |
+| `mcp.js` | The server for AI tools: looks things up in the map and saves flows, answers, stories, scenarios and sketches |
 | `flows.js` | Reads Salesforce flows, rules and markup, which are XML |
 | `salesforce.js` | Says what each step of a flow does, links flows, triggers, rules and components, and finds the order of a save. `record/sample-salesforce/` is a project to try it on |
 | `record.js` | Runs a command with the recorder and collects what it wrote |
@@ -728,7 +747,7 @@ What to know about it:
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
 | `src/` | The parts of the page. `src/theme.js` holds every color, by the name of its job: something new uses `P.hue` on the canvas and `var(--hue)` in CSS, and `node test.js theme` finds a color that stands anywhere else. `src/list.js` is the sortable list. `src/report.js` shows cycles and hotspots. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/hand.js` changes a drawing by hand. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
-| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `report`, `diagrams`, `picture`, `states`, `sequences`, `timelines`, `sketches`, `written`, `hand`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
+| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `report`, `diagrams`, `picture`, `states`, `sequences`, `timelines`, `sketches`, `written`, `scenarios`, `hand`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `vendor/` | tree-sitter and its grammars, unmodified |
 

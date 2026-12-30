@@ -11,7 +11,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), {spawn} = 
    settled by now what follows from it, compiles them fully all the same and can run out of memory there, so it needs the others. */
 for (const f of ['--liftoff-only', '--no-wasm-tier-up', '--no-wasm-dynamic-tiering']) require('v8').setFlagsFromString(f);
 const {buildMap, readme, BY_EXT} = require('./engine.js'), {languageOf} = require('./languages.js'), {works} = require('./flows.js'), {spelling} = require('./apex.js');
-const {isSchema} = require('./schema.js'), {parseAll} = require('./trees.js'), {isSetup, parse: setup, SPRING} = require('./setup.js'), saved = require('./saved.js'), drawings = require('./diagrams.js'), sketches = require('./sketches.js'), {history} = require('./history.js'), REPORT = require('./report.js'), written = require('./written.js');
+const {isSchema} = require('./schema.js'), {parseAll} = require('./trees.js'), {isSetup, parse: setup, SPRING} = require('./setup.js'), saved = require('./saved.js'), drawings = require('./diagrams.js'), sketches = require('./sketches.js'), {history} = require('./history.js'), REPORT = require('./report.js'), written = require('./written.js'), scenarios = require('./scenarios.js'), {flowFile, readFlows, writeFlows, freshFlow, flowSays, calledOutside} = scenarios;
 
 const SKIP = /(^|\/)(node_modules|staticresources|bower_components|vendor|third_party|Pods|venv|env|__pycache__|site-packages|build|dist|out|target|coverage|\.[^/]+|[^/]+\.egg-info)\//;
 const MAX = 800000, SLOW = 1000;      /* SLOW: milliseconds after which a map is worth keeping */
@@ -34,8 +34,10 @@ const HELP = `Usage: overfly [<folder> ...] [options]
       --flow "<name>"   run a flow you saved from the page, with its mocks and checks, and record it
                         (can be given more than once; the exit code is 1 when a check fails)
       --flows           run all saved flows
+      --scenario "<name>"  open the page on a scenario, such as one your AI wrote, to read it and press Run. This runs nothing by
+                        itself (a scenario and a flow you saved from the page are the same thing)
       --diagram "<name>"  open the page on a drawn flow of the project: one process as a few parts, each open to its real code
-      --check-diagrams  look up all drawn flows, answers and stories in the code and say what does not fit any more; no page is made
+      --check-diagrams  look up all drawn flows, answers, stories and scenarios in the code and say what does not fit any more; no page is made
                         (the exit code is 1 when something has to be repaired)
       --sketch "<name>"  open a sketch: a drawing of an idea that has no code yet, made by an AI from your description. Nothing in it
                         is proven, and it says so. It works in a folder without code too. With --page or -o the
@@ -45,8 +47,8 @@ const HELP = `Usage: overfly [<folder> ...] [options]
       --answer "<name>"  open the page on a written answer to a question about the code, with what the code shows under each sentence
       --story "<name>"  open the page on a guided story: a walk over the map, stop by stop
       --mcp             let an AI look things up in the map and build flows from what it finds, write answers and guided
-                        stories in which every claim is looked up in the code, or sketch an idea that has no code
-                        yet. An AI tool starts this by itself, as a local (stdio) MCP server. For Claude Code, in the folder of the
+                        stories in which every claim is looked up in the code, write a scenario that only you can
+                        run, or sketch an idea that has no code yet. An AI tool starts this by itself, as a local (stdio) MCP server. For Claude Code, in the folder of the
                         project:
                         claude mcp add overfly -- overfly --mcp
       --diagram-guide   what makes a drawn flow, an answer or a story, and how to write one by hand
@@ -76,7 +78,7 @@ function options(argv, short) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], value = () => { if (argv[i + 1] === undefined) stop(`${a} needs a value.`); return argv[++i]; };
     if (a === '-h' || a === '--help') { process.stdout.write(HELP); process.exit(0); }
-    else if (a === '-o' || a === '--output') o.output = value(); else if (a === '--page') o.page = true; else if (a === '--json') o.json = value(); else if (a === '--name') o.name = value(); else if (a === '--no-open') o.open = false; else if (a === '--run') (o.runs = o.runs || []).push(value()); else if (a === '--flow') (o.flows = o.flows || []).push(value()); else if (a === '--flows') o.allFlows = true; else if (a === '--diagram') o.diagram = value(); else if (a === '--sketch') o.sketch = value(); else if (a === '--answer') o.answer = value(); else if (a === '--story') o.story = value(); else if (a === '--check-diagrams') o.checkDiagrams = true; else if (a === '--report') o.report = true; else if (a === '--mcp') o.mcp = true; else if (a === '--diagram-guide') { process.stdout.write(drawings.GUIDE + written.GUIDE); process.exit(0); } else if (a === '--live') o.live = true; else if (a === '--ai') o.ai = o.live = true; else if (a === '--no-ai') o.noAi = true; else if (a === '--ai-model') { o.aiModel = value(); o.ai = o.live = true; } else if (a === '--ai-url') { o.aiUrl = value(); o.ai = o.live = true; } else if (a === '--claude') { o.claude = value(); o.ai = o.live = true; } else if (a === '--fresh') o.fresh = true; else if (a === '--changes') o.changes = argv[i + 1] !== undefined && !argv[i + 1].startsWith('-') && (o.source || i + 2 < argv.length || /^(pr|mr)[:\/#!]?\d+$|^https?:\/\/|\.\./i.test(argv[i + 1])) ? argv[++i] : true; else if (a.startsWith('--changes=')) o.changes = a.slice(10); else if (a === '--compare') o.compare = true; else if (a === '--python') o.python = value(); else if (a === '--node') o.node = value(); else if (a === '--java') o.java = value(); else if (a === '--lldb') o.lldb = value();
+    else if (a === '-o' || a === '--output') o.output = value(); else if (a === '--page') o.page = true; else if (a === '--json') o.json = value(); else if (a === '--name') o.name = value(); else if (a === '--no-open') o.open = false; else if (a === '--run') (o.runs = o.runs || []).push(value()); else if (a === '--flow') (o.flows = o.flows || []).push(value()); else if (a === '--flows') o.allFlows = true; else if (a === '--diagram') o.diagram = value(); else if (a === '--sketch') o.sketch = value(); else if (a === '--answer') o.answer = value(); else if (a === '--story') o.story = value(); else if (a === '--scenario') o.scenario = value(); else if (a === '--check-diagrams') o.checkDiagrams = true; else if (a === '--report') o.report = true; else if (a === '--mcp') o.mcp = true; else if (a === '--diagram-guide') { process.stdout.write(drawings.GUIDE + written.GUIDE); process.exit(0); } else if (a === '--live') o.live = true; else if (a === '--ai') o.ai = o.live = true; else if (a === '--no-ai') o.noAi = true; else if (a === '--ai-model') { o.aiModel = value(); o.ai = o.live = true; } else if (a === '--ai-url') { o.aiUrl = value(); o.ai = o.live = true; } else if (a === '--claude') { o.claude = value(); o.ai = o.live = true; } else if (a === '--fresh') o.fresh = true; else if (a === '--changes') o.changes = argv[i + 1] !== undefined && !argv[i + 1].startsWith('-') && (o.source || i + 2 < argv.length || /^(pr|mr)[:\/#!]?\d+$|^https?:\/\/|\.\./i.test(argv[i + 1])) ? argv[++i] : true; else if (a.startsWith('--changes=')) o.changes = a.slice(10); else if (a === '--compare') o.compare = true; else if (a === '--python') o.python = value(); else if (a === '--node') o.node = value(); else if (a === '--java') o.java = value(); else if (a === '--lldb') o.lldb = value();
     else if (a.startsWith('-')) stop(`Unknown option ${a}.\n\n${HELP}`); else { o.source = o.source || a; (o.sources = o.sources || []).push(a); }
   }
   if (short && !o.source) { const at = path.resolve('.'); if (at === os.homedir() || at === path.dirname(at)) { if (o.mcp || o.sketch) o.noProject = true; else stop('Go to the folder of a project first, or name one: overfly path/to/code\n(overfly --help lists what else it can do.)'); } o.source = o.noProject ? os.homedir() : '.'; o.sources = [o.source]; }
@@ -86,52 +88,6 @@ function options(argv, short) {
   if (!o.source) stop(HELP); if (o.ai && o.noAi) stop('--no-ai switches the explanations off, so it cannot go together with --ai, --ai-url, --ai-model or --claude.'); if (o.ai && o.json) stop('--ai works in the page, so it cannot go together with --json.'); return o;
 }
 function stop(text) { process.stderr.write(text + '\n'); process.exit(1); }
-
-/* Flows made in the page are kept in the project, in .overfly/flows.json, so that they can be shared and run again. Projects from before the tool had this
-   name keep theirs in .codemap. */
-const flowFile = root => { const [now, before] = ['.overfly', '.codemap'].map(d => path.join(root, d, 'flows.json')); return !fs.existsSync(now) && fs.existsSync(before) ? before : now; };
-function readFlows(root) {
-  let text; try { text = fs.readFileSync(flowFile(root), 'utf8'); } catch { return []; }
-  try { const d = JSON.parse(text); if (Array.isArray(d.flows)) return d.flows.filter(f => f && typeof f.name === 'string'); } catch {} throw new Error(flowFile(root) + ' could not be read. Repair it or move it away.');
-}
-function writeFlows(root, flows) { readFlows(root); fs.mkdirSync(path.dirname(flowFile(root)), {recursive: true}); const part = flowFile(root) + '.part'; fs.writeFileSync(part, JSON.stringify({version: 1, flows}, null, 2) + '\n'); fs.renameSync(part, flowFile(root)); }
-/* A flow names functions of the code. They must still be there, and written the way they were. */
-/* A method that is only promised: in an interface, or abstract. Its work is done by the classes that build on it, or by one made while the program runs. */
-function isPromise(n, byId, data) {
-  if (n.kind !== 'method') return false; const p = byId.get(n.parent), s = n.signature || ''; if (!p) return false;
-  if (n.language === 'python') return /\bProtocol\b/.test(p.signature || '') || /@(\w+\.)?abstractmethod\b/.test(((data.sources || {})[n.path] || '').split('\n').slice(Math.max(0, n.range.startLine - 4), n.range.startLine + 2).join('\n').split(/\bdef\s/).slice(0, 2).join('') );
-  return /\babstract\b/.test(s) || (p.kind === 'interface' || /\binterface\b/.test(p.signature || '')) && !/\b(default|static|private)\b/.test(s.split('(')[0]);
-}
-/* Where the code calls it, and which methods do the work. */
-function placesOf(n, data, byId) {
-  const within = id => { for (let p = byId.get(id); p; p = byId.get(p.parent)) if (/function|method/.test(p.kind)) return p; return null; }, spot = (file, line, end, call, from) => { const f = within(from); return {file, line, end, call, ...(f ? {qualname: f.id.split('#')[1].replace(/~\d+$/, ''), start: f.range.startLine, end: f.range.endLine, to: end} : {to: end})}; };
-  const below = new Set([n.parent]); for (let more = true; more;) { more = false; for (const e of data.edges) if (e.kind === 'extends' && below.has(e.to) && !below.has(e.from)) { below.add(e.from); more = true; } }
-  const count = m => (m.signature || '').split('(').slice(1).join('(').split(',').length, impl = data.nodes.filter(m => m.kind === 'method' && m.name === n.name && m !== n && below.has(m.parent) && m.range && m.path && (n.language !== 'java' || count(m) === count(n)) && !isPromise(m, byId, data));
-  const at = []; for (const e of data.edges) if (e.to === n.id && e.kind === 'calls' && e.confidence !== 'guess' && e.confidence !== 'guessed') { const from = byId.get(e.from); if (from) for (const s of e.sites) at.push(spot(from.path, s.line, s.line, n.name, e.from)); }
-  return {at, places: [...(n.language === 'python' ? [n] : []), ...impl].map(m => ({file: m.path, qualname: m.id.split('#')[1].replace(/~\d+$/, ''), signature: m.signature, type: (byId.get(m.parent) || {}).signature, start: m.range.startLine, end: m.range.endLine}))};
-}
-/* The same for a function of a library, by the name the map has for it. */
-function outsideOf(name, language, data, byId) {
-  const o = (data.outside || []).find(o => o.name === name && o.language === language); if (!o) return null;
-  return {at: o.at.map(([id, line, end, call, col]) => { const from = byId.get(id); let f = from; while (f && !/function|method/.test(f.kind)) f = byId.get(f.parent); return {file: from.path, line, to: end, call, col, ...(f ? {qualname: f.id.split('#')[1].replace(/~\d+$/, ''), start: f.range.startLine, end: f.range.endLine} : {})}; }), args: o.args};
-}
-function freshFlow(flow, data) {
-  const byId = new Map(data.nodes.map(n => [n.id, n])), out = JSON.parse(JSON.stringify(flow));
-  for (const s of [...(out.steps || []).filter(s => s.kind !== 'value'), ...(out.mocks || []).filter(m => m.on !== false)]) {
-    if (s.outside) { const o = outsideOf(s.outside, s.language, data, byId); if (!o) return {error: `Your code no longer calls ${s.outside}. Open the flow and take that mock out.`}; Object.assign(s, {file: o.at[0].file, at: o.at}); continue; }
-    const n = byId.get(s.file + '#' + s.qualname); if (!n || !n.range) return {error: `${s.qualname} is no longer in ${s.file}. Open the flow and choose it again.`};
-    if (s.signature !== undefined && s.signature !== n.signature) return {error: `The inputs of ${s.qualname} have changed since this flow was saved. Open the flow, look at it, and save it again.`};
-    s.start = n.range.startLine; s.end = n.range.endLine; if (s.rules && isPromise(n, byId, data)) { const p = placesOf(n, data, byId); if (!p.at.length && !p.places.length) return {error: `Nothing in your code calls ${s.qualname}, so there is nothing to mock.`}; Object.assign(s, p); }
-  }
-  return out;
-}
-/* What a flow comes to: every check, and every mock that was to be used a certain number of times. */
-function flowSays(r) {
-  const out = [], f = r.flow; for (const d of r.said || []) if (d.ok !== undefined || d.failed) out.push({ok: !!d.ok, text: `${f.steps[d.step].as || f.steps[d.step].qualname}: ${d.failed ? 'failed with ' : 'gave '}${d.got}${d.want !== undefined && !d.ok ? ', expected ' + d.want : ''}`});
-  if (f.kind === 'command') out.push({ok: r.exit === 0, text: `${f.command} ended with exit code ${r.exit}`});
-  for (const m of r.mocks || []) { const n = m.used.reduce((a, b, i) => a + (m.rules[i].then === 'real' ? 0 : b), 0); if (m.calls !== undefined && m.calls !== null) out.push({ok: n === m.calls, text: `mock of ${m.qualname} used ${n} times, expected ${m.calls}`}); }
-  return out;
-}
 
 /* In a git project, git knows which files count. Elsewhere, walk the folder. */
 function list(root, given = []) {
@@ -198,18 +154,16 @@ function read(root, at, given = []) {
 }
 
 const embed = v => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-/* The page only needs to know which library functions are called and where: functions by their number, not every place of what is called everywhere,
-   and not the small change of every program, such as cutting a text or adding to a list. */
-const SMALL = /\.(map|filter|flatMap|reduce|push|pop|shift|unshift|splice|slice|concat|join|split|replace|replaceAll|match|matchAll|test|exec|includes|startsWith|endsWith|startswith|endswith|indexOf|lastIndexOf|toLowerCase|toUpperCase|lower|upper|trim|trimStart|trimEnd|strip|lstrip|rstrip|forEach|some|every|sort|reverse|fill|charAt|charCodeAt|codePointAt|padStart|padEnd|repeat|toString|toFixed|append|extend|insert|items|keys|values|entries|size|length|isEmpty|equals|hashCode|substring|contains|containsKey|computeIfAbsent|getOrDefault|valueOf|has|add|set)$|^(Math\.(?!random)\w+|(String|Number|Array|Object|Symbol|Boolean|Integer|Long|Double|List|Map|Set|Arrays|Collections|Objects)(\.\w+)?|len|str|int|float|bool|list|dict|set|tuple|range|enumerate|zip|sorted|sum|min|max|abs|isinstance|getattr|setattr|hasattr|repr|type|parseInt|parseFloat|isNaN)$/;
-const calledOutside = data => { const no = new Map(data.nodes.map((n, i) => [n.id, i])); return (data.outside || []).filter(o => !SMALL.test(o.name)).map(o => ({name: o.name, language: o.language, args: o.args, n: o.at.length, at: o.at.slice(0, 60).map(a => [no.get(a[0]), a[1]])})); };
 const forPage = data => ({...data, machines: undefined, outside: calledOutside(data)});
 /* The drawn flows are read each time a page is made, so one that was just written is there after a reload. */
-const drawn = (root, data) => { const all = root ? drawings.readDiagrams(root, data) : [], ideas = root ? sketches.readSketches(root) : []; return {...(all.length ? {diagrams: all} : {}), ...(ideas.length ? {sketches: ideas} : {}), ...(root ? written.readAll(root, data, all) : {})}; };
+const drawn = (root, data) => { const all = root ? drawings.readDiagrams(root, data) : [], ideas = root ? sketches.readSketches(root) : []; return {...(all.length ? {diagrams: all} : {}), ...(ideas.length ? {sketches: ideas} : {}), ...(root ? written.readAll(root, data, all) : {}), ...cases(root, data)}; };
+/* The scenarios, each looked up in the code as it is now. Nothing of them runs for that. */
+const cases = (root, data) => { if (!root) return {}; try { const flows = readFlows(root); return flows.length ? {scenarios: scenarios.readAll(root, data).map((s, i) => ({...s, flow: flows[i]}))} : {}; } catch { return {}; } };
 /* What the page may do when it is served from here: run its own script and nothing else, ask this command and nobody else, and never be shown inside
    another page. So a name or a text in someone's code can never turn into a script that runs commands. */
 const guard = html => { const s = [...html.matchAll(/<script>([^]*?)<\/script>/g)].map(m => `'sha256-${require('crypto').createHash('sha256').update(m[1]).digest('base64')}'`).join(' ');
   return `default-src 'none'; script-src ${s}; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`; };
-const page = (data, root, {diagram, sketch, answer, story}) => pageOf({...forPage(data), ...drawn(root, data), ...(diagram ? {diagram} : {}), ...(sketch ? {sketch} : {}), ...(answer ? {answer} : {}), ...(story ? {story} : {})});
+const page = (data, root, {diagram, sketch, answer, story, scenario}) => pageOf({...forPage(data), ...drawn(root, data), ...(diagram ? {diagram} : {}), ...(sketch ? {sketch} : {}), ...(answer ? {answer} : {}), ...(story ? {story} : {}), ...(scenario ? {scenario} : {})});
 const pageOf = data => { const t = fs.readFileSync(path.join(__dirname, 'viewer.html'), 'utf8'), [a, b] = t.split('__MAP_DATA__'); return a + embed(data) + b; };
 
 /* With keep, the map of a large project is saved for the next time, and used again when nothing has changed. save() does the saving, once there is time for it. */
@@ -259,9 +213,10 @@ async function open1(short) {
   /* The changes go into a copy: the map that is kept for next time stays that of the code alone. */
   const data = at ? await review(root, name, read, at, extra) : read;
   if (o.report) { process.stdout.write(REPORT.ofMap(data)); save(); return; }
-  if (o.checkDiagrams) { const all = drawings.readDiagrams(root, data); console.log(all.length ? all.map(d => drawings.report(d, data)).join('\n') : `There are no drawn flows in ${path.join(root, drawings.DIR)}. overfly --diagram-guide tells how to write one.`); const ideas = sketches.readSketches(root); if (ideas.length) console.log(`Not looked up, because a sketch has no code: ${ideas.map(d => d.title).join(', ')}`); const told = Object.values(written.readAll(root, data, all)).flat(), F = told.length ? drawings.finder(data) : null; for (const d of told) console.log(written.report(d, F)); if ([...all, ...told].some(d => d.problems.length)) process.exitCode = 1; save(); return; }
+  if (o.checkDiagrams) { const all = drawings.readDiagrams(root, data); console.log(all.length ? all.map(d => drawings.report(d, data)).join('\n') : `There are no drawn flows in ${path.join(root, drawings.DIR)}. overfly --diagram-guide tells how to write one.`); const ideas = sketches.readSketches(root); if (ideas.length) console.log(`Not looked up, because a sketch has no code: ${ideas.map(d => d.title).join(', ')}`); const told = Object.values(written.readAll(root, data, all)).flat(), F = told.length ? drawings.finder(data) : null; for (const d of told) console.log(written.report(d, F)); const plays = scenarios.readAll(root, data); if (plays.length) { const G = drawings.finder(data); for (const s of plays) console.log(scenarios.report(s, G)); } if ([...all, ...told, ...plays].some(d => d.problems.length)) process.exitCode = 1; save(); return; }
   if (o.diagram) { const all = drawings.readDiagrams(root, data), d = all.find(d => d.key === o.diagram || d.title === o.diagram); if (!d) stop(`There is no drawn flow called "${o.diagram}". There are: ${all.map(d => d.title).join(', ') || 'none'}`); if (!d.parts.length) stop(drawings.report(d, data)); o.diagram = d.key; }
   for (const type of ['answer', 'story']) if (o[type]) { const all = written.readAll(root, data)[written.MANY[type]] || [], d = all.find(d => d.key === o[type] || d.title === o[type]); if (!d) stop(`There is no ${type} called "${o[type]}". There are: ${all.map(d => d.title).join(', ') || 'none'}`); o[type] = d.key; }
+  if (o.scenario) { const all = readFlows(root); if (!all.some(f => f.name === o.scenario)) stop(`There is no scenario called "${o.scenario}". There are: ${all.map(f => f.name).join(', ') || 'none'}`); }
   const {record} = require('./record.js'); data.runs = [];
   for (const c of o.runs || []) { console.log('Running: ' + c); const r = await record(root, c, {lldb: o.lldb}); data.runs.push(r); console.log(r.events ? `Recorded ${r.events.length.toLocaleString('en')} steps in ${r.wall.toFixed(1)} s` + (r.full ? ' (stopped recording at the limit)' : '') : r.error); }
   if (o.flows || o.allFlows) {
@@ -357,7 +312,7 @@ function serve(data, root, o, record, again) {
       req.on('end', () => {
         let q; try { q = JSON.parse(body); } catch { return send(400, 'text/plain', 'Bad request.'); } if (q.token !== token) return send(403, 'text/plain', 'No.');
         /* One flow at a time, so that what another page or a teammate added stays. */
-        try { let flows = readFlows(root); if (typeof q.remove === 'string') flows = flows.filter(f => f.name !== q.remove); if (q.save && typeof q.save.name === 'string' && q.save.name.trim()) { const i = flows.findIndex(f => f.name === (q.was || q.save.name)); if (i >= 0) flows[i] = q.save; else flows.push(q.save); } writeFlows(root, flows); send(200, 'application/json', JSON.stringify({flows, file: path.relative(process.cwd(), flowFile(root))})); }
+        try { let flows = readFlows(root); if (typeof q.remove === 'string') flows = flows.filter(f => f.name !== q.remove); if (q.save && typeof q.save.name === 'string' && q.save.name.trim()) { const i = flows.findIndex(f => f.name === (q.was || q.save.name)); if (i >= 0) flows[i] = q.save; else flows.push(q.save); } /* Asked for nothing, it only says which there are, such as those an AI has saved since. */ if (q.remove !== undefined || q.save) writeFlows(root, flows); send(200, 'application/json', JSON.stringify({flows, scenarios: cases(root, data).scenarios || [], file: path.relative(process.cwd(), flowFile(root))})); }
         catch (e) { send(500, 'application/json', JSON.stringify({error: String(e.message || e)})); }
       }); return;
     }
