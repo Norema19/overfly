@@ -493,7 +493,7 @@ function drawRiders(closed) {
 const wide = () => innerWidth > 820, foot = () => FOOTH;
 /* The heights of the two bars, as they are on this screen, and the width of the sidebar, which you can drag. */
 let TOPH = 40, FOOTH = 32, sideW = 340; const SIDE0 = Math.round(clamp(innerWidth * .23, 340, 440));
-function bars() { const m = $('moves'), at = document.querySelector(document.body.classList.contains('simple') && wide() ? 'header' : 'footer'); if (m.parentNode !== at) at.prepend(m); TOPH = document.querySelector('header').offsetHeight; FOOTH = document.querySelector('footer').offsetHeight; const s = document.documentElement.style; s.setProperty('--head', TOPH + 'px'); s.setProperty('--foot', FOOTH + 'px'); }
+function bars() { trailPlace(); const m = $('moves'), at = document.querySelector(document.body.classList.contains('simple') && wide() ? 'header' : 'footer'); if (m.parentNode !== at) at.tagName === 'HEADER' ? at.prepend(m) : $('depth').before(m); TOPH = document.querySelector('header').offsetHeight; FOOTH = document.querySelector('footer').offsetHeight; const s = document.documentElement.style; s.setProperty('--head', TOPH + 'px'); s.setProperty('--foot', FOOTH + 'px'); }
 function setSide(w) { sideW = Math.round(clamp(w, 260, Math.max(260, Math.min(640, innerWidth * .5)))); document.documentElement.style.setProperty('--side', sideW + 'px'); }
 const atWhole = () => !act && !fly && trailKey === root && Math.abs(k / whole.k - 1) < .02;
 /* The sidebar came, went or changed its width: a view of the whole project takes the room there is now. */
@@ -717,16 +717,14 @@ function teach(n) {
   if (group(n) === 'function') taught = true; if (n.ents && !shownIn) { shownIn = teaching = true; $('hint').textContent = 'Point at ' + anA(unitOf(n)) + ' for its links, zoom for its fields and the code that uses it'; $('hint').style.opacity = 1; const over = () => { if (hintOver !== over) return; hintOver = null; teaching = false; quiet(); }; hintOver = over; setTimeout(over, 6000); return; } if (hintOver) hintOver(); const t = !taught && !n.store && group(n) === 'type' && n.kids.some(c => group(c) === 'function'); if (t === teaching) return; teaching = t;
   if (t) $('hint').textContent = 'Point at a method and zoom in to open it'; $('hint').style.opacity = t ? 1 : 0;
 }
-const trailName = q => q.mono ? q.name + ' ' + q.sub : q.name, clip44 = s => s.length > 44 ? s.slice(0, 43) + '…' : s;
 const LEVELS = ['Project', 'Folder', 'File', 'Type', 'Code'];
 function chrome() {
   let n = current();
   const e = live(); if (hintOver && e && e.n.store) hintOver(); if (e && e.t > .7) n = e.n; else if (e && e.out) n = e.n.parent;
   atPlace(n, !!fly); knob();
   if (n !== trailKey) {
-    trailKey = n; teach(n); bar(n); const db = n.store || isSys(n) && n; for (const e of document.querySelectorAll('#key .dm')) e.hidden = !db || !db.ents; for (const e of document.querySelectorAll('#key .cm')) e.hidden = !!db && !!db.ents; const t = $('trail'); t.textContent = '';
-    for (let p = n, all = []; ; p = p.parent) { if (!p) { all.reverse().forEach(q => t.append(el('button', {textContent: clip44(trailName(q)), title: trailName(q).length > 44 ? trailName(q) : '', onclick: () => q === root ? whole() : go(q)}))); break; } all.push(p); }
-    t.scrollLeft = 9999; const at = n === root ? 0 : isSys(n) ? 1 : n.twin ? db.ents ? 4 : db.grid ? 3 : 2 : n.store ? n.kind === 'folder' ? 1 : n.ent || n.deed ? 2 : 3 : n.code ? 4 : n.kind === 'folder' ? 1 : n.kind === 'file' ? 2 : 3;
+    trailKey = n; teach(n); bar(n); const db = n.store || isSys(n) && n; for (const e of document.querySelectorAll('#key .dm')) e.hidden = !db || !db.ents; for (const e of document.querySelectorAll('#key .cm')) e.hidden = !!db && !!db.ents; trailDraw(n);
+    const at = n === root ? 0 : isSys(n) ? 1 : n.twin ? db.ents ? 4 : db.grid ? 3 : 2 : n.store ? n.kind === 'folder' ? 1 : n.ent || n.deed ? 2 : 3 : n.code ? 4 : n.kind === 'folder' ? 1 : n.kind === 'file' ? 2 : 3;
     $('depth').textContent = ''; (db && db.ents ? ['Project', 'Database', upper(unitOf(n)), 'Field', 'Code'] : db ? ['Project', SYS[db.type].one, ...(db.grid && upper(db.unit) !== SYS[db.type].one ? [upper(db.unit)] : db.grid ? ['One ' + db.unit] : []), 'Code'] : LEVELS).forEach((l, i) => $('depth').append(el('span', {textContent: l, className: i === at ? 'on' : ''})));
   }
   /* Told from the place you are in: 100% is all of it on the screen. Told from the whole project, a deep one would read millions of percent. */
