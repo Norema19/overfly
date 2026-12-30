@@ -26,6 +26,6 @@ function clean(raw) {
 function read(root) { try { const file = path.join(root, HOME, NAME); if (fs.statSync(file).size > 1e5) return null; return clean(JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))); } catch { return null; } }
 function write(root, order) {
   const old = read(root), kept = old && old.described && !(order && order.described) ? {described: old.described} : null; if (kept) return D.putFile(root, HOME, NAME, clean({...order, ...kept}));
-  if (order === null) { fs.rmSync(path.join(root, HOME, NAME), {force: true}); return FILE; } return D.putFile(root, HOME, NAME, clean(order));
+  if (order === null) { fs.rmSync(path.join(D.ownFolder(root, HOME), NAME), {force: true}); return FILE; } return D.putFile(root, HOME, NAME, clean(order));
 }
 module.exports = {read, write, clean, Refused, FILE};

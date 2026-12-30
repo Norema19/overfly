@@ -19,7 +19,8 @@ function readFlows(root) {
   let text; try { text = fs.readFileSync(flowFile(root), 'utf8'); } catch { return []; }
   try { const d = JSON.parse(text); if (Array.isArray(d.flows)) return d.flows.filter(f => f && typeof f.name === 'string'); } catch {} throw new Error(flowFile(root) + ' could not be read. Repair it or move it away.');
 }
-function writeFlows(root, flows) { readFlows(root); fs.mkdirSync(path.dirname(flowFile(root)), {recursive: true}); const part = flowFile(root) + '.part'; fs.writeFileSync(part, JSON.stringify({version: 1, flows}, null, 2) + '\n'); fs.renameSync(part, flowFile(root)); }
+/* Through putFile, so that a link that a project brings along never leads the writing to a file outside it. */
+function writeFlows(root, flows) { readFlows(root); D.putFile(root, path.basename(path.dirname(flowFile(root))), 'flows.json', {version: 1, flows}); }
 /* A flow names functions of the code. They must still be there, and written the way they were. */
 /* A method that is only promised: in an interface, or abstract. Its work is done by the classes that build on it, or by one made while the program runs. */
 function isPromise(n, byId, data) {
@@ -68,7 +69,7 @@ const SPEAKS = fs.readFileSync(path.join(__dirname, 'speak.js'), 'utf8'), spoken
 function speaker(data) {
   if (spoken.has(data)) return spoken.get(data); const N = new Map(data.nodes.map(n => [n.id, {...n, kids: []}])), nodes = [...N.values()]; for (const n of nodes) { n.parent = N.get(n.parent) || null; if (n.parent) n.parent.kids.push(n); }
   const M = {nodes: data.nodes, sources: data.sources || {}, touches: data.touches || [], outside: calledOutside(data)};
-  const X = new Function('nodes', 'N', 'M', 'goneSay', SPEAKS + '\nreturn {SPEAK, FORMS, langOf, isJs, runnable, callShape, ownNames, ownLibs, ownPromise, mockable, mockId, backType, nothingBack, ownWords, ownNew, nodeAt, ownPack, ownUnpack, ownMissing, cutTop, formAlts, formType, classOf, pyClass, pyMakes, pyParams, jsClass, jsParams, javaClass, javaParams, rustClass, rustNew, rustParams, rustFields};')(nodes, N, M, () => 'no longer in the code');
+  const X = new Function('nodes', 'N', 'M', 'goneSay', SPEAKS + '\nreturn {SPEAK, FORMS, langOf, isJs, runnable, callShape, ownNames, ownLibs, ownPromise, mockable, mockId, backType, nothingBack, ownWords, ownNew, ownLang, nodeAt, ownPack, ownUnpack, ownMissing, cutTop, formAlts, formType, classOf, pyClass, pyMakes, pyParams, jsClass, jsParams, javaClass, javaParams, rustClass, rustNew, rustParams, rustFields};')(nodes, N, M, () => 'no longer in the code');
   X.N = N; X.nodes = nodes; X.M = M; spoken.set(data, X); return X;
 }
 
