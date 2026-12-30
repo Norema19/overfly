@@ -112,6 +112,7 @@ const TIPS = [
   ['lock', () => hot && !hot.link && hot.access && NARROW[hot.access.to] === 'closed', () => 'The lock means that not everyone may use it: ' + accessWho(hot) + '.', '', null, true],
   ['ring', () => hot && !hot.link && hot.access && NARROW[hot.access.to] === 'ring', () => 'The small ring means that not everyone may use it: ' + accessWho(hot) + '.', '', null, true],
   ['route', () => finds.length > 1 && !route, () => 'How does ' + title(finds[0]) + ' reach ' + title(finds[1]) + '?', 'Show the route', () => { const [a, b] = finds; routeStart(); route.from = a; routeSet('to', b); }, true],
+  ['wire', () => overWire && !cable, () => 'A line can be opened too: zoom in on it to see what passes along it.', '', null, true],
   ['stories', () => current() === root && !mask && !tale && storiesHere().length > 0, () => 'New to this code? A story shows you round: ' + storiesHere()[0].title + '.', 'Start it', () => taleOpen(storiesHere()[0]), true],
   ['flows', () => current() === root && !mask && flowsHere().some(d => d.parts.length), () => { const l = flowsHere().filter(d => d.parts.length); return l.length === 1 ? 'There is a flow here: ' + l[0].title + '.' : words(l.length, 'flow') + ' of this project can be shown on its code.'; }, 'Show me', () => flowsShow(), true],
   ['code', () => current().code, () => 'Names in color lead somewhere: click one to go there.'],
@@ -122,7 +123,7 @@ const TIPS = [
   ['list', () => !current().code && current().kids.length > 30, () => words(current().kids.length, 'part') + ' here. A list can be easier.', 'Open the list', showList],
   ['space', () => hot && !hot.link && air === 1 && hot.ins && hot.ins.length + hot.outs.length > 24, () => 'Many lines here. More space between the parts makes them easier to follow.', 'Give more space', () => setAir(1.7)],
 ];
-const coachMay = () => root && tipsOn && !hand && !act && !fly && !live() && !routing && !picking && !document.body.classList.contains('running') && $('tools').hidden && $('key').hidden && tip2.hidden && !$('dlg').open && !edBox.open && !sceneOn() && (!teaching && +getComputedStyle($('hint')).opacity < .05);
+const coachMay = () => root && tipsOn && !hand && !cable && !act && !fly && !live() && !routing && !picking && !document.body.classList.contains('running') && $('tools').hidden && $('key').hidden && tip2.hidden && !$('dlg').open && !edBox.open && !sceneOn() && (!teaching && +getComputedStyle($('hint')).opacity < .05);
 let coachWait = null, hintRead = false;
 function coachTick() {
   showOns(); if (coach) { if (!coachMay() || performance.now() - coach.t > (coach.button ? 20000 : 12000)) coachEnd(); return; }

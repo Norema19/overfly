@@ -205,9 +205,9 @@ const spotOf = r => (r.e.a.kind === 'block' ? '' : title(r.e.a) + ', ') + r.e.a.
 /* Pointing at a link: the first few things that pass along it. */
 function wireTip(w, x, y) {
   if (w.flow.sys) { sysTip(w.flow.sys); return tipAt(x, y); }
-  const t = $('tip'), n = allRead(w.flow).total; t.textContent = ''; t.className = 'wire'; t.append(el('b', {textContent: w.from.name + ' and ' + w.to.name}));
+  const t = $('tip'), n = allRead(w.flow).total; t.textContent = ''; t.className = 'wire'; t.append(el('b', {textContent: w.from.name + ' and ' + w.to.name + (w.all && w.all.length > 1 ? ', and ' + words(w.all.length - 1, 'other line') : '')}));
   const real = w.flow.list.filter(r => r.kind !== 'imports'), some = (real.length ? real : w.flow.list).slice(0, 2); for (const r of some) { const a = answer(r); t.append(el('div', {className: 'pass'}, el('code', {textContent: says(r)}), ...(a ? [el('em', {textContent: a})] : []), el('span', {textContent: spotOf(r)}))); }
-  t.append(el('span', {textContent: n > some.length ? (n > w.flow.list.length ? 'Click to see more of ' : 'Click to see all ') + words(n, 'place') : 'Click for details'})); tipAt(x, y);
+  t.append(el('span', {textContent: n > some.length ? words(n, 'place') + '. Zoom in to look inside, click for the list' : 'Zoom in to look inside, click for the list'})); tipAt(x, y);
 }
 function tipAt(x, y) { const t = $('tip'); t.hidden = false; t.style.left = clamp(x + 16, 8, W - t.offsetWidth - 10) + 'px'; t.style.top = (y + 20 + t.offsetHeight > H - foot() - 6 ? Math.max(8, y - t.offsetHeight - 14) : y + 20) + 'px'; }
 /* Clicking a link: every place, with what goes in and what comes back. */

@@ -198,7 +198,7 @@ function open(n, a, closed) {
   const dim = act && !hot ? .4 : routeWay() && !hot ? .2 : lit() && !inside(n, lit()) ? .5 : 1; g.strokeStyle = P.soft; g.lineWidth = 1;
   /* At rest only the main links are bright; pointing at a part brings up all of its own. Wires that share a way are drawn as one. */
   const groups = new Map(), busy = (lit() && lit().parent === n ? .55 : 1) * (asideIn === n ? clamp(1 - shove / 16, 0, 1) : 1);
-  if (n.inflow && onMask()) drawFlow(n, near); else if (n.chart) drawChart(n, near * dim * busy, ground); else for (const r of resting(n)) { if (!r.pts) continue; const p = r.link.p, key = r.link.net + (p.main ? 'm' : 'f') + (p.back ? 'b' : '') + (p.gone ? 'g' : p.isNew ? 'n' : '') + (p.unsure ? 'u' : '') + (p.over || ''); let q = groups.get(key); if (!q) groups.set(key, q = {list: [], p, count: 0}); q.count = Math.max(q.count, p.count); const way = curves(r.pts, formNow(r.link.a), formNow(r.link.b)); if (p.feet) { way.feet = [p.feet[r.link.a.seq], p.feet[r.link.b.seq]]; way.wide = Math.min(r.link.a.w, r.link.b.w) * k; } q.list.push(way); if (r.link.flip) q.flip = true; }
+  if (n.inflow && onMask()) drawFlow(n, near); else if (n.chart) drawChart(n, near * dim * busy, ground); else for (const r of resting(n)) { if (!r.pts) continue; const p = r.link.p, key = r.link.net + (p.main ? 'm' : 'f') + (p.back ? 'b' : '') + (p.gone ? 'g' : p.isNew ? 'n' : '') + (p.unsure ? 'u' : '') + (p.over || ''); let q = groups.get(key); if (!q) groups.set(key, q = {list: [], p, count: 0}); q.count = Math.max(q.count, p.count); const way = curves(r.pts, formNow(r.link.a), formNow(r.link.b)); restSeen(n, r.link, way); if (p.feet) { way.feet = [p.feet[r.link.a.seq], p.feet[r.link.b.seq]]; way.wide = Math.min(r.link.a.w, r.link.b.w) * k; } q.list.push(way); if (r.link.flip) q.flip = true; }
   for (const main of [false, true]) for (const q of groups.values()) {
     const T = q.p.type, pick = only && T === only, ch = !T && pairHue(q.p); if (!(q.p.main || ch) !== !main) continue; g.strokeStyle = g.fillStyle = T ? hueOf(T) : ch || (q.p.back ? P.turn : P.soft); g.setLineDash(q.p.gone ? [2, 4] : q.p.unsure ? [4, 5] : []); g.globalAlpha = near * dim * busy * (pick ? 1 : only ? .3 : 1) * (T ? pick ? .9 : main ? q.p.via ? .5 : .8 : .3 : main ? clamp(.42 + Math.log2(q.count) * .06, .42, .75) : q.p.flow ? .15 : .22); g.lineWidth = main ? clamp(.9 + Math.log2(q.count) * .16, .9, 1.9) : 1; if (ch) { g.globalAlpha = near * (routeWay() && !hot ? .25 : 1) * (lit() && lit().parent === n ? .6 : .95); g.lineWidth = 1.5; } g.beginPath(); q.list.forEach(trace); g.stroke(); g.setLineDash([]);
     if (main || pick) for (const c of q.list) if (c.feet) feet(c, ground); else tip(q.flip ? back(c) : c);
@@ -210,11 +210,11 @@ function open(n, a, closed) {
 const lit = () => hot && !hot.link ? hot : sel;
 
 function render() {
-  const d = cv.width / W; g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.fillStyle = P.bg; g.fillRect(0, 0, W, H); drawn = 0; spots = []; laid = []; now = performance.now(); stepAside(); sketchGround(); drawVeil();
+  const d = cv.width / W; g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.fillStyle = P.bg; g.fillRect(0, 0, W, H); drawn = 0; spots = []; resters = []; laid = []; now = performance.now(); stepAside(); sketchGround(); drawVeil();
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.textRendering = 'optimizeSpeed'; g.fontVariantLigatures = 'none';
   const closed = []; open(root, 1, closed);
   const steps = act && !hot && !dives.length, joined = steps ? drawSteps() : drawLinks(closed); if (act && route) routeOff(); if (routeLit()) drawRoute();
-  paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); handTop(); dives.forEach(drawDive); drawAhead(); if (steps) drawRider(); else drawKey(); sketchMark();
+  cableGlow(); paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); handTop(); dives.forEach(drawDive); drawAhead(); drawCable(); if (steps) drawRider(); else drawKey(); sketchMark();
   g.globalAlpha = 1; chrome(); runFrame();
 }
 
@@ -512,7 +512,7 @@ function flight(a, b) {
   return {S, at: s => { const u = w0 / (r2 * d1) * (Math.cosh(r0) * Math.tanh(rho * s + r0) - Math.sinh(r0)); return {x: a.x + u * dx, y: a.y + u * dy, k: W * Math.cosh(rho * s + r0) / (w0 * Math.cosh(r0))}; }};
 }
 function moveTo(v) {
-  pend = 0; dives = []; quiet();
+  pend = 0; dives = []; cable = null; quiet();
   if (calm.matches) { [cx, cy, k] = [v.x, v.y, v.k]; fly = null; return dirty(); }
   const f = flight(here(), v); fly = {f, v, t0: performance.now(), ms: clamp(f.S * 330, 320, 1800)}; dirty();
 }
@@ -563,7 +563,7 @@ function boxOf(b) { return {x: b.x, y: b.y, w: b.w, h: b.h}; }
 /* The pointer has left this card, further than a hand trembles. */
 const strayed = (d, x, y) => { const q = diveRect(d); return Math.hypot(x - d.at[0], y - d.at[1]) > 10 && !(x > q.x - 24 && x < q.x + q.w + 24 && y > q.y - 24 && y < q.y + q.h + 24); };
 function zoomStep(step, x, y, near) {
-  if (hand) return handZoom(step, x, y);
+  if (hand) return handZoom(step, x, y); if (cableStep(step, x, y, near)) return;
   let d = live(); dives.forEach(e => e.cancel = e.auto = false);
   if (step > 0) {
     /* Zooming in beside the card is not meant for it: it goes back first. */
@@ -678,7 +678,7 @@ function under(px, py) {
   if (over && lens.grow < 1) { const v = lens.grow; lens.grow = 0; const own = hits2(spot(lens), px, py), u = own ? null : dig(root, px, py); lens.grow = v; if (u && !u.open && u.n !== lens) return u; }
   const s = spots.findLast(s => !s.dive && hits2(s, px, py)); if (s && s.side) { if (!over || s.of === lens) return {n: s.of, side: s}; } else if (s && (over ? s.of === lens && chosen(px, py) : true)) return {n: s.of, row: s.n, box: s};
   if (over) return {n: lens};
-  const u = dig(root, px, py); if ((u.open || u.n === root) && !u.link) { const wire = wireAt(px, py); if (wire) return {n: u.n, open: true, wire}; } return u;
+  const u = dig(root, px, py); if ((u.open || u.n === root) && !u.link) { const wire = wireAt(px, py) || restAt(px, py); if (wire) return {n: u.n, open: true, wire}; } return u;
 }
 function dig(n, px, py) {
   const x = (px - W / 2) / k + cx, y = (py - H / 2) / k + cy;
