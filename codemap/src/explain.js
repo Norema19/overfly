@@ -1,8 +1,8 @@
 /* ---- A part explained in plain words by an AI. Only there when someone chose an AI (choose.js). Nothing is sent until you press
    "Explain"; the command does the asking (explain.js and ai.js there). A place that is explained also gives one line to the
    folders, files and types in it, and to the functions that matter most. ---- */
-const canExplain = n => !!M.ai && !isGone(n) && !/^(part|state|subflow)$/.test(n.nativeKind) && /^(project|folder|file|class|interface|enum|module|type|function|method)$/.test(n.kind);
-const aiOf = n => M.ai && M.ai.said[n.id] || null;
+const canExplain = n => !!M.ai && !/^layer:/.test(n.id) && !isGone(n) && !/^(part|state|subflow)$/.test(n.nativeKind) && /^(project|folder|file|class|interface|enum|module|type|function|method)$/.test(n.kind);
+const aiOf = n => n.layer && n.layer.says ? n.layer.said ||= {short: n.layer.says} : M.ai && M.ai.said[n.id] || null;
 const aiName = () => { const t = M.ai && M.ai.to; return t ? t.model || t.name : 'The AI'; };
 /* Who gets the code, in full. */
 const aiWhere = (t = M.ai && M.ai.to) => !t ? 'the AI' : t.name === 'Claude Code' ? 'Claude, through Claude Code on this computer' : (t.model ? t.model + ' at ' : '') + t.name + (t.where && t.where !== t.name ? ' (' + t.where + ')' : '') + (t.cloud ? ', which passes it on to the servers of Ollama' : t.local ? ', on this computer' : '');

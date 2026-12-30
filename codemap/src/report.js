@@ -5,7 +5,7 @@ function report() {
   if (reported && reported.root === root) return reported; const r = REPORT.make({nodes: M.nodes, edges: M.edges, text: p => M.sources[p], gone: p => !N.has(p), history: M.history || null});
   reportAt = {tab: '', cycle: null, ring: 0}; return reported = Object.assign(r, {root});
 }
-const reportOn = () => routing && $('panel').classList.contains('report'), lastOf = id => id.split('/').pop() || root.name;
+const reportOn = () => routing && $('panel').classList.contains('report') && !$('panel').classList.contains('layers'), lastOf = id => id.split('/').pop() || root.name;
 /* Many files are called index.js or __init__.py: those bring their folder along. */
 const fileSay = id => N.get(id) && N.get(id).kind === 'file' ? called(N.get(id)) : lastOf(id), ringSay = files => files.length > 4 ? [...files.slice(0, 3).map(fileSay), '…', fileSay(files[files.length - 1])].join(' → ') : files.map(fileSay).join(' → ');
 function reportMarks(marks, steps) { if (route) route = null; $('route').setAttribute('aria-pressed', false); if (marks || steps) route = {of: 'report', from: null, to: null, pick: null, marks: marks || null, found: steps ? {ways: [{steps}]} : null, at: 0, step: -1, t0: 0}; dirty(); }
