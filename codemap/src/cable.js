@@ -93,10 +93,12 @@ function cableShut() { if (!cable) return; cable.to = 0; settled(); dirty(); }
 function cableRect(c, n) {
   const m = room(), W1 = W - m.l - m.r, H1 = H - m.t - m.b, full = c.full = Math.max(60, H1 - CABLE.head), some = c.tree.kids.length, p = c.lone && n === c.tree ? c.lone : n.kids.length ? null : n, need = p && (p.kind === 'end' ? endFit(p, W1, full) : placeFit(c, p, W1, full)), first = n === c.tree;
   const w = need ? need.w : first ? Math.min(W1, CABLE.wide) : W1, h = CABLE.head + (need ? need.h : first ? Math.min(full, Math.max(150, some * CABLE.row)) : full), at = first || !c.eye ? c.at : c.eye;
-  /* An element grows from where it stands: the card keeps its top, and the side that the element is at. */
-  if (p && p.kind === 'end') { const q = cableRect(c, p.of === c.lone ? c.tree : p.of), w2 = Math.max(w, q.w), h2 = Math.max(h, q.h), x = p.note ? q.x + q.w / 2 - w2 / 2 : placeEnds(p.of).indexOf(p) ? q.x + q.w - w2 : q.x; return {x: clamp(x, m.l, W - m.r - w2), y: clamp(q.y, m.t, H - m.b - h2), w: w2, h: h2}; } return {x: clamp(at[0] - w / 2, m.l, W - m.r - w), y: clamp(at[1] - h / 2, m.t, H - m.b - h), w, h};
+  /* An element grows above the card, which stays as it is. */
+  if (p && p.kind === 'end') return cableRect(c, p.of === c.lone ? c.tree : p.of); return {x: clamp(at[0] - w / 2, m.l, W - m.r - w), y: clamp(at[1] - h / 2, m.t, H - m.b - h), w, h};
 }
 /* Its place now: between two levels, somewhere between the two. */
+/* Where an element stands when it is grown: over its tile, and wholly on the free part of the screen. */
+function endBox(e, w, h) { const m = room(), A = e.at || {x: W / 2, y: H / 2, w: 0, h: 0}; w = Math.min(w, W - m.l - m.r); h = Math.min(h, H - m.t - m.b); return {x: clamp(A.x + A.w / 2 - w / 2, m.l, W - m.r - w), y: clamp(A.y + A.h / 2 - h / 2, m.t, H - m.b - h), w, h}; }
 function cableBox(c = cable) {
   const a = cableRect(c, c.level); if (!c.k) return a; const b = cableRect(c, c.k), z = c.z; return {x: lerp(a.x, b.x, z), y: lerp(a.y, b.y, z), w: lerp(a.w, b.w, z), h: lerp(a.h, b.h, z)};
 }
@@ -150,7 +152,7 @@ function cableGo(n, line) { cable = null; settled(); go(n, line || undefined); }
 
 /* ---- The pointer. In an open wire everything belongs to it. ---- */
 function cableHover(x, y) { cable.mouse = [x, y]; const s = cable.spots.findLast(s => hits2(s, x, y)); cv.classList.toggle('wired', !!s && !s.zoom); cv.classList.toggle('hit', !!s && !!s.zoom); $('tip').hidden = true; if (hot) hot = null; dirty(); }
-function cableClick(x, y) { const c = cable, s = c.spots.findLast(s => hits2(s, x, y)); if (s) return s.go(); if (!hits2(cableBox(c), x, y)) cableShut(); }
+function cableClick(x, y) { const c = cable, s = c.spots.findLast(s => hits2(s, x, y)); if (s) return s.go(); if (c.top && c.top[0].R && hits2(c.top[0].R, x, y)) return; if (!hits2(cableBox(c), x, y)) cableShut(); }
 /* A click on a band goes into it, a click on a name at the top back to it. */
 function cableTo(n) { const c = cable; if (c.k || !c.level.kids.includes(n)) return; if (c.mouse) c.eye = [...c.mouse]; c.k = n; c.z = calm.matches ? 1 : .001; c.dir = 1; c.aim = 1; dirty(); }
 function cableInto(e) { const c = cable; if (c.k) return; c.k = e; c.z = calm.matches ? 1 : .001; c.dir = 1; c.aim = 1; dirty(); }
@@ -175,7 +177,8 @@ function drawCable() {
   g.globalAlpha = .78 * e; g.fillStyle = P.bg; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.strokeStyle = c.C; g.lineWidth = lerp(2.6, 5, e); g.beginPath(); if (c.wires) c.wires.forEach(trace); else if (c.pts) c.pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke();
   g.shadowColor = P.shade; g.shadowBlur = 36; g.fillStyle = P.card; g.fillRect(q.x, q.y, q.w, q.h); g.shadowBlur = 0; g.lineWidth = 1; g.strokeStyle = c.C; g.strokeRect(q.x, q.y, q.w, q.h); g.fillStyle = c.C; g.fillRect(q.x - .5, q.y - 1, q.w + 1, 2); corners(q.x, q.y, q.w, q.h, c.C);
   c.spots = []; const a = ease(.55, 1, c.t); if (a <= 0) return; g.save(); g.beginPath(); g.rect(q.x, q.y, q.w, q.h); g.clip(); cableHead(c, full, a);
-  g.beginPath(); g.rect(full.x, full.y + CABLE.head, full.w, full.h - CABLE.head); g.clip(); for (const r of cableRows(c, full)) if (r.y < full.y + full.h && r.y + r.h > full.y + CABLE.head) cableRowDraw(c, r, full, a * r.seen); g.restore();
+  g.beginPath(); g.rect(full.x, full.y + CABLE.head, full.w, full.h - CABLE.head); g.clip(); c.top = null; for (const r of cableRows(c, full)) if (r.y < full.y + full.h && r.y + r.h > full.y + CABLE.head) cableRowDraw(c, r, full, a * r.seen); g.restore();
+  if (c.top) { const [E, z, a2] = c.top; E.note ? cableNote(c, E, z, a2) : onMap(E) ? cableEndMap(c, E, z, a2) : cableEndDraw(c, E, z, a2); }
   g.globalAlpha = 1; if (!calm.matches) moving = true;
 }
 function cableButton(c, word, right, y, go) { const w = textW(word, CODE) * 10.5 + 14, b = {x: right - w, y: y - 10, w, h: 20, go}, on = c.mouse && hits2(b, ...c.mouse); g.lineWidth = 1; g.strokeStyle = on ? P.hue : P.line; g.strokeRect(b.x, b.y, w, 20); g.fillStyle = on ? P.hue : P.soft; put(word, b.x + 7, y + .5, 10.5, CODE); c.spots.push(b); return b.x - 6; }
@@ -212,7 +215,7 @@ function wireLines(lines, mid, y, px, ink, seen = 1) {
 }
 function cableRowDraw(c, r, q, a) {
   const {n, y, h} = r, x = q.x + 14, end = q.x + q.w - 14, w = end - x, over = !!c.mouse && (!c.k || c.k === n) && c.mouse[1] >= Math.max(y, q.y + CABLE.head) && c.mouse[1] < y + h && c.mouse[0] > q.x && c.mouse[0] < q.x + q.w, place = !n.kids.length && (c.lone === n || r.open === 1 ? 1 : ease(.3, .6, r.open) * (h > 100));
-  if (n.kind === 'end') return n.note ? cableNote(c, n, q, 1, a) : onMap(n) ? cableEndMap(c, n, q, 1, a) : cableEndDraw(c, n, q, a); const end2 = c.k && c.k.kind === 'end' && c.k.of === n ? c.k : null; if (end2) { const map = end2.note || onMap(end2); cablePlace(c, r, q, x, w, a * (1 - ease(map ? .3 : .05, map ? .8 : .5, c.z)), false); return end2.note ? cableNote(c, end2, q, c.z, a) : map ? cableEndMap(c, end2, q, c.z, a) : cableEndDraw(c, end2, q, a * ease(.4, .95, c.z)); }
+  const E = n.kind === 'end' ? n : c.k && c.k.kind === 'end' && c.k.of === n ? c.k : null; if (E) { cablePlace(c, {...r, n: E.of}, q, x, w, a, false); c.top = [E, E === n ? 1 : c.z, a]; return; }
   g.globalAlpha = a; if (place === 1) return cablePlace(c, r, q, x, w, a, over); if (place > 0) cablePlace(c, r, q, x, w, a * place, over); a *= 1 - place;
   if (over && !c.k) { g.globalAlpha = a * .7; g.fillStyle = P.lift; g.fillRect(q.x + 1, y, q.w - 2, h); } if (!c.k) c.spots.push({x: q.x, y, w: q.w, h, zoom: true, go: () => cableTo(n)});
   /* The words of a new level come in, its wires are there already. */
@@ -307,9 +310,9 @@ function noteFit(e, W1, full) {
   const key = W1 + ' ' + full + ' ' + e.text; if (e.fit && e.fit.key === key) return e.fit; const px = 12.5, max = Math.max(160, Math.min(W1 - 64, 680)), most = Math.max(2, Math.floor((full - 78) / 17)); let lines = e.text.split('\n').flatMap(s => { const ind = s.search(/\S/), l = wireWrap(s, px, max, 40); return l.map((t, i) => i ? ' '.repeat(Math.max(0, ind) + 2) + t : t); }); if (lines.length > most) lines = [...lines.slice(0, most - 1), '… ' + (lines.length - most + 1) + ' more lines'];
   return e.fit = {key, px, lines, w: clamp(Math.max(...lines.map(s => textW(s, CODE) * px), textW(e.name, CODE) * 11) + 36, 260, W1 - 28) + 28, h: 40 + lines.length * 17 + 18 + 20};
 }
-function cableNote(c, e, q, z, a) {
-  const f = noteFit(e, W - room().l - room().r, c.full), B = {x: q.x + 14, y: q.y + CABLE.head + 10, w: q.w - 28, h: q.h - CABLE.head - 20}, A = z < 1 && e.at || B, t = ease(0, 1, z), R = {x: lerp(A.x, B.x, t), y: lerp(A.y, B.y, t), w: lerp(A.w, B.w, t), h: lerp(A.h, B.h, t)}; if (a <= 0) return;
-  g.save(); g.beginPath(); g.rect(q.x, q.y + CABLE.head, q.w, q.h - CABLE.head); g.clip(); g.globalAlpha = a; g.shadowColor = P.shade; g.shadowBlur = 24 * Math.min(1, z * 4); g.fillStyle = z < .1 ? P.tile : P.card; g.fillRect(R.x, R.y, R.w, R.h); g.shadowBlur = 0; g.lineWidth = 1; g.strokeStyle = e.hue; g.strokeRect(R.x, R.y, R.w, R.h); g.fillStyle = e.hue; g.fillRect(R.x, R.y, 2.5, R.h); if (z > .1) corners(R.x, R.y, R.w, R.h, e.hue); g.beginPath(); g.rect(R.x, R.y, R.w, R.h); g.clip();
+function cableNote(c, e, z, a) {
+  const f = noteFit(e, W - room().l - room().r, c.full), B = endBox(e, f.w - 28, f.h - 20), A = e.at || B, t = ease(0, 1, z), R = e.R = {x: lerp(A.x, B.x, t), y: lerp(A.y, B.y, t), w: lerp(A.w, B.w, t), h: lerp(A.h, B.h, t)}; if (a <= 0) return;
+  g.save(); g.globalAlpha = a; g.shadowColor = P.shade; g.shadowBlur = 24 * Math.min(1, z * 4); g.fillStyle = z < .1 ? P.tile : P.card; g.fillRect(R.x, R.y, R.w, R.h); g.shadowBlur = 0; g.lineWidth = 1; g.strokeStyle = e.hue; g.strokeRect(R.x, R.y, R.w, R.h); g.fillStyle = e.hue; g.fillRect(R.x, R.y, 2.5, R.h); if (z > .1) corners(R.x, R.y, R.w, R.h, e.hue); g.beginPath(); g.rect(R.x, R.y, R.w, R.h); g.clip();
   const first = 1 - ease(.1, .4, z), all = ease(.35, .85, z); if (first > 0) { g.globalAlpha = a * first; g.fillStyle = e.ink; put(clip(f.lines[0], CODE, 12, R.w - 30), R.x + 11, R.y + 12.5, 12, CODE); }
   if (all > 0) { g.globalAlpha = a * all; g.fillStyle = P.dim; put(e.name, R.x + 16, R.y + 18, 11, CODE, R.w - 32); g.fillStyle = P.line; g.fillRect(R.x + 16, R.y + 31, R.w - 32, 1); g.fillStyle = e.ink; f.lines.forEach((s, i) => { const ind = s.search(/\S/), cw = textW('m', CODE) * f.px; put(s.trim(), R.x + 16 + Math.max(0, ind) * cw, R.y + 49 + i * 17, f.px, CODE); }); }
   g.restore(); g.globalAlpha = 1;
@@ -333,11 +336,11 @@ function asOwn(e, f) {
   const n = e.n, keys = () => Object.keys(n).filter(key => key.endsWith('At') && typeof n[key] === 'number' && key.slice(0, -2) in n).flatMap(key => [key, key.slice(0, -2)]), old = {}; for (const key of keys()) { old[key] = n[key]; delete n[key]; } Object.assign(n, e.mem);
   try { f(); } finally { e.mem = {}; for (const key of keys()) { e.mem[key] = n[key]; delete n[key]; } Object.assign(n, old); }
 }
-function cableEndMap(c, e, q, z, a) {
-  const n = e.n, bx = q.x + 14, by = q.y + CABLE.head + 10, bw = q.w - 28, bh = q.h - CABLE.head - 20, V = endFit(e, W - room().l - room().r, c.full).V, B = {x: bx + (bw - V.w) / 2, y: by + (bh - V.h) / 2, w: V.w, h: V.h}, A = z < 1 && e.at || B; if (a <= 0 || bh < 4) return;
+function cableEndMap(c, e, z, a) {
+  const n = e.n, V = endFit(e, W - room().l - room().r, c.full).V, B = endBox(e, V.w, V.h), A = e.at || B; if (a <= 0) return;
   /* From the tile to the open part, as a card does on the map. */
-  const w = A.w * (B.w / A.w) ** z, s = Math.abs(B.w - A.w) < 40 ? z : (w - A.w) / (B.w - A.w), h = lerp(A.h, B.h, Math.abs(B.h - A.h) < 20 ? z : clamp(s * lerp(.6, 1, z), 0, 1)), R = {x: lerp(A.x + A.w / 2, B.x + B.w / 2, s) - w / 2, y: lerp(A.y + A.h / 2, B.y + B.h / 2, s) - h / 2, w, h, s: 1, t: 1}, o = V.kk ? ease(.62, .8, z) : 0;
-  g.save(); g.beginPath(); g.rect(q.x, q.y + CABLE.head, q.w, q.h - CABLE.head); g.clip(); g.globalAlpha = a; g.shadowColor = P.shade; g.shadowBlur = 24 * Math.min(1, z * 4); g.fillStyle = o > .5 ? P.field : z < .1 ? P.tile : P.card; g.fillRect(R.x, R.y, R.w, R.h); g.shadowBlur = 0; g.lineWidth = 1; g.strokeStyle = tint(n);
+  const w = A.w * (B.w / A.w) ** z, s = Math.abs(B.w - A.w) < 40 ? z : (w - A.w) / (B.w - A.w), h = lerp(A.h, B.h, Math.abs(B.h - A.h) < 20 ? z : clamp(s * lerp(.6, 1, z), 0, 1)), R = {x: lerp(A.x + A.w / 2, B.x + B.w / 2, s) - w / 2, y: lerp(A.y + A.h / 2, B.y + B.h / 2, s) - h / 2, w, h, s: 1, t: 1}, o = V.kk ? ease(.62, .8, z) : 0; e.R = R;
+  g.save(); g.globalAlpha = a; g.shadowColor = P.shade; g.shadowBlur = 24 * Math.min(1, z * 4); g.fillStyle = o > .5 ? P.field : z < .1 ? P.tile : P.card; g.fillRect(R.x, R.y, R.w, R.h); g.shadowBlur = 0; g.lineWidth = 1; g.strokeStyle = tint(n);
   asOwn(e, () => {
     if (o <= .5) { g.strokeRect(R.x, R.y, R.w, R.h); g.fillStyle = tint(n); g.fillRect(R.x - .5, R.y - 1, R.w + 1, 2); if (z > .1) corners(R.x, R.y, R.w, R.h, tint(n)); g.beginPath(); g.rect(R.x, R.y, R.w, R.h); g.clip(); if (z < .13) tile(n, {...R, t: 0}, a * (1 - ease(.03, .13, z))); card(n, a, R, ease(.1, .28, z)); return; }
     /* Open: the camera is put where this part has this size. Code that is larger than the room is moved by dragging. */
@@ -357,8 +360,9 @@ function endFit(e, W1, full) {
   const all = n.path ? lineSet(n.path) : [], own = all.slice(e.from - 1, e.from - 1 + e.total), ind = e.ind = Math.min(...own.filter(s => s.trim()).map(s => s.search(/\S/)), 60), long = Math.max(0, ...own.map(s => s.trimEnd().length - ind));
   return e.fit = {key, lay, HEAD, px, w: clamp(Math.max(long * cw + 5 * cw + 46, originWide(lay) + 150, 440) + 28, Math.min(W1, 440), W1), h: Math.min(full, HEAD + Math.max(1, e.total) * lh + 30)};
 }
-function cableEndDraw(c, e, q, a) {
-  const f = endFit(e, W - room().l - room().r, c.full), n = e.n, x = q.x + 14, w = q.w - 28, top = q.y + CABLE.head, live2 = !c.k && c.level === e, hue = e.sys ? hueOf(n.type) : P[originKey(n)]; if (a <= 0) return; g.save(); g.beginPath(); g.rect(q.x, top, q.w, q.h - CABLE.head); g.clip(); g.globalAlpha = a;
+function cableEndDraw(c, e, z, a) {
+  const f = endFit(e, W - room().l - room().r, c.full), T = e.R = endBox(e, f.w, f.h), q = {x: T.x, y: T.y - CABLE.head, w: T.w, h: T.h + CABLE.head}; a *= ease(.2, .8, z); if (a > 0) { g.globalAlpha = a; g.shadowColor = P.shade; g.shadowBlur = 24; g.fillStyle = P.card; g.fillRect(T.x, T.y, T.w, T.h); g.shadowBlur = 0; g.lineWidth = 1; g.strokeStyle = e.sys ? hueOf(e.n.type) : P.line; g.strokeRect(T.x, T.y, T.w, T.h); }
+  const n = e.n, x = q.x + 14, w = q.w - 28, top = q.y + CABLE.head, live2 = !c.k && c.level === e, hue = e.sys ? hueOf(n.type) : P[originKey(n)]; if (a <= 0) return; g.save(); g.beginPath(); g.rect(q.x, top, q.w, q.h - CABLE.head); g.clip(); g.globalAlpha = a;
   let at = top + 12; if (f.lay.length) { const spots = c.spots; if (!live2) c.spots = []; originDraw(c, f.lay, x, at); c.spots = spots; at += ORIGIN.h + 8; }
   g.fillStyle = P.ink; const l = put(e.name, x, at + 9, 15, CODEB, w - 130); g.fillStyle = P.dim; put(e.table ? n.name + ', ' + endSays(e) : endSays(e) + (e.line ? ', the line is ' + e.line : ''), x, at + 28, 10.5, CODE, w - 130); if (live2 && !e.sys) cableButton(c, 'On the map', x + w, at + 12, () => cableGo(n, e.line));
   const y0 = top + f.HEAD, h0 = q.y + q.h - y0 - 12; g.fillStyle = P.field; g.fillRect(x, y0, w, h0); g.lineWidth = 1; g.strokeStyle = P.line; g.strokeRect(x, y0, w, h0); g.fillStyle = hue; g.fillRect(x, y0, 2.5, h0); g.beginPath(); g.rect(x, y0, w, h0); g.clip();
@@ -396,7 +400,7 @@ function cablePlace(c, r, q, x, w, a, over) {
   const p = r.n, fit = placeFit(c, p, W - room().l - room().r, c.full), [ea, eb] = placeEnds(p), into = c.k && c.k.kind === 'end' ? c.k : null, y = r.y + 10, h = (into ? fit.h : Math.max(fit.h, r.h)) - 20;
   /* While one of its elements grows, the rest stays where it was. */
   if (into) { const w0 = fit.w - 28; x = into.note ? x + (w - w0) / 2 : into === eb ? x + w - w0 : x; w = w0; }
-  const L = x + fit.a, Rr = x + w - fit.b, runs = p.runs, s = p.flip ? -1 : 1, live2 = !c.k; if (a <= 0 && !(c.k && c.k.kind === 'end')) return; g.save(); g.beginPath(); g.rect(q.x, r.y, q.w, r.h); g.clip(); g.globalAlpha = a;
+  const L = x + fit.a, Rr = x + w - fit.b, runs = p.runs, s = p.flip ? -1 : 1, live2 = !c.k && c.level.kind !== 'end'; if (a <= 0) return; g.save(); g.beginPath(); g.rect(q.x, r.y, q.w, r.h); g.clip(); g.globalAlpha = a;
   /* With a recorded run each trip has the values of one call. Pointing between the two elements holds it. */
   const held2 = over && c.mouse[0] > L && c.mouse[0] < Rr || !!c.k && c.k.note; if (!p.clock) p.clock = 0; if (!held2 && !calm.matches) p.clock += Math.min(step, 60); const TRIP = 5200, i = runs.length ? Math.floor(p.clock / TRIP) % runs.length : 0, call = runs[i], t = calm.matches ? .6 : p.clock % TRIP / TRIP;
   /* Both stand halfway up, so that the strands meet them. */
