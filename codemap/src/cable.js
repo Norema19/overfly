@@ -296,7 +296,8 @@ function strandFit(p, v, call, max, px, cap) {
   /* Words that do not fit become an element on the wire, which opens into all of them. */
   if (!v.real) return wide(label) <= max ? {lines: [label], under: [], h: cap || 30} : {lines: [], under: [], chip: clip(label, CODE, px, max - 40), full: {title: v.word || '', lines: [label]}, h: cap || 38};
   const rows = v.v !== undefined && !v.bad && call ? runSaid(call.run, () => rfull(v.v)).split('\n') : [], pre = rows.length > 1, fits = cap ? Math.max(1, Math.floor((cap - 30) / 15)) : 12, name = [clip(label, CODE, px * .92, max)];
-  if (pre ? rows.length > fits : wide(v.real) > max) return {lines: name, under: [], chip: clip(pre ? rows[0].trim() + ' …' : v.real, CODE, px, max - 40), full: {title: label, lines: pre ? rows : [v.real]}, h: cap || 58};
+  /* So does a value with parts: on the wire it is one line, open it is written out. */
+  if (pre || wide(v.real) > max) return {lines: name, under: [], chip: clip(String(v.real).replace(/\s+/g, ' '), CODE, px, max - 40), full: {title: label, lines: pre ? rows : [v.real]}, h: cap || 58};
   const under = pre ? rows : [v.real]; return {lines: name, under, pre, h: cap || 34 + under.length * 15};
 }
 /* That element: small on the wire, with the start of the words. */
@@ -320,7 +321,7 @@ function cableNote(c, e, z, a) {
 /* What the whole place needs, kept as long as the screen is the same: the two elements, and between them room for the words. */
 function placeFit(c, p, W1, full) {
   const key = W1 + ' ' + full; if (p.fit && p.fit.key === key) return p.fit; const [ea, eb] = placeEnds(p), side = Math.max(96, Math.min(330, (W1 - 28 - 150) / 2)), A = tileFit(ea, side), B = tileFit(eb, side), runs = p.runs || [], lists = runs.length ? runs.slice(0, 6).map(r => [r, strandsOf(p, r, 90)]) : [[null, strandsOf(p, null, 90)]], px = 12;
-  let wide = 0; for (const [run, l] of lists) for (const v of l) { const f = strandFit(p, v, run, 1e4, px); wide = Math.max(wide, ...[...f.lines, ...f.under].map(s => textW(s, CODE) * px)); }
+  let wide = 0; for (const [run, l] of lists) for (const v of l) { const f = strandFit(p, v, run, 1e4, px); wide = Math.max(wide, ...[...f.lines, ...f.under].map(s => textW(s, CODE) * px), f.chip ? Math.min(textW(f.chip, CODE) * px + 40, 280) : 0); }
   const gap = clamp(wide + 84, 150, Math.max(150, Math.min(400, W1 - 28 - A.w - B.w))), high = l => l[1].reduce((s, v) => s + strandFit(p, v, l[0], gap - 44, px).h, 0), mid = Math.max(...lists.map(high));
   return p.fit = {key, A, B, a: A.w, b: B.w, w: Math.min(W1, Math.max(Math.min(W1, 440), A.w + B.w + gap + 28)), h: Math.min(full, Math.max(A.h, B.h, mid + (runs.length ? 22 : 6) + (p.sure ? 0 : 18)) + 20)};
 }
