@@ -121,7 +121,7 @@ const TIPS = [
   ['out', () => current() !== root && !live(), () => 'Zoom out to leave, or press Escape. The arrow on the left goes back to where you were.'],
   ['play', () => current().code && codeOf(current()) && follows(current()), () => 'See what ' + title(current()) + ' sets off, step by step.', 'Play its steps', () => follow(current())],
   ['tests', () => current() === root && testCount > 4 && !testsOff && !$('tests').hidden && testCount > nodes.filter(n => n.kind === 'file').length * .25, () => testCount + ' of the ' + nodes.filter(n => n.kind === 'file').length + ' files are tests.', 'Hide them', toggleTests],
-  ['start', () => current() === root && performance.now() - born > 9000 && $('panel').hidden, () => 'New to this code?', 'Show me where to start', () => overview()],
+  ['start', () => current() === root && !onSketch() && performance.now() - born > 9000 && $('panel').hidden, () => 'New to this code?', 'Show me where to start', () => overview()],
   ['list', () => !current().code && current().kids.length > 30, () => words(current().kids.length, 'part') + ' here. A list can be easier.', 'Open the list', showList],
   ['space', () => hot && !hot.link && air === 1 && hot.ins && hot.ins.length + hot.outs.length > 24, () => 'Many lines here. More space between the parts makes them easier to follow.', 'Give more space', () => setAir(1.7)],
 ];

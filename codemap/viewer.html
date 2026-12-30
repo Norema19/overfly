@@ -498,7 +498,8 @@ function load(data) {
     for (const s of e.sites || []) { if (!per.has(s.line)) per.set(s.line, []); per.get(s.line).push({a: wideCol(a.path, s.line, s.startCol), b: wideCol(a.path, s.line, s.endCol), to: b, kind: e.kind, sure: edge.sure && !s.guessed}); }
   }
   hiddenLinks(data.edges); ASPECT = innerWidth < 700 ? 1 : 1.5; CHIP = innerWidth < 700 ? 112 : 152;
-  $('mind').hidden = !(runLive() && M.live.ai); $('keyx').hidden = !data.ai && !runLive(); measure(); if (data.mask) maskMeasure(); readSystems(data); readAccess(); readIdle(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes || !!data.mask);
+  $('mind').hidden = !(runLive() && M.live.ai); $('keyx').hidden = !data.ai && !runLive(); measure(); if (data.mask) maskMeasure(); readSystems(data); readAccess(); readIdle(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes || !!data.mask); if (mask && isSketch(mask.d)) m.t = TOPH + 58;   /* the bar of a sketch is higher while you edit it, and the drawing must not take another shape for that */
+ 
   root.w = WORLD; root.h = WORLD * clamp((H - m.t - m.b) / (W - m.l - (mask && isSketch(mask.d) && wide() ? 16 : beside || root.bands && wide() ? sideW + 12 : m.r)), .45, 1.5); place(root, 0, 0); keepBase(); spread(); describe(root); for (const t of root.sys) if (t.ents) furnish(t);
   document.title = root.name + ' code map';
   $('panel').hidden = true; document.body.classList.remove('open'); teaching = false; $('hint').style.opacity = 1;
@@ -5117,7 +5118,7 @@ function rowNear(n, x, y) { const c = clamp(Math.floor((x - n.x - n.fx) / n.em /
 /* Goes where a link says. `now` is for a page that has just opened: there is nothing to fly from. */
 function openLink(hash, now) {
   const q = new Map(); for (const s of hash.replace(/^#/, '').split('&')) { const i = s.indexOf('='); if (i > 0) try { q.set(s.slice(0, i), decodeURIComponent(s.slice(i + 1).replace(/\+/g, ' '))); } catch {} }
-  const idea = q.get('sketch'), flow = idea || q.get('flow'), drawn = flow && (idea ? sketchesHere() : flowsHere()).find(d => d.key === flow); if (opens1(drawn)) { if (!mask || mask.d.key !== flow || isSketch(mask.d) !== !!idea) maskOpen(drawn, q.size > 1); if (q.size < 2) return true; } else if (mask) maskClose(); if (taleLink(q, drawn)) return true;
+  const idea = q.get('sketch'), flow = idea || q.get('flow'), drawn = flow && (idea ? sketchesHere() : flowsHere()).find(d => d.key === flow); if (opens1(drawn)) { if (!mask || mask.d.key !== flow || isSketch(mask.d) !== !!idea) { maskOpen(drawn, q.size > 1); if (now && isSketch(drawn) && !$('panel').hidden) shutSide(); } if (q.size < 2) return true; } else if (mask) maskClose(); if (taleLink(q, drawn)) return true;
   if (!['in', 'at', 'on', 'show', 'line'].some(key => q.has(key))) return false; const id = q.get('in');
   /* A link into the tests brings them back, for this visit. */
   if (testsOff && [id, q.get('on'), q.get('show')].some(s => s && !N.has(s) && isHidden(s))) bringTests();
@@ -5872,7 +5873,7 @@ $('route').onclick = () => { routeKey(); if (route && route.pick) routeType(); }
 addEventListener('keydown', e => {
   if (!M || $('dlg').open || edBox.open || sceneOn() || picking || document.body.classList.contains('running') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'Escape' && (route || reportOn()) && e.target !== $('q') && $('key').hidden) { e.stopImmediatePropagation(); !route || route.of ? reportBack() : routeOff(); cv.focus({preventScroll: true}); return; }
-  if (/^r$/i.test(e.key) && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); routeKey(); if (route && route.pick && routing) routeType(); }
+  if (/^r$/i.test(e.key) && !alone() && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); routeKey(); if (route && route.pick && routing) routeType(); }
 }, true);
 
 /*
@@ -7428,14 +7429,16 @@ const penBare = v => ({...v, steps: v.steps.map(({tag, i, ...s}) => s)}), penTex
 async function penWrite(ask, d, before) {
   let r = await handSend(ask), saw = before; while (r.error && !r.off && handSaves()) {
     let newer = null; try { const a = await fetch('/sketch/' + encodeURIComponent(d.key) + '.json', {cache: 'no-store'}); newer = a.ok ? (await a.json()).sketch : null; } catch {} if (!newer || !newer.parts || !newer.steps) return r; const file = penForm(newer); if (penText(file) === penText(saw)) return r;
-    if (await penWhich(file) === 'other') { location.reload(); return new Promise(() => {}); } saw = file; r = await handSend({...ask, seen: penBare(file), now: penBare(ask.now)});
+    const t = hand && hand.form && hand.form.keep ? hand.form.t : null; if (await penWhich(file) === 'other') { location.reload(); return new Promise(() => {}); } if (t) setTimeout(() => { if (hand && !hand.form && hand.L.inflow === d && penThere(d, t)) penSheet(t, {type: true, fresh: true}); }); saw = file; r = await handSend({...ask, seen: penBare(file), now: penBare(ask.now)});
   } return r;
 }
 let penAsks = null;
 function penWhich(file) {
   return new Promise(ok => {
-    const box = el('dialog', {id: 'penask'}), b = (text, v, main) => el('button', {type: 'button', className: main ? 'go' : '', textContent: text, onclick: () => { penAsks = null; box.close(); box.remove(); cv.focus({preventScroll: true}); ok(v); }}); box.setAttribute('aria-labelledby', 'penaskh'); box.addEventListener('cancel', e => e.preventDefault());
-    box.append(el('h2', {id: 'penaskh', textContent: 'This sketch was also changed elsewhere'}), el('p', {textContent: `Your AI or another page has changed it since you opened it here. That version has ${words(file.parts.length, 'part')} and ${words(file.steps.length, 'step')}. Which one should stay?`}), el('div', {className: 'end'}, b('Keep mine', 'mine', true), b('Show the other version', 'other')), el('p', {textContent: 'Keep mine writes what you see here over the other version. Showing the other version drops only your last change.'})); document.body.append(box); penAsks = box; box.showModal();
+    const box = el('dialog', {id: 'penask', tabIndex: -1}), b = (text, v, main) => el('button', {type: 'button', className: main ? 'go' : '', textContent: text, onclick: () => { penAsks = null; box.close(); box.remove(); cv.focus({preventScroll: true}); ok(v); }}); box.setAttribute('aria-labelledby', 'penaskh'); box.addEventListener('cancel', e => e.preventDefault()); box.addEventListener('keydown', e => e.stopPropagation());
+    box.append(el('h2', {id: 'penaskh', textContent: 'This sketch was also changed elsewhere'}), el('p', {textContent: `Your AI or another page has changed it since you opened it here. That version has ${words(file.parts.length, 'part')} and ${words(file.steps.length, 'step')}. Which one should stay?`}), el('div', {className: 'end'}, b('Keep mine', 'mine', true), b('Show the other version', 'other')), el('p', {textContent: 'Keep mine writes what you see here over the other version. Showing the other version drops only your last change.'})); document.body.append(box); penAsks = box;
+    /* It can come up while someone types a name. So no answer is ready to be pressed: a space or Enter meant for the name must not write over the other version. */
+    box.showModal(); box.focus();
   });
 }
 
@@ -8426,7 +8429,7 @@ function sketchesShow() {
   const {top, body} = head(root, 'Sketches', 'Ideas that have no code yet, drawn from a description. Nothing in them is proven.', ''); top.querySelector('.kind').remove(); routing = true; sideState(); flowRows(body, 'Drawn for this project', all); dirty();
 }
 /* Without code there is nothing to list, to route or to run. */
-addEventListener('keydown', e => { if (!alone() || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !/^[lrtcxe]$/i.test(e.key)) return; e.preventDefault(); e.stopImmediatePropagation(); toast('That key works on code, and this page has only a sketch.'); }, true);
+addEventListener('keydown', e => { if (!alone() || penAsks || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !/^[lrtcxe]$/i.test(e.key)) return; e.preventDefault(); e.stopImmediatePropagation(); toast('That key works on code, and this page has only a sketch.'); }, true);
 /* ---- Drawn timelines: when something happened. It is a level like any flow: its events are its parts and, one after the other, its steps, so going
    in, playing, pointing and the way back are those of mask.js. Here is what is different: events stand on one axis of time, in lanes, and a long
    time in which nothing happens is cut short and says so. The moments come from git, see timelines.js. Zoom into an event and there is the code that
@@ -8855,7 +8858,7 @@ const TIPS = [
   ['out', () => current() !== root && !live(), () => 'Zoom out to leave, or press Escape. The arrow on the left goes back to where you were.'],
   ['play', () => current().code && codeOf(current()) && follows(current()), () => 'See what ' + title(current()) + ' sets off, step by step.', 'Play its steps', () => follow(current())],
   ['tests', () => current() === root && testCount > 4 && !testsOff && !$('tests').hidden && testCount > nodes.filter(n => n.kind === 'file').length * .25, () => testCount + ' of the ' + nodes.filter(n => n.kind === 'file').length + ' files are tests.', 'Hide them', toggleTests],
-  ['start', () => current() === root && performance.now() - born > 9000 && $('panel').hidden, () => 'New to this code?', 'Show me where to start', () => overview()],
+  ['start', () => current() === root && !onSketch() && performance.now() - born > 9000 && $('panel').hidden, () => 'New to this code?', 'Show me where to start', () => overview()],
   ['list', () => !current().code && current().kids.length > 30, () => words(current().kids.length, 'part') + ' here. A list can be easier.', 'Open the list', showList],
   ['space', () => hot && !hot.link && air === 1 && hot.ins && hot.ins.length + hot.outs.length > 24, () => 'Many lines here. More space between the parts makes them easier to follow.', 'Give more space', () => setAir(1.7)],
 ];

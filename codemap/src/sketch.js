@@ -33,4 +33,4 @@ function sketchesShow() {
   const {top, body} = head(root, 'Sketches', 'Ideas that have no code yet, drawn from a description. Nothing in them is proven.', ''); top.querySelector('.kind').remove(); routing = true; sideState(); flowRows(body, 'Drawn for this project', all); dirty();
 }
 /* Without code there is nothing to list, to route or to run. */
-addEventListener('keydown', e => { if (!alone() || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !/^[lrtcxe]$/i.test(e.key)) return; e.preventDefault(); e.stopImmediatePropagation(); toast('That key works on code, and this page has only a sketch.'); }, true);
+addEventListener('keydown', e => { if (!alone() || penAsks || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !/^[lrtcxe]$/i.test(e.key)) return; e.preventDefault(); e.stopImmediatePropagation(); toast('That key works on code, and this page has only a sketch.'); }, true);

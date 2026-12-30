@@ -398,7 +398,8 @@ function load(data) {
     for (const s of e.sites || []) { if (!per.has(s.line)) per.set(s.line, []); per.get(s.line).push({a: wideCol(a.path, s.line, s.startCol), b: wideCol(a.path, s.line, s.endCol), to: b, kind: e.kind, sure: edge.sure && !s.guessed}); }
   }
   hiddenLinks(data.edges); ASPECT = innerWidth < 700 ? 1 : 1.5; CHIP = innerWidth < 700 ? 112 : 152;
-  $('mind').hidden = !(runLive() && M.live.ai); $('keyx').hidden = !data.ai && !runLive(); measure(); if (data.mask) maskMeasure(); readSystems(data); readAccess(); readIdle(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes || !!data.mask);
+  $('mind').hidden = !(runLive() && M.live.ai); $('keyx').hidden = !data.ai && !runLive(); measure(); if (data.mask) maskMeasure(); readSystems(data); readAccess(); readIdle(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes || !!data.mask); if (mask && isSketch(mask.d)) m.t = TOPH + 58;   /* the bar of a sketch is higher while you edit it, and the drawing must not take another shape for that */
+ 
   root.w = WORLD; root.h = WORLD * clamp((H - m.t - m.b) / (W - m.l - (mask && isSketch(mask.d) && wide() ? 16 : beside || root.bands && wide() ? sideW + 12 : m.r)), .45, 1.5); place(root, 0, 0); keepBase(); spread(); describe(root); for (const t of root.sys) if (t.ents) furnish(t);
   document.title = root.name + ' code map';
   $('panel').hidden = true; document.body.classList.remove('open'); teaching = false; $('hint').style.opacity = 1;

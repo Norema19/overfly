@@ -48,14 +48,16 @@ const penBare = v => ({...v, steps: v.steps.map(({tag, i, ...s}) => s)}), penTex
 async function penWrite(ask, d, before) {
   let r = await handSend(ask), saw = before; while (r.error && !r.off && handSaves()) {
     let newer = null; try { const a = await fetch('/sketch/' + encodeURIComponent(d.key) + '.json', {cache: 'no-store'}); newer = a.ok ? (await a.json()).sketch : null; } catch {} if (!newer || !newer.parts || !newer.steps) return r; const file = penForm(newer); if (penText(file) === penText(saw)) return r;
-    if (await penWhich(file) === 'other') { location.reload(); return new Promise(() => {}); } saw = file; r = await handSend({...ask, seen: penBare(file), now: penBare(ask.now)});
+    const t = hand && hand.form && hand.form.keep ? hand.form.t : null; if (await penWhich(file) === 'other') { location.reload(); return new Promise(() => {}); } if (t) setTimeout(() => { if (hand && !hand.form && hand.L.inflow === d && penThere(d, t)) penSheet(t, {type: true, fresh: true}); }); saw = file; r = await handSend({...ask, seen: penBare(file), now: penBare(ask.now)});
   } return r;
 }
 let penAsks = null;
 function penWhich(file) {
   return new Promise(ok => {
-    const box = el('dialog', {id: 'penask'}), b = (text, v, main) => el('button', {type: 'button', className: main ? 'go' : '', textContent: text, onclick: () => { penAsks = null; box.close(); box.remove(); cv.focus({preventScroll: true}); ok(v); }}); box.setAttribute('aria-labelledby', 'penaskh'); box.addEventListener('cancel', e => e.preventDefault());
-    box.append(el('h2', {id: 'penaskh', textContent: 'This sketch was also changed elsewhere'}), el('p', {textContent: `Your AI or another page has changed it since you opened it here. That version has ${words(file.parts.length, 'part')} and ${words(file.steps.length, 'step')}. Which one should stay?`}), el('div', {className: 'end'}, b('Keep mine', 'mine', true), b('Show the other version', 'other')), el('p', {textContent: 'Keep mine writes what you see here over the other version. Showing the other version drops only your last change.'})); document.body.append(box); penAsks = box; box.showModal();
+    const box = el('dialog', {id: 'penask', tabIndex: -1}), b = (text, v, main) => el('button', {type: 'button', className: main ? 'go' : '', textContent: text, onclick: () => { penAsks = null; box.close(); box.remove(); cv.focus({preventScroll: true}); ok(v); }}); box.setAttribute('aria-labelledby', 'penaskh'); box.addEventListener('cancel', e => e.preventDefault()); box.addEventListener('keydown', e => e.stopPropagation());
+    box.append(el('h2', {id: 'penaskh', textContent: 'This sketch was also changed elsewhere'}), el('p', {textContent: `Your AI or another page has changed it since you opened it here. That version has ${words(file.parts.length, 'part')} and ${words(file.steps.length, 'step')}. Which one should stay?`}), el('div', {className: 'end'}, b('Keep mine', 'mine', true), b('Show the other version', 'other')), el('p', {textContent: 'Keep mine writes what you see here over the other version. Showing the other version drops only your last change.'})); document.body.append(box); penAsks = box;
+    /* It can come up while someone types a name. So no answer is ready to be pressed: a space or Enter meant for the name must not write over the other version. */
+    box.showModal(); box.focus();
   });
 }
 

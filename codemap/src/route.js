@@ -203,6 +203,6 @@ $('route').onclick = () => { routeKey(); if (route && route.pick) routeType(); }
 addEventListener('keydown', e => {
   if (!M || $('dlg').open || edBox.open || sceneOn() || picking || document.body.classList.contains('running') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'Escape' && (route || reportOn()) && e.target !== $('q') && $('key').hidden) { e.stopImmediatePropagation(); !route || route.of ? reportBack() : routeOff(); cv.focus({preventScroll: true}); return; }
-  if (/^r$/i.test(e.key) && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); routeKey(); if (route && route.pick && routing) routeType(); }
+  if (/^r$/i.test(e.key) && !alone() && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); routeKey(); if (route && route.pick && routing) routeType(); }
 }, true);
 
