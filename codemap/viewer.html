@@ -4537,7 +4537,9 @@ addEventListener('resize', resize);
 /* ---- Places you have been, a link to where you are, and moving about with the keys. ---- */
 
 /* The view on the screen, or the one the camera is on its way to. */
-function standing() { const v = here(), d = live(), to = fly ? fly.v : d && d.out ? d.view : null; if (to) { v.x = to.x; v.y = to.y; v.k = to.k; } v.at = byKey ? hot : null; return v; }
+/* Where a move ends, over all its legs. */
+const goal = () => fly.next && fly.next.length ? fly.next[fly.next.length - 1] : fly.v;
+function standing() { const v = here(), d = live(), to = fly ? goal() : d && d.out ? d.view : null; if (to) { v.x = to.x; v.y = to.y; v.k = to.k; } v.at = byKey ? hot : null; return v; }
 function backs() { $('back').disabled = !past.length; $('fwd').disabled = !ahead.length; }
 /* Back and forward are one road. Places that look the same as the one you are at are passed over, so every press shows something else. */
 const sameSpot = (a, b) => !a.act === !b.act && Math.abs(a.k / b.k - 1) < .015 && Math.hypot(a.x - b.x, a.y - b.y) * a.k < 4;
@@ -4635,7 +4637,7 @@ function bringIn(q) {
   const m = room(), pad = 26, off = (at, size, from, to) => size + 2 * pad > to - from ? at + size / 2 - (from + to) / 2 : Math.min(0, at - from - pad) + Math.max(0, at + size - to + pad), dx = off(q.x, q.w, m.l, W - m.r), dy = off(q.y, q.h, m.t, H - m.b);
   if (dx || dy) moveTo({x: cx + dx / k, y: cy + dy / k, k});
 }
-function land() { if (fly) { const v = fly.next && fly.next.length ? fly.next[fly.next.length - 1] : fly.v; [cx, cy, k] = [v.x, v.y, v.k]; fly = null; turn++; } }
+function land() { if (fly) { const v = goal(); [cx, cy, k] = [v.x, v.y, v.k]; fly = null; turn++; } }
 /* Where to begin in a place: at the mouse, or else at the top left, where reading starts. */
 function firstOf(list, from) { const m = room(), [x, y] = from || [m.l, m.t]; let best = null, bd = Infinity; for (const b of list) { const q = b.q, d = Math.hypot(Math.max(q.x - x, 0, x - q.x - q.w), Math.max(q.y - y, 0, y - q.y - q.h)) + (from ? 0 : Math.max(0, q.y - y) * .5); if (d < bd) { bd = d; best = b; } } return best; }
 function enterFirst(n) { if (n.code) return; const b = firstOf(partsIn(n).map(c => ({n: c, q: boxNow(c)}))); if (b) pointTo(b.n); }
@@ -6424,7 +6426,7 @@ function taleFact(p) {
 function taleUnder(s) {
   return [...(s.proof.length ? [el('div', {className: 'facts', role: 'group', ariaLabel: 'Found in the code'}, ...s.proof.map(taleFact))] : []), ...s.broken.map(b => el('p', {className: 'unproven gone1'}, el('b', {textContent: 'Does not hold any more. '}), upper(b.why) + '.')), ...(s.unproven || !s.proof.length && !s.broken.length ? [el('p', {className: 'unproven'}, el('b', {textContent: 'Not proven. '}), s.unproven ? s.unproven.replace(/\.$/, '') + '.' : 'Nothing in the code was named for this.')] : [])];
 }
-function taleOpen(d, i = 0, still) { if (act) stopFollow(); if (route) routeOff(); toolsShow(null); taleRest(); listing = false; tale = {d, i, on: false}; talePanel(); if (isStory(d) && !still) taleStop(i); else dirty(); }
+function taleOpen(d, i = 0, still) { if (act) stopFollow(); if (route) routeOff(); toolsShow(null); taleRest(); listing = false; tale = {d, i, on: false}; talePanel(); if (isStory(d) && !still) { /* The rest of a way to another stop is no way to this one. */ if (fly) fly.next = null; taleStop(i); } else dirty(); }
 function taleClose() { if (!tale) return; const shown1 = telling(), flow = mask; taleRest(); tale = null; if (flow && shown1) { maskClose(); if (wide()) whole(); } if (telling() || $('panel').classList.contains('told')) shutSide(); $('panel').classList.remove('told'); showOns(); dirty(); cv.focus({preventScroll: true}); }
 function talePanel() {
   const {d} = tale, open = unprovenIn(d), all = saysOf(d).length, {top, body} = head(root, d.title, isStory(d) ? d.about : '', ''); routing = true; sideState(); sel = null; const p = $('panel'); p.classList.add('told', isStory(d) ? 'story' : 'answer'); p.setAttribute('aria-label', isStory(d) ? 'Story' : 'Answer'); p.querySelector('.x').onclick = taleClose; p.querySelector('.x').title = 'Close (Escape)';

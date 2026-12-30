@@ -1,7 +1,9 @@
 /* ---- Places you have been, a link to where you are, and moving about with the keys. ---- */
 
 /* The view on the screen, or the one the camera is on its way to. */
-function standing() { const v = here(), d = live(), to = fly ? fly.v : d && d.out ? d.view : null; if (to) { v.x = to.x; v.y = to.y; v.k = to.k; } v.at = byKey ? hot : null; return v; }
+/* Where a move ends, over all its legs. */
+const goal = () => fly.next && fly.next.length ? fly.next[fly.next.length - 1] : fly.v;
+function standing() { const v = here(), d = live(), to = fly ? goal() : d && d.out ? d.view : null; if (to) { v.x = to.x; v.y = to.y; v.k = to.k; } v.at = byKey ? hot : null; return v; }
 function backs() { $('back').disabled = !past.length; $('fwd').disabled = !ahead.length; }
 /* Back and forward are one road. Places that look the same as the one you are at are passed over, so every press shows something else. */
 const sameSpot = (a, b) => !a.act === !b.act && Math.abs(a.k / b.k - 1) < .015 && Math.hypot(a.x - b.x, a.y - b.y) * a.k < 4;
@@ -99,7 +101,7 @@ function bringIn(q) {
   const m = room(), pad = 26, off = (at, size, from, to) => size + 2 * pad > to - from ? at + size / 2 - (from + to) / 2 : Math.min(0, at - from - pad) + Math.max(0, at + size - to + pad), dx = off(q.x, q.w, m.l, W - m.r), dy = off(q.y, q.h, m.t, H - m.b);
   if (dx || dy) moveTo({x: cx + dx / k, y: cy + dy / k, k});
 }
-function land() { if (fly) { const v = fly.next && fly.next.length ? fly.next[fly.next.length - 1] : fly.v; [cx, cy, k] = [v.x, v.y, v.k]; fly = null; turn++; } }
+function land() { if (fly) { const v = goal(); [cx, cy, k] = [v.x, v.y, v.k]; fly = null; turn++; } }
 /* Where to begin in a place: at the mouse, or else at the top left, where reading starts. */
 function firstOf(list, from) { const m = room(), [x, y] = from || [m.l, m.t]; let best = null, bd = Infinity; for (const b of list) { const q = b.q, d = Math.hypot(Math.max(q.x - x, 0, x - q.x - q.w), Math.max(q.y - y, 0, y - q.y - q.h)) + (from ? 0 : Math.max(0, q.y - y) * .5); if (d < bd) { bd = d; best = b; } } return best; }
 function enterFirst(n) { if (n.code) return; const b = firstOf(partsIn(n).map(c => ({n: c, q: boxNow(c)}))); if (b) pointTo(b.n); }
