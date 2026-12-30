@@ -760,7 +760,7 @@ const pageParts = () => fs.readFileSync(path.join(__dirname, 'speak.js'), 'utf8'
     } catch (e) { bad.push(String(e.stack || e)); }
     child.removeAllListeners('exit'); child.kill(); fs.rmSync(tmp, {recursive: true, force: true}); console.log(`${bad.length ? 'FAIL' : 'ok  '} editing, and what it must not touch`); if (bad.length) { failed++; bad.forEach(w => console.log('     ' + w)); }
   }
-  /* Explanations by an AI, with a stand-in for Claude Code that writes down what it was asked. */
+  /* Explanations by an AI, with a stand-in for the AI tool on this computer that writes down what it was asked. */
   if (!process.argv[2] || process.argv[2] === 'ai') {
     const {spawn} = require('child_process'), {explainer, question, important} = require('./explain.js'), bad = [], is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); };
     const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ai-'))), dir = path.join(tmp, 'code'), log = path.join(tmp, 'asked.jsonl'), fake = path.join(tmp, 'claude'), asked = () => fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').map(l => JSON.parse(l)) : []; fs.mkdirSync(dir);

@@ -331,11 +331,11 @@ This works in all languages of the map. What Overfly cannot see: when a library 
 
 ### Let your AI build a flow
 
-Overfly has a server for AI tools (MCP). With it, an AI can look up what the map knows and build a flow out of that, and out of nothing else. Add it once, in the folder of the project. For Claude Code:
+Overfly has a server for AI tools (MCP). With it, an AI can look up what the map knows and build a flow out of that, and out of nothing else. Add it once to the AI tool you use, as a local (stdio) MCP server with the command `overfly` and the arguments `--mcp` and the full path of the project. Many tools read that from a settings file, in this form:
 
-      claude mcp add overfly -- overfly --mcp
+    {"mcpServers": {"overfly": {"command": "overfly", "args": ["--mcp", "/full/path/of/your/project"]}}}
 
-In another tool, such as Cursor or VS Code, add a local (stdio) MCP server with the command `overfly` and the arguments `--mcp` and the full path of the project. Then describe the process, for example: "Use Overfly to draw what happens when an order is placed." For an overview, ask for that: "Draw our system in five parts, each with its own flow inside."
+The name of that file, and sometimes of the first field, differs per tool, so look up "MCP server" in its manual. A tool that starts its servers in the folder of the project does not need the path. Then describe the process, for example: "Use Overfly to draw what happens when an order is placed." For an overview, ask for that: "Draw our system in five parts, each with its own flow inside."
 
 The AI can search the code, read it, ask what a function calls and what calls it, and ask whether one piece of code leads to another. It can save a flow only when every part exists and every step is proven. What proves a step:
 
@@ -543,9 +543,7 @@ While the command runs, a function can be run on its own: any Python function, a
 
 ### Let your AI build a scenario
 
-Say in your own words what should happen, such as "the bank does not answer twice, and the customer still pays once". Your AI looks up the functions, writes the steps, the values and what should come out, and skips what should not really happen. You read it, and you press Run. "Play a scenario" and then "Let your AI build it" gives you the text to paste to your AI. It needs the server that "Let your AI build a flow" describes:
-
-      claude mcp add overfly -- overfly --mcp
+Say in your own words what should happen, such as "the bank does not answer twice, and the customer still pays once". Your AI looks up the functions, writes the steps, the values and what should come out, and skips what should not really happen. You read it, and you press Run. "Play a scenario" and then "Let your AI build it" gives you the text to paste to your AI. It needs the server that ["Let your AI build a flow"](#let-your-ai-build-a-flow) describes.
 
 - **Overfly checks what it writes, before it is saved.** Every function, input, class and name in a value has to be in your code, and the values have to be written in its language. What does not fit is refused with the reason, and nothing is saved.
 - **Nothing runs until you press Run.** A scenario runs your real code. Overfly gives an AI no way to start one, and opening it runs nothing. An AI that may use your terminal could type the command itself, as with any command, so that is yours to allow there.
@@ -694,10 +692,10 @@ An AI can explain a part of the code in plain words. This is optional and off un
 
 **Choose the AI** under "Explore", "AI explanations", or press X. You can take:
 
-- **A service with your own key:** Anthropic, OpenAI, Google Gemini, Mistral, DeepSeek or OpenRouter.
+- **A service with your own key:** Anthropic, DeepSeek, Google Gemini, Mistral, OpenAI or OpenRouter.
 - **A model on your own computer,** through [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai). Then no key is needed.
 - **Any other service, by its address,** also one of your company. It has to be reached the way OpenAI, Anthropic or Ollama is, which nearly all are. Fill in the address of its API, not of its website: for example `https://api.example.com/v1`.
-- **[Claude Code](https://code.claude.com),** when it is installed and signed in on your computer. No key is needed.
+- **An AI tool that is installed and signed in on your computer.** No key is needed. So far this works with one tool, [Claude Code](https://code.claude.com).
 
 "Show its models" lists what the service has. "Try it first" asks about a small example, not your code, to see that the key and the model work. The choice is kept for all your projects. "Nobody (off)" switches it off again, and `--no-ai` leaves it off for one time.
 
@@ -720,7 +718,7 @@ What to know about it:
     OVERFLY_AI_KEY=... overfly --ai-url https://api.mistral.ai/v1 --ai-model <name of a model>
     overfly --ai-url http://localhost:11434 --ai-model <name of a model>
 
-`--ai` alone switches on the AI you chose last, or Claude Code when you never chose one. `--claude <path>` uses Claude Code and names its command. None of this goes together with `--page`.
+`--ai` alone switches on the AI you chose last, and says so when you never chose one. `--claude <path>` uses Claude Code and names its command. None of this goes together with `--page`.
 
 ## Links
 
@@ -743,7 +741,7 @@ What to know about it:
 | `again.js` | Works out which files must have their links followed again after an edit |
 | `changes.js` | For `--changes`: asks git what is different, and marks each part as new, changed or gone |
 | `edit.js` | For edits from the page: writes the lines that changed, checks that nobody else changed the file, and undoes |
-| `explain.js` | Writes the question about one part for an AI, asks Claude Code when that is the one, and keeps the answer |
+| `explain.js` | Writes the question about one part for an AI, asks it when it is a command on this computer, and keeps the answer |
 | `ai.js` | Which AI explains: keeps the choice and the keys, and asks services and models on the computer |
 | `twice.js` | Runs one scenario with the code from before and after an edit, in copies of the project |
 | `languages.js` | What the engine must know about each language |

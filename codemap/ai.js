@@ -1,7 +1,7 @@
 'use strict';
 /*
- * Which AI explains the code, and how it is asked. That is up to the person who uses the map: none (as it is at first), Claude Code,
- * a service on the internet with a key of their own, or a model that runs on their computer. Nearly every service speaks one of
+ * Which AI explains the code, and how it is asked. That is up to the person who uses the map: none (as it is at first),
+ * a service on the internet with a key of their own, a model that runs on their computer, or an AI tool that is installed there. Nearly every service speaks one of
  * three languages: that of OpenAI, that of Anthropic, or that of Ollama.
  *
  * The choice and the keys are kept in one file in the home folder, which only its owner can read. They are never read from a project, so a
@@ -11,15 +11,15 @@ const fs = require('fs'), os = require('os'), path = require('path');
 class Plain extends Error {}      /* its message is meant for the reader */
 
 const SERVICES = [
-  {id: 'claude', name: 'Claude Code', says: 'Claude Code on this computer'},
   {id: 'anthropic', name: 'Anthropic', says: 'Anthropic API', url: 'https://api.anthropic.com', speaks: 'anthropic', key: true},
-  {id: 'openai', name: 'OpenAI', says: 'OpenAI API', url: 'https://api.openai.com/v1', speaks: 'openai', key: true},
+  {id: 'deepseek', name: 'DeepSeek', says: 'DeepSeek API', url: 'https://api.deepseek.com', speaks: 'openai', key: true, extra: {reasoning_effort: 'low'}},
   {id: 'google', name: 'Google Gemini', says: 'Google Gemini API', url: 'https://generativelanguage.googleapis.com/v1beta/openai', speaks: 'openai', key: true},
   {id: 'mistral', name: 'Mistral', says: 'Mistral API', url: 'https://api.mistral.ai/v1', speaks: 'openai', key: true},
-  {id: 'deepseek', name: 'DeepSeek', says: 'DeepSeek API', url: 'https://api.deepseek.com', speaks: 'openai', key: true, extra: {reasoning_effort: 'low'}},
+  {id: 'openai', name: 'OpenAI', says: 'OpenAI API', url: 'https://api.openai.com/v1', speaks: 'openai', key: true},
   {id: 'openrouter', name: 'OpenRouter', says: 'OpenRouter, for models of many makers', url: 'https://openrouter.ai/api/v1', speaks: 'openai', key: true},
   {id: 'ollama', name: 'Ollama', says: 'Ollama on this computer', url: 'http://localhost:11434', speaks: 'ollama'},
   {id: 'lmstudio', name: 'LM Studio', says: 'LM Studio on this computer', url: 'http://localhost:1234/v1', speaks: 'openai'},
+  {id: 'claude', name: 'Claude Code', says: 'Claude Code on this computer'},
   {id: 'other', name: 'Another service', says: 'Another service, by its address'},
 ];
 const serviceOf = id => SERVICES.find(s => s.id === id) || null, SPEAKS = ['openai', 'anthropic', 'ollama'];
@@ -105,13 +105,13 @@ async function names(to) {
   return [...new Set(list.map(m => String(m && (m.id || m.name || m.model) || '').replace(/^models\//, '')).filter(m => m && !NOTALK.test(m)))].sort((a, b) => a.localeCompare(b, 'en', {numeric: true}));
 }
 
-/* The choice of this start: what was kept, or what the command line says. `cli(question, {command, model})` asks Claude Code. */
+/* The choice of this start: what was kept, or what the command line says. `cli(question, {command, model})` asks the AI tool on this computer. */
 function chooser(o, cli) {
   const envKey = (process.env.OVERFLY_AI_KEY || '').trim(); delete process.env.OVERFLY_AI_KEY;      /* so that the code that is run from the map does not get it */
   let now = load(); const use = id => { now.use = id; };
   if (o.noAi) use('off');
   else if (o.aiUrl) { const speaks = guess(o.aiUrl), url = clean(o.aiUrl, speaks), s = SERVICES.find(s => s.url === url); use(s ? s.id : 'other'); if (!s) now.other = {url, speaks: now.other.url === url ? now.other.speaks : speaks}; }
-  else if (o.claude) use('claude'); else if (o.ai && now.use === 'off') use(now.last || 'claude');
+  else if (o.claude) use('claude'); else if (o.ai && now.use === 'off') { if (!now.last) throw new Plain('No AI is chosen yet. Start without --ai and choose one in the page, under Explore, or name one with --ai-url and --ai-model.'); use(now.last); }
   if (o.aiModel && now.use !== 'off') now.models[now.use] = o.aiModel;
   const keyFor = (d, url) => { let k = ''; try { k = d.keys[new URL(url).origin] || ''; } catch {} return k || envKey; };
   /* Everything needed to ask, or a reason why that cannot be done. */
