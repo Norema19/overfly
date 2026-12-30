@@ -103,11 +103,11 @@ function edges(n, fw, fh, s) {
   const top = n.w * .034, w = fw * s.w; n.zones ||= [];
   for (const c of n.kids) c.rx += fw * s.l; for (const z of n.zones) z.x += fw * s.l;
   for (const [side, name, x] of [['in', 'Comes in', 0], ['out', 'Outside', fw - w]]) {
-    const list = n.sys.filter(t => t.side === side); if (!list.length) continue; n.zones.push({name, count: list.length, x, y: 0, w, h: fh, hue: side === 'in' ? 'sIn' : 'sOut'});
-    const room = fh - top * 1.3, h = Math.min(w * .27, room / list.length * .84), gap = Math.min(h * 1.32, room / list.length), y0 = top * 1.2 + h / 2, y1 = top * 1.2 + room - h / 2;
+    const list = n.sys.filter(t => t.side === side); if (!list.length) continue; n.zones.push({name, count: list.length, x, y: 0, w, h: fh, edge: true, hue: side === 'in' ? 'sIn' : 'sOut'});
+    const room = fh - top * 1.65, h = Math.min(w * .27, room / list.length * .84), gap = Math.min(h * 1.32, room / list.length), y0 = top * 1.2 + h / 2, y1 = top * 1.2 + room - h / 2;
     for (const t of list) { let v = 0, c = 0; for (const l of t.links.values()) { v += (l.part.ry + l.part.h / 2) * l.count; c += l.count; } t.want = c ? v / c : fh / 2; }
     list.sort((a, b) => a.want - b.want); let y = -1e9; for (const t of list) t.at = y = Math.max(t.want, y + gap, y0); y = 1e9; for (const t of [...list].reverse()) { t.at = y = Math.min(t.at, y - gap, y1); }
-    for (const t of list) { t.w = w; t.h = h; t.slot = w; t.x = n.x + (n === root ? 0 : n.w * .018) + x; t.y = n.y + n.head + t.at - h / 2; t.head = 0; if (t.ents) deepen(t); }
+    for (const t of list) { t.w = w; t.h = h; t.slot = w; t.x = n.x + n.w * .018 + x; t.y = n.y + n.head + t.at - h / 2; t.head = 0; if (t.ents) deepen(t); }
   }
 }
 function restSys(n) { const w = n.w * k, h = tileH(n) * k; return {x: sx(n.x), y: sy(n.y + (n.h - tileH(n)) / 2), w, h, s: Math.min(w / 185, h / 46, 1.4), t: 0}; }

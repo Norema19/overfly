@@ -176,6 +176,8 @@ function tip(s, r = 4) { const p = s[s.length - 1], t = Math.atan2(p[7] - p[5], 
 const arc = (ax, ay, bx, by, bend) => [(ax + bx) / 2 - (by - ay) * bend, (ay + by) / 2 + (bx - ax) * bend];
 
 /* First everything that is open, with the thin lines between its parts; closed parts are kept for later, on top. */
+/* The panel of one area on the screen. The tiles at the edges are as wide as their area, so their panel is a little wider. Elsewhere the parts leave room by themselves, and it is a little narrower, so that a wire in the gap does not run along its border. */
+function zoneBox(n, z, x, y) { const u = n.w * k, out = u * (z.edge ? .007 : -.004); return {x: x - out, y, w: z.w * k + out * 2, h: z.h * k - u * .005}; }
 function open(n, a, closed) {
   const x = sx(n.x), y = sy(n.y), w = n.w * k, h = n.h * k; if (x > W || y > H || x + w < 0 || y + h < 0) return;
   if (n !== root) {
@@ -189,11 +191,21 @@ function open(n, a, closed) {
   if (near <= 0) return;
   const fx = n === root ? 0 : n.w * .018, fw = (n.w - 2 * fx) * k, fh = (n.h - n.head - fx) * k, x0 = sx(n.x + fx), y0 = sy(n.y + n.head), dx = fw / n.cols / 2, dy = fh / n.rows / 2;
   if (dx > 22 && dy > 16) { g.globalAlpha = near * .55; g.strokeStyle = P.faint; g.lineWidth = 1; g.beginPath(); for (let i = Math.max(0, Math.ceil(-x0 / dx)); i <= n.cols * 2 && x0 + i * dx < W; i++) for (let j = Math.max(0, Math.ceil(-y0 / dy)); j <= n.rows * 2 && y0 + j * dy < H; j++) { const px = Math.round(x0 + i * dx) + .5, py = Math.round(y0 + j * dy) + .5; g.moveTo(px - 2.5, py); g.lineTo(px + 2.5, py); g.moveTo(px, py - 2.5); g.lineTo(px, py + 2.5); } g.stroke(); }
-  /* The names of the areas come after the wires, on ground of their own, so that no wire runs through them. */
-  const names = [], ground = n === root ? P.bg : P.field, near2 = Math.max(1, k / fitAll(n).k); if (n.zones) for (const z of n.zones) {
-    const zx = x0 + z.x * k, zy = y0 + z.y * k, zw = z.w * k, u = w / 700 / near2, px = clamp(12.5 * u, 9.5, 30); if (zx > W || zy > H || zx + zw < 0 || zy + z.h * k < 0) continue;
-    g.globalAlpha = near; g.fillStyle = P.line; g.fillRect(zx, zy + 1.5, zw, 1); g.fillStyle = z.hue ? P[z.hue] : z.minor ? P.dim : P.hue; g.fillRect(zx, zy + 1, Math.min(zw, 26 * u), 2);
-    if (n.w * k * .034 > 11) names.push(() => { g.globalAlpha = near; const hy = zy + n.w * k * .019, clear = (x, w) => { g.fillStyle = ground; g.fillRect(x - 4, hy - px * .62, w + 8, px * 1.24); }; const f = clamp(zw * .76 / textW(z.name, BOLD), px * .62, px), wide1 = Math.min(textW(z.name, BOLD) * f, zw * .8), many = String(z.count); clear(zx, wide1 + px * .6 + textW(many, CODE) * px * .9); g.fillStyle = P.soft; const l = put(z.name, zx, hy, f, BOLD, zw * .8); g.fillStyle = P.dim; put(many, zx + l + px * .6, hy, px * .9, CODE); if (z.plain && zw > 260 * u) { const s = z.plain + ' →', r = zx + zw; if (textW(s, CODE) * px * .8 < zw - wide1 - px * 5) { clear(r - textW(s, CODE) * px * .8, textW(s, CODE) * px * .8); g.fillStyle = P.dim; right(s, r, hy, px * .8, CODE); } } if (z.note && zw > 260 * u) { const ways = resting(n), some = ways.few && z === n.zones.find(z => z.note) ? ways.filter(r => r.pts).length + ' of ' + (n.pairs.length + n.wired.length) + ' links, ' : '', long = some + z.note + ' →', t = textW(long, CODE) * px * .8 < zw - wide1 - px * 5 ? long : z.note + ' →', r = zx + zw, tw = textW(t, CODE) * px * .8; clear(r - tw, tw); g.fillStyle = P.dim; right(t, r, hy, px * .8, CODE); } });
+  /* The areas of an open place are panels: a ground and a border in a color of their own, under the wires. An area within an area has only a line above it. Their names come after the wires, on that same ground, so that no wire runs through them.
+     A drawn flow keeps a line above each of its areas, because the parts are the drawing there. */
+  const names = [], ground = n === root ? P.bg : P.field, near2 = Math.max(1, k / fitAll(n).k), panels = !n.inflow; if (n.zones) for (const z of n.zones) {
+    const zx = x0 + z.x * k, zy = y0 + z.y * k, zw = z.w * k, u = w / 700 / near2, px = clamp(12.5 * u, 9.5, 30), tone = z.hue ? P[z.hue] : z.minor ? P.dim : P.hue, B = panels && !z.within && zoneBox(n, z, zx, zy); if ((B ? B.x : zx) > W || zy > H || (B ? B.x + B.w : zx + zw) < 0 || zy + z.h * k < 0) continue;
+    const on1 = z.within ? P.hue : tone, tint = z.hue ? .1 : .05, r = clamp(n.w * k * .006, 2, 12), pad = panels && !z.edge ? n.w * k * (z.within ? .009 : .013) : 0, from = B ? B.x + 1.5 : z.within ? zx : -1e9, to = B ? B.x + B.w - 1.5 : z.within ? zx + zw : 1e9, tx = zx + pad, tw0 = zw - pad * 2;
+    if (B) { pill(B.x, B.y, B.w, B.h, r); g.fillStyle = tone; g.globalAlpha = near * tint; g.fill(); g.strokeStyle = tone; g.globalAlpha = near * (z.minor ? .5 : .6); g.lineWidth = clamp(n.w * k * .001, 1, 2); g.stroke(); }
+    else { g.globalAlpha = near; g.fillStyle = P.line; g.fillRect(zx, zy + 1.5, zw, 1); g.fillStyle = tone; g.fillRect(zx, zy + 1, Math.min(zw, 26 * u), 2); }
+    if (n.w * k * .034 > 11) names.push(() => {
+      g.globalAlpha = near; const hy = zy + n.w * k * .019, clear = (x, w) => { const a = Math.max(x - 4, from), b = Math.min(x + w + 4, to); g.fillStyle = ground; g.fillRect(a, hy - px * .62, b - a, px * 1.24); if (panels) { g.globalAlpha = near * tint; g.fillStyle = on1; g.fillRect(a, hy - px * .62, b - a, px * 1.24); g.globalAlpha = near; } };   /* the border of the panel stays whole */
+      const f = clamp(tw0 * .76 / textW(z.name, BOLD), px * .62, px), wide1 = Math.min(textW(z.name, BOLD) * f, tw0 * .8), many = String(z.count), end = tx + tw0, free = tw0 - wide1 - px * 5; clear(tx, wide1 + px * .6 + textW(many, CODE) * px * .9);
+      g.fillStyle = panels ? P.ink : P.soft; const l = put(z.name, tx, hy, f, BOLD, tw0 * .8); g.fillStyle = B ? P.soft : P.dim; put(many, tx + l + px * .6, hy, px * .9, CODE);
+      const aside = s => { const tw = textW(s, CODE) * px * .8; clear(end - tw, tw); g.fillStyle = P.dim; right(s, end, hy, px * .8, CODE); };
+      if (z.plain && zw > 260 * u && textW(z.plain + ' →', CODE) * px * .8 < free) aside(z.plain + ' →');
+      if (z.note && zw > 260 * u) { const ways = resting(n), some = ways.few && z === n.zones.find(z => z.note) ? ways.filter(r => r.pts).length + ' of ' + (n.pairs.length + n.wired.length) + ' links, ' : '', long = some + z.note + ' →'; aside(textW(long, CODE) * px * .8 < free ? long : z.note + ' →'); }
+    });
   }
   const dim = act && !hot ? .4 : routeWay() && !hot ? .2 : lit() && !inside(n, lit()) ? .5 : 1; g.strokeStyle = P.soft; g.lineWidth = 1;
   /* At rest only the main links are bright; pointing at a part brings up all of its own. Wires that share a way are drawn as one. */

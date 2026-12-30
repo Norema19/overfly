@@ -1,10 +1,12 @@
 
+const areaName = (n, c, f = c.filter(x => x.kind === 'folder').length, m = c.length) => stored(n) ? c.every(x => x.ent) ? upper(unitOf(n)) + 's' : 'Groups' : f === m ? c.every(x => x.svc) ? 'Services' : c.some(x => x.svc) ? 'Services and folders' : 'Folders' : f ? 'Files and folders' : group(c[0]) === 'function' ? 'Functions' : group(c[0]) === 'type' ? 'Types' : 'Files';
 /* ---- Reading order. What uses something stands left of it, so links run right (or down, inside a column).
    Parts that many others use get their own strip, and parts without links here stand aside. ---- */
 function order(n, c, fw, fh, ox = 0, oy = 0, inZone = false) {
   const m = c.length, index = new Map(c.map((x, i) => [x, i])), all = [];
   for (const p of n.pairs) { const i = index.get(p.a), j = index.get(p.b); if (i !== undefined && j !== undefined) all.push(p.ab >= p.ba ? {i, j, w: p.count, p} : {i: j, j: i, w: p.count, p}); }
-  if (!all.length || m < 2) return scatter(c, n.pairs, fw, fh, ox, oy);
+  const edged = !inZone && !!(n.sys && n.sys.length);   /* beside what comes in and what is outside, the code itself is an area too */
+  if (!all.length || m < 2) { const tall = edged ? n.w * .034 : 0, rim = tall * .3; if (edged) (n.zones ||= []).push({name: areaName(n, c), count: m, x: ox, y: oy, w: fw, h: fh, note: ''}); return scatter(c, n.pairs, fw - rim * 2, fh - tall - rim, ox + rim, oy + tall); }
   const fan = new Array(m).fill(0), out = new Array(m).fill(0); for (const l of all) { fan[l.j]++; out[l.i]++; }
   let shared = m < 12 ? [] : c.map((x, i) => i).filter(i => fan[i] >= Math.max(4, m * .25) && out[i] <= fan[i] * .5).sort((a, b) => fan[b] - fan[a]).slice(0, Math.floor(m / 5)), links, core;
   const split = () => { const s = new Set(shared); links = all.filter(l => !s.has(l.i) && !s.has(l.j)); const t = new Set(); for (const l of links) t.add(l.i).add(l.j); core = c.map((x, i) => i).filter(i => t.has(i)); };
@@ -17,8 +19,8 @@ function order(n, c, fw, fh, ox = 0, oy = 0, inZone = false) {
   for (const l of all) { l.p.main = false; l.p.quiet = inShared.has(l.i) || inShared.has(l.j); l.p.flow = true; } for (const l of [...new Set(best.flatMap(b => [...b.values()]))].sort((a, b) => b.w - a.w).slice(0, 48)) l.p.main = true;
 
   const rank = sequence(m, core, links); for (const l of links) l.p.back = rank[l.i] > rank[l.j];
-  const ahead = links.map(l => rank[l.i] < rank[l.j] ? l : {i: l.j, j: l.i, w: l.w * .3, p: l.p}), strip = shared.length + alone.length, tall = n.w * .034, zoned = strip > 0;
-  const space = fh - (zoned ? (inZone ? 1 : 2) * tall : 0), guess = Math.sqrt(m * 1.2 * fw / space / (ASPECT * .92)); let pick = null;
+  const ahead = links.map(l => rank[l.i] < rank[l.j] ? l : {i: l.j, j: l.i, w: l.w * .3, p: l.p}), strip = shared.length + alone.length, tall = n.w * .034, titled = !inZone && (strip > 0 || edged), zoned = strip > 0 || titled, foot = tall * .3;   /* an area leaves some room below its last part */
+  const space = fh - ((titled ? tall + foot : 0) + (strip ? tall + (inZone ? 0 : foot) : 0)), guess = Math.sqrt(m * 1.2 * fw / space / (ASPECT * .92)); let pick = null;
   for (let C = Math.max(2, Math.floor(guess) - 2); C <= Math.max(3, Math.ceil(guess) + 3); C++) for (const extra of [0, 1, 2]) {
     const cols = columns(core, ahead, rank, C, Math.ceil(core.length / C) + extra); if (!cols) continue;
     const Q = Math.max(cols.length, 2), R = Math.max(...cols.map(q => q.length)); let cs = 0, below = 0; if (strip) { below = 1e9; if (!shared.length || !alone.length) { cs = shared.length ? Q : 0; below = Math.ceil(strip / Q); } else for (let s = Q > 6 ? 2 : 1; s < Q; s++) { const r = Math.max(Math.ceil(shared.length / s), Math.ceil(alone.length / (Q - s))); if (r < below) { below = r; cs = s; } } }
@@ -28,8 +30,8 @@ function order(n, c, fw, fh, ox = 0, oy = 0, inZone = false) {
   const {cols, Q, R, cs, below, cw, ch, w} = pick, h = w / ASPECT, high = ch * R, ys = lines(m, cols, ahead, rank, high / ch), put = (i, x, y) => { const q = c[i]; q.w = w; q.h = h; q.slot = Math.min(cw, ch * 3.9); q.rx = ox + x - w / 2; q.ry = oy + y - h / 2; };
   const top = zoned && !inZone ? tall : 0; cols.forEach((q, x) => q.forEach(i => put(i, cw * (x + .5) + (fw - cw * cols.length) / 2 * (cols.length < Q ? 1 : 0), top + clamp(ys[i] * ch, h / 2, high - h / 2))));
   if (zoned) {
-    const y0 = top + high, zs = n.zones ||= []; if (!inZone) { const f = c.filter(x => x.kind === 'folder').length; zs.push({name: stored(n) ? c.every(x => x.ent) ? upper(unitOf(n)) + 's' : 'Groups' : f === m ? c.every(x => x.svc) ? 'Services' : c.some(x => x.svc) ? 'Services and folders' : 'Folders' : f ? 'Files and folders' : group(c[0]) === 'function' ? 'Functions' : group(c[0]) === 'type' ? 'Types' : 'Files', count: core.length, x: ox, y: oy, w: fw, h: top + high, note: stored(n) ? 'left points to right' : 'left uses right'}); }
-    for (const [list, name, q0, q1] of [[shared, cs < Math.min(2, Q / 4) || cs / Q < .2 ? 'Shared' : stored(n) ? 'Many point here' : 'Used by many', 0, cs], [alone, stored(n) && shared.length ? 'The others' : lone(alone), cs, Q]]) if (list.length) { zs.push({name, count: list.length, x: ox + q0 * cw + (q0 ? cw * .06 : 0), y: oy + y0, w: (q1 - q0) * cw - (q0 ? cw * .06 : 0), h: tall + below * ch, minor: inZone}); list.forEach((i, a) => put(i, cw * (q0 + a % (q1 - q0) + .5), y0 + tall + ch * (Math.floor(a / (q1 - q0)) + .5))); }
+    const y0 = top + high + (inZone ? 0 : foot), zs = n.zones ||= []; if (!inZone) { zs.push({name: areaName(n, c), count: core.length, x: ox, y: oy, w: fw, h: y0, note: stored(n) ? 'left points to right' : 'left uses right'}); }
+    for (const [list, name, q0, q1] of [[shared, cs < Math.min(2, Q / 4) || cs / Q < .2 ? 'Shared' : stored(n) ? 'Many point here' : 'Used by many', 0, cs], [alone, stored(n) && shared.length ? 'The others' : lone(alone), cs, Q]]) if (list.length) { zs.push({name, count: list.length, x: ox + q0 * cw + (q0 ? cw * .06 : 0), y: oy + y0, w: (q1 - q0) * cw - (q0 ? cw * .06 : 0), h: tall + below * ch + (inZone ? 0 : foot), minor: inZone, within: inZone}); list.forEach((i, a) => put(i, cw * (q0 + a % (q1 - q0) + .5), y0 + tall + ch * (Math.floor(a / (q1 - q0)) + .5))); }
   }
   return [Q, R + below];
 }

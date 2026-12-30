@@ -100,6 +100,7 @@ What it does not see: access given in other ways, such as `friend` in C++, `__al
 The map shows what kind of thing each part is, and what lies outside the code.
 
 - "Comes in" at the left edge holds what starts the code: endpoints, commands and schedules. "Outside" at the right edge holds what the code reaches: databases, caches, files, queues, HTTP requests and email.
+- Each area of the map is a panel with a border and a ground of its own: blue for "Comes in", teal for "Outside" (green in the two cool styles), and the main color of the style for the code in between.
 - The color says the direction. Blue comes in, violet is stored, lime is handed to a queue, and teal (green in the two cool styles) goes out. The icon says the type.
 - A tile has a badge for each type inside it. The number counts endpoints, commands or schedules, and for the other types the functions that use it. A tile with little room shows only the icons.
 - Zoomed out, endpoints are grouped by folder or file. Inside a file every address has its own tile, and so has every table the code names.
