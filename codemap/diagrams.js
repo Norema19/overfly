@@ -495,10 +495,13 @@ const writeDiagram = (root, key, d) => writeFile(root, DIR, key, H.kept(d, plain
 function writeFile(root, to, key, value) {
   if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(key)) throw new Error('A name has small letters, digits and dashes only.'); return putFile(root, to, key + '.json', value);
 }
+function ownFolder(root, to) {
+  const dir = path.join(root, to); fs.mkdirSync(dir, {recursive: true}); if (fs.realpathSync(dir) !== path.join(fs.realpathSync(root), to)) throw new Error(`${to.split(path.sep).join('/')} is a link to another place, so nothing is written there.`); return dir;
+}
 function putFile(root, to, name, value) {
-  const dir = path.join(root, to), home = to.split(path.sep).join('/'); fs.mkdirSync(dir, {recursive: true}); if (fs.realpathSync(dir) !== path.join(fs.realpathSync(root), to)) throw new Error(`${home} is a link to another place, so nothing is written there.`);
+  const dir = ownFolder(root, to), home = to.split(path.sep).join('/');
   const file = path.join(dir, name), next = file + '.' + process.pid + '.new'; fs.writeFileSync(next, H.print(value), {flag: 'wx'}); fs.renameSync(next, file); return home + '/' + name;
 }
 /* The grammars that the check needs for decisions and the like. To be waited for once after a map is made. */
 const ready = data => logic.load(data.nodes.map(n => n.language).filter(Boolean));
-module.exports = {ready, leftOut, lineIn, lastName, readDiagrams, readFiles, shelf, insideSays, check, report, finder, wayTo, waysTo, places, proves, spotOf, nameIt, whyNot, writeDiagram, writeFile, putFile, GUIDE, RULES, DIR, HOME, KINDS, OUT, ENTER};
+module.exports = {ready, leftOut, lineIn, lastName, readDiagrams, readFiles, shelf, insideSays, check, report, finder, wayTo, waysTo, places, proves, spotOf, nameIt, whyNot, writeDiagram, writeFile, putFile, ownFolder, GUIDE, RULES, DIR, HOME, KINDS, OUT, ENTER};
