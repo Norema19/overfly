@@ -10,11 +10,15 @@ function taleGo(p) {
   const back = () => { if (tale && !telling()) talePanel(); };
   if (p.flow) {
     const d = flowsHere().find(d => d.key === p.flow); if (!d || !d.parts.length) return toast('That flow is not here any more.', true); if (!mask || mask.d !== d) { maskOpen(d); if (p.step) mask.step = p.step - 1; } else { remember(); hot = null; }
-    back(); if (p.step) maskStep(p.step - 1); moveTo(fitAll(root)); return dirty();
+    back(); if (p.step) maskStep(p.step - 1); moveTo(fitAll(root)); talePace(); return dirty();
   }
   if (!p.at) return; if (mask) { maskClose(); back(); } if (!N.has(p.at) && hiddenParts.some(n => n.id === p.at)) { testsOff = false; renewMap(M); back(); }
-  const n = N.get(p.at); if (!n) return toast(bare(p.at) + ' is not in this code any more.', true); go(n, p.line);
+  const n = N.get(p.at); if (!n) return toast(bare(p.at) + ' is not in this code any more.', true); go(n, p.line); talePace();
 }
+/* Whoever is shown round has to see where they go. So a long way takes longer than when you go there yourself, and the pace stays even: it comes up to
+   speed at the start, slows down at the end, and never rushes through the middle. */
+const taleFly = far => clamp(700 + 300 * far, 900, 7000), evenly = t => t < .2 ? t * t / .32 : t > .8 ? 1 - (1 - t) * (1 - t) / .32 : (t - .1) / .8;
+function talePace() { if (fly) { fly.ms = taleFly(fly.f.S); fly.even = true; } }
 /* Names of code in the words lead to it. */
 function taleWords(s) { return s.say.split(/`([^`]+)`/).map((w, i) => { if (!(i % 2)) return w; const id = s.names[w]; return id && taleNode(id) ? el('button', {className: 'name', textContent: w, title: 'Go to ' + id.replace('#', ', '), onclick: () => { taleRest(); taleGo({at: id}); }}) : el('code', {textContent: w}); }); }
 function taleFact(p) {
@@ -53,7 +57,7 @@ function taleStop(i) {
 }
 /* As long as someone needs to read it, and a flow needs to play. */
 const taleTime = s => { const f = !s.place && s.proof[0], d = f && f.flow && !f.step && flowsHere().find(d => d.key === f.flow); return Math.max(clamp(2200 + 55 * (s.title + s.say + (s.unproven || '')).length, 5000, 26000), d ? d.steps.reduce((t, s) => t + GOES + stands(s), 1500) : 0); };
-function taleWait() { clearTimeout(taleLater); if (!tale || !tale.on) return; taleLater = setTimeout(() => { if (!telling() || $('dlg').open || edBox.open || act) return taleRest(); if (tale.i >= tale.d.stops.length - 1) return taleRest(); taleStop(tale.i + 1); }, taleTime(tale.d.stops[tale.i])); }
+function taleWait() { clearTimeout(taleLater); if (!tale || !tale.on) return; taleLater = setTimeout(() => { if (!telling() || $('dlg').open || edBox.open || act) return taleRest(); if (tale.i >= tale.d.stops.length - 1) return taleRest(); taleStop(tale.i + 1); }, taleTime(tale.d.stops[tale.i]) + (fly ? Math.max(0, fly.ms - 1500) : 0)); }
 function taleRest() { clearTimeout(taleLater); if (tale && tale.on) { tale.on = false; taleMark(); } }
 function talePlay() { if (!tale) return; if (tale.on) return taleRest(); tale.on = true; tale.i >= tale.d.stops.length - 1 ? taleStop(0) : taleStop(tale.i); taleMark(); }
 function taleMark() {
