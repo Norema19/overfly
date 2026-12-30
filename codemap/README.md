@@ -381,7 +381,7 @@ Any flow, states, sequence or sketch can be changed without asking an AI. Open i
 - **In a sketch** "Edit" is at the top left, and nothing else moves when you move one box: the camera and the other boxes stay where they are, and so do the lines between them unless the box now stands in their way.
 - **With the keyboard:** the arrows choose a box, Shift and an arrow moves it, Enter changes its words, and Escape leaves.
 
-It is saved at once in the file of the drawing: in `.overfly/diagrams/<name>.json`, or for a sketch in `.overfly/sketches/<name>.json`. `layout` in it has the middle of each box, across in widths of a box and down in heights of one. When the file says something else by now than your page does, nothing is written over it. In a page that is a file, such as one made with `-o` or the one that opens for a folder with only sketches, a change lasts only as long as the page is open.
+It is saved at once in the file of the drawing: in `.overfly/diagrams/<name>.json`, or for a sketch in `.overfly/sketches/<name>.json`. `layout` in it has the middle of each box, across in widths of a box and down in heights of one. When the file says something else by now than your page does, nothing is written over it. In a page that is a file, such as one made with `-o`, a change lasts only as long as the page is open.
 
 **Your words do not prove anything.** What a step claims about the code cannot be changed here: who it goes from and to, the answer of a decision, and its line. The form shows that line while you type, so that you can keep your words true to it. When you change the words of a step, the sidebar says so and says what they were before; the file keeps that in `was`. A sketch stays "not proven", whatever you write.
 
@@ -454,7 +454,18 @@ They are files, so they can go into git with the code: `.overfly/answers/<name>.
 
 ## Sketch an idea that has no code yet
 
-An idea, a plan or a system you only want to talk about can be drawn too, as a sketch. Describe it to your AI, for example: "Use Overfly to sketch a supper club that cooks what is left over." The same server does it (see [Let your AI build a flow](#let-your-ai-build-a-flow)), and it also works in an empty folder or without a project. Started in your home folder, it keeps sketches there.
+An idea, a plan or a system you only want to talk about can be drawn too, as a sketch: by hand, by your AI, or by both.
+
+To begin one by hand, in any folder, also an empty one:
+
+      overfly sketch
+      overfly sketch "A supper club that cooks what is left"
+
+This opens an empty page in your browser. Press "Edit" and draw. There is nothing to save: with your first change the sketch gets a file in `.overfly/sketches` of that folder, and each change after that is kept at once. The second form gives the sketch its title and its file a name, and opens that sketch when it is there already. A folder can stand behind it: `overfly sketch "A supper club" ~/ideas`. In your home folder sketches are kept in `~/.overfly/sketches`. When a folder cannot be written, Overfly says so before you draw.
+
+The page works as long as the command runs. Press Ctrl+C to stop, and type `overfly sketch` with the name to go on; the address is the same each time, unless something else uses it.
+
+To let your AI draw, describe it, for example: "Use Overfly to sketch a supper club that cooks what is left over." The same server does it (see [Let your AI build a flow](#let-your-ai-build-a-flow)), and it also works in an empty folder or without a project. Started in your home folder, it keeps sketches there.
 
 **A sketch is not a flow.** Nothing in it is held against code, and it says so everywhere:
 
@@ -469,7 +480,13 @@ Otherwise it works like a flow: the steps play, there are decisions, loops and p
 
 A sketch can also be a timeline, of an outage or of what you plan. Then it has `events` instead of parts and steps, each with a moment that you tell: `"at": "2027"`, `"2027-02"`, `"2027-02-15"` or `"2027-02-15T10:05:00+01:00"`. An event can be a change, an alert, an action, a recovery or a plan (`"kind"`), and has its own color for it.
 
-The AI gives you a link to a page with only the sketch and those inside it. That page has none of your code. It is kept in the cache folder of Overfly. You can also open a sketch yourself:
+The AI gives you a link to a page with your sketches and none of your code. It is the same page as that of `overfly sketch`, so what you change there by hand is kept in the file. It works as long as your AI tool runs. A second link, to a small page in the cache folder of Overfly, is for later: it goes to the sketch when Overfly runs, and tells you what to type when it does not.
+
+**You and your AI can change the same sketch.** Neither writes over the other without a word. When the AI wants to save a sketch that you changed since it last read it, nothing is saved: it has to read your changes first. When the file changed since your page was opened, by the AI or in another window, your change is not written and the page says so.
+
+Only this computer can open the address, and only the page itself can change a sketch through it. It runs nothing and reads no code. As with the map, other programs and signed-in people on the same computer can open it.
+
+A sketch can also be shown on the map of its project, or written to a file:
 
       overfly --sketch "A supper club that cooks what is left"
       overfly --sketch "A supper club that cooks what is left" -o supper-club.html
@@ -799,6 +816,7 @@ What to know about it:
 | `written.js` | Written answers and guided stories: holds what they claim against the code |
 | `scenarios.js` | Scenarios: keeps them, and holds what an AI writes against the code, with what they can really reach outside |
 | `speak.js` | What a function takes and gives back, and how a value is written in each language, for the page and for `scenarios.js` |
+| `keep.js` | The page of `overfly sketch` and of the link from an AI: begins a sketch and keeps each change in its file. Also what makes an address on this computer safe, for this page and for the map |
 | `hand.js` | Drawings changed by hand: writes places and words to the file of the drawing, and nothing that a step claims about the code. A sketch claims nothing, so all of it can be changed (`whole`) |
 | `mcp.js` | The server for AI tools: looks things up in the map and saves flows, answers, stories, scenarios and sketches |
 | `flows.js` | Reads Salesforce flows, rules and markup, which are XML |
@@ -810,7 +828,7 @@ What to know about it:
 | `record/rust/` | The recorder for Rust, and `record/sample-rust/`, the same shop in Rust |
 | `viewer.html` | The page: layout, zoom, drawing. Built from `src/` with `bash src/build.sh ../viewer.html` |
 | `src/` | The parts of the page. `src/theme.js` holds every color, by the name of its job: something new uses `P.hue` on the canvas and `var(--hue)` in CSS, and `node test.js theme` finds a color that stands anywhere else. `src/pen.js` changes a sketch by hand, always through `penDo`, and `src/still.js` is where zooming in a sketch comes in. `src/cable.js` is what a line opens into, `src/list.js` is the sortable list. `src/trail.js` is the path of arrows under the map. `src/report.js` shows cycles and hotspots. `src/layers.js` shows the project as its layers. `src/model.js` shows what is inside a database. `src/review.js` shows changes. `src/own.js` holds your own scenarios and mocks, `src/scene.js` is the builder that makes them, and `src/form.js` shows values as forms. `src/chart.js` draws Salesforce flows and `src/saves.js` lists what a save sets off. `src/services.js` names the services. `src/route.js` finds and draws the route between two parts. `src/hand.js` changes a drawing by hand. `src/mask.js` lays a drawn flow over the map, `src/states.js` does that for states, and `src/sequences.js` for sequences. `src/picture.js` makes a picture of a flow, without its code. `src/edit.js` is the editor in a card, `src/both.js` runs a scenario before and after an edit, `src/explain.js` shows the explanations by an AI |
-| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `cable`, `trail`, `report`, `layers`, `diagrams`, `picture`, `states`, `sequences`, `timelines`, `sketches`, `written`, `scenarios`, `hand`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
+| `test.js` | `node test.js` checks known links in each language. `code`, `salesforce`, `services`, `route`, `cable`, `trail`, `report`, `layers`, `diagrams`, `picture`, `states`, `sequences`, `timelines`, `sketches`, `written`, `scenarios`, `hand`, `keep`, `access`, `safe`, `keys`, `model`, `labels`, `run`, `rust`, `compare`, `changes`, `edit`, `both`, `parts`, `zoom`, `hover`, `ai`, `tests`, `flows` or `forms` behind it runs one part |
 | `used.js` | What could call a function without a link to it, so that it is not taken for a helper |
 | `src/inside.js` | What is inside an element of "Comes in" or "Outside" |
 | `src/idle.js` | Which parts nothing uses, and which files normally stand alone |
