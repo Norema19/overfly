@@ -19,7 +19,7 @@ function penPut(d, v) {
 function penTidy(v) {
   const ids = new Set(v.parts.map(p => p.id)); v.steps = v.steps.filter(s => ids.has(s.from) && ids.has(s.to)); if (v.layout) { v.layout = Object.fromEntries(Object.entries(v.layout).filter(([id]) => ids.has(id))); if (!Object.keys(v.layout).length) v.layout = null; } for (const p of v.parts) if (p.area && !v.areas.includes(p.area)) v.areas.push(p.area); return v;
 }
-const penWrong = v => !v.title ? 'A sketch needs a title.' : v.parts.length > MOSTPARTS1 ? `More than ${MOSTPARTS1} parts cannot be read. Put some of them in a sketch of their own.` : v.steps.length > MOSTSTEPS1 ? `More than ${MOSTSTEPS1} steps cannot be read.` : v.steps.some(s => !s.say && !s.when) ? 'A step needs words.' : '';
+const penWrong = v => !v.title ? 'A sketch needs a title.' : v.parts.length > MOSTPARTS1 ? `More than ${MOSTPARTS1} parts cannot be read. Put some of them in a sketch of their own.` : v.steps.length > MOSTSTEPS1 ? `More than ${MOSTSTEPS1} steps cannot be read.` : '';
 
 /* The one way to change a sketch. `change` gets it in the form of its file and changes it, or gives another one back. It can give a text instead: then
    nothing is changed and that is said. One change waits for the one before it. Answers {} or {error}. `how` is true for undo, 'redo', or 'join' when this
@@ -30,7 +30,7 @@ async function penRun(change, how, shown) {
   await handLine; if (!hand || !isSketch(hand.L.inflow) || isTime(hand.L.inflow)) return {error: 'This is not a sketch that can be changed now.'}; if (hand.drag && hand.drag.moved) handDrop(true); const F = hand.form; if (F && F.back) F.back();
   const d = hand.L.inflow, list = handList(d), next = penNext1(d), before = penForm(d), back = {...penForm(d), layout: handHad(d)}, own = {...penForm(d), layout: handHad(d)}, on = hand.sel, tag = on && on.what === 'step' && d.steps[on.i] ? d.steps[on.i].tag : 0;
   const out = change(own), say = typeof out === 'string' ? out : '', now1 = penTidy(out && typeof out === 'object' ? out : own), wrong = say || penWrong(now1); if (wrong) { penStay(F); handSay(wrong); return {error: wrong}; }
-  if (JSON.stringify(now1) === JSON.stringify(back)) { penStay(F); return {}; } const ask = {what: 'whole', key: d.key, sketch: true, seen: before, now: {...now1, steps: now1.steps.map(s => { const i = before.steps.findIndex(o => o.tag === s.tag); return i < 0 ? s : {...s, i}; })}};
+  if (JSON.stringify(now1) === JSON.stringify(back)) { penStay(F); return {}; } hand.note = ''; const ask = {what: 'whole', key: d.key, sketch: true, seen: before, now: {...now1, steps: now1.steps.map(s => { const i = before.steps.findIndex(o => o.tag === s.tag); return i < 0 ? s : {...s, i}; })}};
   /* What undo and redo have to go back to, as it was, for when this is not written after all. */
   const had = [[...list], [...next]], was = {what: 'whole', now: back}; if (how === true) { list.pop(); next.push(was); } else { if (how !== 'join') list.push(was); how === 'redo' ? next.pop() : next.length = 0; }
   penPut(d, now1); if (F && !F.keep) handShut(); if (hand.sel === on && on) { if (tag) { const i = d.steps.findIndex(s => s.tag === tag); hand.sel = i < 0 ? null : {what: 'step', i}; } else if (on.what === 'part' && !d.parts.some(p => p.id === on.id)) hand.sel = null; }
@@ -70,7 +70,7 @@ function penAdd(v, part1, at = [0, 0], from, say) {
   v.layout = {...v.layout, [id]: handFree({parts: v.parts}, new Map(Object.entries(v.layout || {})), p, at.map(round2))}; if (from) penLink(v, from, id, say); hand.sel = {what: 'part', id};
 }
 /* A step between two parts, or inside one. It comes last, or at the place `i`. */
-function penLink(v, from, to, say, i = v.steps.length) { v.steps.splice(i, 0, {tag: ++penCount, from, to, when: '', say: penWords(say, 200) || 'Goes on', later: false, refused: ''}); }
+function penLink(v, from, to, say, i = v.steps.length) { v.steps.splice(i, 0, {tag: ++penCount, from, to, when: '', say: penWords(say, 200), later: false, refused: ''}); }
 /* Takes a part away with its steps, or one step: the same {what, id} or {what, i} as what is chosen. */
 function penCut(v, t) { if (t.what === 'part') { v.parts = v.parts.filter(p => p.id !== t.id); v.steps = v.steps.filter(s => s.from !== t.id && s.to !== t.id); } else if (t.what === 'step') v.steps.splice(t.i, 1); hand.sel = null; }
 /* A point on the screen in the measure of the places. */
@@ -98,7 +98,7 @@ function penJoin(from, to) { hand.join = null; return penDo(v => { penLink(v, fr
 /* The next part beside this one, on the side that was pressed. */
 const PENSIDES = {r: [1, 0], l: [-1, 0], b: [0, 1], t: [0, -1]};
 function penBeside(L, id, side) {
-  const [x, y] = L.spots.get(id), [dx, dy] = PENSIDES[side], p = {id: '', kind: ''}, d = {parts: [...L.inflow.parts, p]}; for (const far of [0, 1.3, -1.3, 2.6, -2.6]) { const v = [round2(x + dx * 1.6 + (dx ? 0 : far * 1.2)), round2(y + dy * 1.4 + (dx ? far : 0))]; if (handFree(d, L.spots, p, v) === v) return v; } return [round2(x + dx * 1.6), round2(y + dy * 1.4)];
+  const [x, y] = L.spots.get(id), [dx, dy] = PENSIDES[side], p = {id: '', kind: ''}, d = {parts: [...L.inflow.parts, p]}; for (const far of [0, 1.3, -1.3, 2.6, -2.6]) { const v = [round2(x + dx * 1.75 + (dx ? 0 : far * 1.2)), round2(y + dy * 1.5 + (dx ? far : 0))]; if (handFree(d, L.spots, p, v) === v) return v; } return [round2(x + dx * 1.75), round2(y + dy * 1.5)];
 }
 const penGrow = (from, side = 'r') => penNew('', penBeside(hand.L, from.id || from, side), from);
 /* From the toolbar: in the middle of what you see. */
@@ -125,20 +125,22 @@ function penSheet(t, {type, fresh, at} = {}) {
   const pick = (name, label, list, now1) => el('label', {}, label, el('select', {name}, ...list.map(([v, text]) => Array.isArray(text) ? el('optgroup', {label: v}, ...text.map(v => option(v, penKind(v), now1))) : option(v, text, now1)))), pair = (...a) => el('div', {className: 'penpair'}, ...a), names = d.parts.map(p => [p.id, p.name]);
   const areas = el('datalist', {id: 'penareas'}, ...[...new Set([...d.areas || [], ...d.parts.map(p => p.area)])].filter(Boolean).map(a => el('option', {value: a}))), area = input('area', 'Area', o1.area, 40, 0, {placeholder: 'None'}); area.querySelector('input').setAttribute('list', 'penareas');
   const fields = isPart ? [input('name', 'Name', o1.name, 60), input('say', 'What it does', o1.say, 200, 2), pair(pick('kind', 'Kind', [['', 'Part'], ...PENKINDS], o1.kind || ''), area), areas]
-    : [input('say', 'What happens', o1.say, 200, 2), input('when', partOf1(d, o1.from).kind === 'decision' ? 'Answer' : 'Only when', o1.when, 40), pair(pick('from', 'From', names, o1.from), pick('to', 'To', names, o1.to)), pair(pick('no', 'Place in the order', d.steps.map((s, i) => [String(i), `Step ${i + 1} of ${d.steps.length}`]), String(t.i)), el('label', {className: 'pentick'}, el('input', {type: 'checkbox', name: 'later', checked: !!o1.later}), 'At a later time'))];
+    : [input('say', 'What happens', o1.say, 200, 2, {placeholder: 'Words on the line, if you like'}), input('when', partOf1(d, o1.from).kind === 'decision' ? 'Answer' : 'Only when', o1.when, 40), pair(pick('from', 'From', names, o1.from), pick('to', 'To', names, o1.to)), pair(pick('no', 'Place in the order', d.steps.map((s, i) => [String(i), `Step ${i + 1} of ${d.steps.length}`]), String(t.i)), el('label', {className: 'pentick'}, el('input', {type: 'checkbox', name: 'later', checked: !!o1.later}), 'At a later time'))];
   const box = el('form', {id: 'handform', noValidate: true, tabIndex: -1}), read = () => Object.fromEntries([...box.elements].filter(i => i.name).map(i => [i.name, i.type === 'checkbox' ? i.checked : i.value])), said = isPart ? ['name', 'say'] : ['say', 'when'], title1 = isPart ? 'Part' : 'Step ' + (t.i + 1); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', title1 + (isPart ? ' ' + o1.name : ''));
   box.append(el('h3', {textContent: title1}), ...fields, el('div', {className: 'end'}, el('button', {type: 'submit', className: 'go', textContent: 'Done'}), el('button', {type: 'button', textContent: isPart ? 'Delete part' : 'Delete step', title: 'Delete', onclick: () => penGone(isPart ? t : {what: 'step', i: hand.L.inflow.steps.indexOf(own())})})));
   const was = read(), F = hand.form = {box, t, own, at: '', keep: stay => penKeep(F, stay), read, was, tag, fresh,
-    peek() { const o = own(); if (!o) return; const v = read(); for (const f of said) o[f] = v[f]; if (isPart && !v.name.trim()) o.name = was.name; if (!isPart && !v.say.trim() && !v.when.trim()) o.say = was.say; hand.L.lvl.said = null; dirty(); },
+    peek() { const o = own(); if (!o) return; const v = read(); for (const f of said) o[f] = v[f]; if (isPart && !v.name.trim()) o.name = was.name; hand.L.lvl.said = null; dirty(); },
     back() { const o = own(); if (!o) return; for (const f of said) if (was[f] || f === 'say' || f === 'name') o[f] = was[f]; else delete o[f]; if (hand.L.lvl) hand.L.lvl.said = null; }};
-  box.addEventListener('submit', e => { e.preventDefault(); F.keep(); cv.focus({preventScroll: true}); }); box.addEventListener('input', e => { if (!/^(checkbox|select-one)$/.test(e.target.type)) F.peek(); }); box.addEventListener('change', e => { if (/^(checkbox|select-one)$/.test(e.target.type)) F.keep(e.target.name); });
-  box.addEventListener('keydown', e => { if (e.key === 'Escape') return; if (e.key === 'Enter' && !e.isComposing && (e.metaKey || e.ctrlKey)) { e.preventDefault(); F.keep(); if (isPart) penGrow(t); } else if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'TEXTAREA') { e.preventDefault(); F.keep(); cv.focus({preventScroll: true}); } e.stopPropagation(); });
+  box.addEventListener('submit', e => { e.preventDefault(); F.keep(); cv.focus({preventScroll: true}); }); box.addEventListener('input', e => { if (!/^(checkbox|select-one)$/.test(e.target.type)) F.peek(); }); box.addEventListener('change', e => { if (!/^(checkbox|select-one)$/.test(e.target.type)) return; const name = e.target.name; clearTimeout(F.soon);
+    /* Chosen with the keys, a choice can take several of them. It is kept after a moment of rest, or with whatever comes next. */
+    if (e.target.type === 'select-one' && performance.now() - (F.pressed || -1e4) < 700) F.soon = setTimeout(() => { if (hand && hand.form === F) F.keep(name); }, 700); else F.keep(name); });
+  box.addEventListener('keydown', e => { F.pressed = performance.now(); if (e.key === 'Escape') return; if (e.key === 'Enter' && !e.isComposing && (e.metaKey || e.ctrlKey)) { e.preventDefault(); F.keep(); if (isPart) penGrow(t); } else if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'TEXTAREA') { e.preventDefault(); F.keep(); cv.focus({preventScroll: true}); } e.stopPropagation(); });
   /* Going on with anything else keeps the words. Another window or tab is not that. */
   box.addEventListener('focusout', e => { if (hand && hand.form === F && !box.contains(e.relatedTarget) && document.hasFocus()) F.keep(); });
   box.style.opacity = 0; document.body.append(box); handStand(); const f = at ? box.elements[at] : box.querySelector('input,textarea'); if (type || at) { f.focus({preventScroll: true}); if (type && f.select) f.select(); } else cv.focus({preventScroll: true}); dirty();
 }
 async function penKeep(F, stay) {
-  if (F.done || !hand) return; const v = F.read(), {t, tag, was} = F, id0 = F.t.id; for (const f in v) if (typeof v[f] === 'string') v[f] = penWords(v[f], 400); if (v.name === '') v.name = was.name; if (t.what === 'step' && !v.say && !v.when) { v.say = was.say; v.when = was.when; } F.done = true; if (hand.form === F) handShut(); if (Object.keys(v).every(f => v[f] === was[f])) return;
+  if (F.done || !hand) return; const v = F.read(), {t, tag, was} = F, id0 = F.t.id; for (const f in v) if (typeof v[f] === 'string') v[f] = penWords(v[f], 400); if (v.name === '') v.name = was.name; F.done = true; if (hand.form === F) handShut(); if (Object.keys(v).every(f => v[f] === was[f])) return;
   const r = await penDo(now1 => {
     if (t.what === 'part') { const p = now1.parts.find(p => p.id === t.id); if (!p) return 'That part is gone.'; Object.assign(p, v);
       /* A part that was just added gets its name in the file too, and not "new-part". */
@@ -182,7 +184,10 @@ function penUp(e) {
   if (down && !down.moved && !gone && touches.size < 2) { down.moved = true; penTap(handUnder(x, y), e); } return false;
 }
 /* One press chooses, and shows the form. The second one, at the same place, is there to type: the words, or on the empty page a new part. */
+/* The sign on an empty page looks like a button, so it is one. */
+const penSignAt = () => { const m = room(), x = (m.l + W - m.r) / 2, y = (m.t + H - m.b) / 2; return {x: x - 86, y: y - 96, w: 172, h: 88}; };
 function penTap(t, e) {
+  if (e.timeStamp - hand.begun < 420) return; if (!t && !hand.L.inflow.parts.length && hits2(penSignAt(), e.clientX, e.clientY)) { hand.begun = e.timeStamp; return void penHere(''); }
   const x = e.clientX, y = e.clientY, last = hand.tap, twice = !!last && e.timeStamp - last.t < 420 && Math.hypot(x - last.x, y - last.y) < (e.pointerType === 'touch' ? 26 : 8) && handSame(t, last.of); hand.tap = twice ? null : {x, y, t: e.timeStamp, of: t}; dirty();
   if (!t) { if (twice) return void penNew('', penPlace1(hand.L, penSpot(x, y), '')); hand.sel = null; maskNear(null); return penBar(); } if (t.what === 'area') return handForm(t); if (t.what === 'step') maskNear({L: hand.L, i: t.i}); penSheet(t, {type: twice}); penBar();
 }
@@ -204,7 +209,8 @@ function penStop() { if (penAsks) return true; if (hand.pull || hand.lift || han
 function penKey(e) {
   if (penAsks) return true; const key = e.key, low = key.toLowerCase(), free = e.target === cv || e.target === document.body, t = hand.sel && hand.sel.what !== 'area' ? hand.sel : null; if (hand.pull || hand.lift) return true;
   if ((e.metaKey || e.ctrlKey) && !e.altKey) { if (low === 'z' && e.shiftKey || low === 'y' && !e.shiftKey) { penRedo(); return true; } if (key === 'Enter') { if (hand.form) handLeave(); t && t.what === 'part' ? penGrow(t) : penHere(''); return true; } return false; } if (e.altKey || e.metaKey || e.ctrlKey || !free) return false;
-  if (key === 'Delete' || key === 'Backspace') { t ? penGone(t) : handSay('Choose a part or a line first.'); return true; } if (key === 'Enter' && hand.join && t && t.what === 'part') { if (!hand.join.from) { hand.join.from = t.id; penBar(); dirty(); } else penJoin(hand.join.from, t.id); return true; }
+  if (key === 'Tab' && (hand.form || t) && !e.shiftKey) { if (!hand.form) penSheet(t); const f = hand.form && hand.form.box.querySelector('input,textarea'); if (f) { f.focus({preventScroll: true}); f.select(); } return true; }
+  if (key === 'Delete' || key === 'Backspace') { t ? penGone(t) : handSay('Choose a part or a line first.'); return true; } if (key === 'Enter' && !hand.L.inflow.parts.length) { penHere(''); return true; } if (key === 'Enter' && hand.join && t && t.what === 'part') { if (!hand.join.from) { hand.join.from = t.id; penBar(); dirty(); } else penJoin(hand.join.from, t.id); return true; }
   if (key.length !== 1 || !/\p{L}/u.test(key)) return false; if (!t) return low !== 'e'; if (!hand.form) penSheet(t); const f = hand.form && hand.form.box.querySelector('input,textarea'); if (!f) return true; f.focus({preventScroll: true}); f.select(); return 'type';
 }
 
@@ -234,7 +240,7 @@ function penGhost(q, kind) { g.globalAlpha = .75; partShape({kind, idea: true}, 
 function penTop(L) {
   const F = hand.form; if (F) { const at = [k, cx, cy, W, H, !!(L.lvl && L.lvl.said)].join(); if (F.at !== at) { F.at = at; if (F.t.what === 'step' && F.tag) F.t.i = Math.max(0, L.inflow.steps.findIndex(s => s.tag === F.tag)); handStand(); F.box.style.opacity = 1; } }
   g.globalAlpha = 1; g.setLineDash([]); const m = room(), mid1 = (m.l + W - m.r) / 2;
-  if (!L.inflow.parts.length && !hand.lift) { const y = (m.t + H - m.b) / 2, say = (s, y, px, face, hue) => { g.fillStyle = hue; put(s, mid1 - textW(s, face) * px / 2, y, px, face); }, wide1 = Math.min(1, (W - 40) / 420), q = {x: mid1 - 86, y: y - 96, w: 172, h: 88}; g.strokeStyle = P.dim; g.lineWidth = 1.4; g.setLineDash([5, 4]); g.strokeRect(q.x, q.y, q.w, q.h); g.setLineDash([]); g.strokeStyle = P.hue; g.lineWidth = 2; g.beginPath(); g.moveTo(mid1 - 11, y - 52); g.lineTo(mid1 + 11, y - 52); g.moveTo(mid1, y - 63); g.lineTo(mid1, y - 41); g.stroke(); say('Double-click anywhere to begin', y + 26, 20 * wide1, BOLD, P.ink); say('A part appears there, and you type its name.', y + 54, 14 * wide1, TEXT, P.soft); }
+  if (!L.inflow.parts.length && !hand.lift) { const y = (m.t + H - m.b) / 2, say = (s, y, px, face, hue) => { g.fillStyle = hue; put(s, mid1 - textW(s, face) * px / 2, y, px, face); }, wide1 = Math.min(1, (W - 40) / 420), q = penSignAt(); g.strokeStyle = P.dim; g.lineWidth = 1.4; g.setLineDash([5, 4]); g.strokeRect(q.x, q.y, q.w, q.h); g.setLineDash([]); g.strokeStyle = P.hue; g.lineWidth = 2; g.beginPath(); g.moveTo(mid1 - 11, y - 52); g.lineTo(mid1 + 11, y - 52); g.moveTo(mid1, y - 63); g.lineTo(mid1, y - 41); g.stroke(); say('Double-click anywhere to begin', y + 26, 20 * wide1, BOLD, P.ink); say('Or press the +. A part appears, and you type its name.', y + 54, 14 * wide1, TEXT, P.soft); }
   const from = hand.pull && hand.pull.moved ? hand.pull : hand.join && hand.join.from && hand.at ? {id: hand.join.from, at: hand.at, to: hand.over && hand.over.what === 'part' && hand.over.id !== hand.join.from ? hand.over.id : null, join: true} : null, a = from && penRect(from.id);
   if (hand.join && hand.join.from) { const q = penRect(hand.join.from); if (q) { g.strokeStyle = P.hue; g.lineWidth = 2.5; g.strokeRect(q.x - 5, q.y - 5, q.w + 10, q.h + 10); } }
   if (a) {

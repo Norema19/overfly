@@ -11,7 +11,7 @@ function stillAt(L, x, y) {
   const n = stillPart(L, x, y); if (n) return {what: 'part', n}; const st = stepUnder(x, y); if (!st || st.L !== L) return null; if (isTime(L.inflow)) return {what: 'part', n: L.lvl.parts.get(L.inflow.steps[st.i].from)};
   const said = L.lvl.said.list.find(e => e.l.i === st.i), q = said && said.rows.length && hits2(said.q, x, y) ? said.q : {x: x - 22, y: y - 9, w: 44, h: 18}; return {what: 'step', n: L, i: st.i, start: {...q}};
 }
-function stillOpen(t, L) { if (lens) lens.grow = 0; lens = peeked = null; grown = {...t, L, t: 0, cam: [cx, cy, k], back: false, auto: false, cancel: false}; $('tip').hidden = true; const p = t.what === 'part' ? t.n.part : null, s = p ? null : L.inflow.steps[t.i]; $('said').textContent = p ? p.name + '. ' + (p.say || '') : 'Step ' + (t.i + 1) + ', from ' + partOf1(L.inflow, s.from).name + ' to ' + partOf1(L.inflow, s.to).name + ': ' + stepSays(s); return grown; }
+function stillOpen(t, L) { if (lens) lens.grow = 0; lens = peeked = null; grown = {...t, L, t: 0, cam: [cx, cy, k], back: false, auto: false, cancel: false}; $('tip').hidden = true; const p = t.what === 'part' ? t.n.part : null, s = p ? null : L.inflow.steps[t.i]; $('said').textContent = p ? p.name + '. ' + (p.say || '') : 'Step ' + (t.i + 1) + ', from ' + partOf1(L.inflow, s.from).name + ' to ' + partOf1(L.inflow, s.to).name + (stepSays(s) ? ': ' + stepSays(s) : ''); return grown; }
 /* A part with a sketch in it: the same way in as in a flow, but from its own tile and not from a card. */
 function stillDive(n, x, y) { dives = []; if (lens) lens.grow = 0; lens = peeked = null; const d = dive(n, rectOf(n), x, y); d.cam = [cx, cy, k]; return d; }
 
@@ -33,7 +33,9 @@ function stillStep(step, x, y, near) {
     if (!G.back) { G.back = true; G.top = G.t; } G.t += step / stillDeep(G); if (G.t <= 0) { stillEnd(); settled(); } return true;
   }
   const d = live(); if (d) { dives.forEach(e => e.cancel = e.auto = false); if (step > 0) { if (near < 1e9 && strayed(d, x, y)) { d.cancel = true; return true; } d.back = false; d.t += step / DEPTH; if (d.t >= 1) arrive(d); return true; } if (!d.back) { d.back = true; d.top = d.t; } d.t += step / DEPTH; if (d.t <= 0) surface(d); return true; }
-  const L = stillLevel(), busy = hand && (hand.drag || held1); if (step < 0) { if (!hand) return false; if (L === root || busy) { handZoom(step, x, y); return true; } if (k <= fitAll(L).k * 1.02) return false; handZoom(step, x, y); if (k <= fitAll(L).k * 1.02) settled(); return true; }
+  const L = stillLevel(), busy = hand && (hand.drag || held1); if (step < 0) { const all = fitAll(L).k;
+    /* All of it is in sight already: then it stays where it is, also when it stands a little smaller than it could. */
+    if (!hand) return L === root && k <= all * 1.02 && k > all * .9 && L.kids.every(c => { const q = rectOf(c), m = room(); return q.x >= m.l - 8 && q.y >= m.t - 8 && q.x + q.w <= W - m.r + 8 && q.y + q.h <= H - m.b + 8; }); if (L === root || busy) { handZoom(step, x, y); return true; } if (k <= fitAll(L).k * 1.02) return false; handZoom(step, x, y); if (k <= fitAll(L).k * 1.02) settled(); return true; }
   const t = busy ? null : near >= 1e9 && byKey && hot && hot.part && hot.parent === L ? {what: 'part', n: hot} : stillAt(L, x, y); if (!t) { hand ? handZoom(step, x, y) : stillCloser(L, step, x, y); return true; }
   /* Words that are being typed are kept first. */
   if (hand && hand.form) { handLeave(); return true; }

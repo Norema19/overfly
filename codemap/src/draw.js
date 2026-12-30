@@ -732,7 +732,8 @@ function chrome() {
     $('depth').textContent = ''; (db && db.ents ? ['Project', 'Database', upper(unitOf(n)), 'Field', 'Code'] : db ? ['Project', SYS[db.type].one, ...(db.grid && upper(db.unit) !== SYS[db.type].one ? [upper(db.unit)] : db.grid ? ['One ' + db.unit] : []), 'Code'] : LEVELS).forEach((l, i) => $('depth').append(el('span', {textContent: l, className: i === at ? 'on' : ''})));
   }
   /* Told from the place you are in: 100% is all of it on the screen. Told from the whole project, a deep one would read millions of percent. */
-  $('pct').textContent = Math.round(100 * k / fitAll(n).k) + '%';
+  /* A sketch grows while you draw, so there it is told from its parts: 100% is a part at its normal size, and a new part changes nothing. */
+  const unit = isSketch(n.inflow || {}) && n.lvl && n.lvl.tracks && n.lvl.tracks.unit; $('pct').textContent = Math.round(100 * (unit ? unit * k / 172 : k / fitAll(n).k)) + '%'; $('pct').title = unit ? 'How large the parts are shown. At 100% they have their normal size' : 'How large this place is shown. At 100% all of it fits the screen';
 }
 function whole(from) { remember(); hot = null; if (wide() && !$('panel').hidden) overview(); else choose(null); moveTo(from ? fit(root, 0, mid(from)) : fitAll(root)); }
 

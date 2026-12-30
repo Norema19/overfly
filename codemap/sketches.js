@@ -43,7 +43,7 @@ function check(raw, more = null) {
   const were = list(raw.refused).filter(r => r && typeof r === 'object');
   for (const [i, s] of list(raw.steps).slice(0, MOSTSTEPS).entries()) {
     const no = `step ${i + 1}`; if (!s || typeof s !== 'object') { bad(no + ' is not an object'); continue; } const from = text(String(s.from), 60), to = text(String(s.to), 60), say = text(s.say, 200), when = text(s.when, 40), lost = [from, to].find(id => !parts.has(id)), has = coded(s);
-    if (lost !== undefined) { bad(`${no} names "${lost}", which is no part. Parts: ${[...parts.keys()].join(', ')}`); continue; } if (has.length) bad(`${no} has "${has.join('", "')}". A sketch cannot name code`); if (!say && !when) bad(no + ' has no "say"');
+    if (lost !== undefined) { bad(`${no} names "${lost}", which is no part. Parts: ${[...parts.keys()].join(', ')}`); continue; } if (has.length) bad(`${no} has "${has.join('", "')}". A sketch cannot name code`); if (!say && !when) notes.push(no + ' has no words');
     const t = {from, to, ...(when ? {when} : {}), say, ...(s.later === true ? {later: true} : {}), how: 'idea', via: []}, r = were.find(r => r.from === from && r.to === to && text(r.say, 200) === say); if (r) t.refused = text(r.why, 400) || 'the code does not prove it'; out.steps.push(t);
   }
   const idle = out.parts.filter(q => !out.steps.some(s => s.from === q.id || s.to === q.id)); if (idle.length && out.steps.length) notes.push(`no step uses ${idle.map(q => '"' + q.id + '"').join(', ')}`); return out;

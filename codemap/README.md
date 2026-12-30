@@ -476,7 +476,7 @@ To let your AI draw, describe it, for example: "Use Overfly to sketch a supper c
 
 A sketch opens still, with "Edit", "Play" and "Steps" at the top left: nothing plays and the sidebar stays closed until you ask for it. The file says with `"version"` which form it has, and an older Overfly does not open a newer form.
 
-**Zooming in a sketch moves nothing.** Zoom in with the mouse on a part and it grows into a card, above a drawing that dims and stays where it is, until you can read all its words. There it stops. On a line you get the two parts at one size, with all the words between them. A part with a sketch of its own goes on growing until you are inside that. Beside the parts and lines, zooming brings the drawing nearer and opens nothing. Zoom out, press Escape or click beside the card to close it. A click on a part opens its card too, and all of this also works while you edit: there a click on the card changes its words.
+**Zooming in a sketch moves nothing.** Zoom in with the mouse on a part and it grows into a card, above a drawing that dims and stays where it is, until you can read all its words. There it stops. The percentage at the top says how large the parts are shown, so it does not change when you add one. On a line you get the two parts at one size, with all the words between them. A part with a sketch of its own goes on growing until you are inside that. Beside the parts and lines, zooming brings the drawing nearer and opens nothing. Zoom out, press Escape or click beside the card to close it. A click on a part opens its card too, and all of this also works while you edit: there a click on the card changes its words.
 
 Otherwise it works like a flow: the steps play, there are decisions, loops and people, and with `"sketch": "<other sketch>"` a part opens into a sketch of its own.
 
@@ -499,13 +499,13 @@ The first shows it on the map of the project when there is code. The second writ
 
 Press "Edit" at the top left, or E. An empty sketch is ready to draw on as soon as it opens. The toolbar stands at the top, and the line below it says what you can do next.
 
-- **A new part:** double-click where it should stand, and type its name. Or press "Part", "Person", "Database" or "Decision" in the toolbar, or drag one of them onto the page. A new part takes a free place, in line with the others when it is nearly so.
-- **A line:** point at a part and drag from one of its + signs, or from its edge, to another part. Let go on an empty place and a new part comes there, connected. A press on the + makes the next part on that side. "Line" in the toolbar does the same with two presses. Out of a decision the first line says "yes" and the second "no", which you can change.
-- **Change:** click a part or a line, and a small form comes up beside it: for a part its name, what it does, its kind and its area; for a line its words, the answer, from where to where, its place in the order, and whether it happens at a later time. You see what you type in the drawing at once. It is kept when you go on with something else.
+- **A new part:** double-click where it should stand, and type its name. On an empty page you can also press the big +. Or press "Part", "Person", "Database" or "Decision" in the toolbar, or drag one of them onto the page. A new part takes a free place, in line with the others when it is nearly so.
+- **A line:** point at a part and drag from one of its + signs, or from its edge, to another part. Let go on an empty place and a new part comes there, connected. A press on the + makes the next part on that side. "Line" in the toolbar does the same with two presses. Out of a decision the first line says "yes" and the second "no", which you can change. A line needs no words: without them it only has its number.
+- **Change:** click a part or a line, and a small form comes up where it hides the least of the drawing: for a part its name, what it does, its kind and its area; for a line its words, the answer, from where to where, its place in the order, and whether it happens at a later time. You see what you type in the drawing at once. It is kept when you go on with something else.
 - **Areas:** type a new name under "Area" to make one. A part that you drop in an area belongs to it.
 - **Take away:** "Delete" in the form, or the Delete key. The lines of a part go with it.
 - **Undo and redo:** each action is one step. Ctrl+Z and Ctrl+Y, or Cmd+Z and Shift+Cmd+Z.
-- **With the keyboard:** the arrows choose a part, typing changes its name, Ctrl+Enter (Cmd+Enter) makes the next part, connected to this one. Escape closes the form, then lets go of the part, then stops.
+- **With the keyboard:** the arrows choose a part, typing changes its name, Tab goes through its form, Ctrl+Enter (Cmd+Enter) makes the next part, connected to this one. Escape closes the form, then lets go of the part, then stops.
 
 Lines find their own way round the parts, and no part comes to lie on another. There is no free pen. Each change is written to the file of the sketch at once. When your AI or another page has changed that file in the meantime, Overfly asks which version should stay.
 
