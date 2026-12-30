@@ -292,7 +292,7 @@ const short = n => n < 10000 ? String(n) : (n / 1000).toFixed(n < 99500 ? 1 : 0)
 const hash = (s, seed = 7) => { let h = seed; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 1540483477); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
 
 /* Children drift towards what they are linked to, then each takes the nearest free place. */
-function scatter(c, pairs, fw, fh, ox = 0, oy = 0) {
+function scatter(c, pairs, fw, fh, ox = 0, oy = 0, one = 0) {
   const m = c.length, shape = shapeOf(c[0]), at = c.map((x, i) => { const r = Math.sqrt((i + .5) / m) * .5, t = i * 2.39996; return [.5 + r * Math.cos(t), .5 + r * Math.sin(t)]; });
   const index = new Map(c.map((x, i) => [x, i])), pull = pairs.filter(p => index.has(p.a) && index.has(p.b)).map(p => [index.get(p.a), index.get(p.b), Math.min(1, .35 + Math.log2(p.count) * .12)]), turns = m < 3 ? 0 : m < 120 ? 90 : m < 400 ? 24 : 6, rest = .9 / Math.sqrt(m);
   for (let t = 0; t < turns; t++) {
@@ -301,7 +301,7 @@ function scatter(c, pairs, fw, fh, ox = 0, oy = 0) {
     for (const [i, j, w] of pull) { const dx = at[j][0] - at[i][0], dy = at[j][1] - at[i][1], d = Math.hypot(dx, dy) || 1e-5, q = (d - rest) / d * w * .12; f[i][0] += dx * q; f[i][1] += dy * q; f[j][0] -= dx * q; f[j][1] -= dy * q; }
     for (let i = 0; i < m; i++) { f[i][0] += (.5 - at[i][0]) * .02; f[i][1] += (.5 - at[i][1]) * .02; const l = Math.hypot(...f[i]) || 1, s = Math.min(l, hot) / l; at[i][0] = clamp(at[i][0] + f[i][0] * s, 0, 1); at[i][1] = clamp(at[i][1] + f[i][1] * s, 0, 1); }
   }
-  let cols = Math.max(1, Math.round(Math.sqrt(m * 1.22 * fw / fh / (shape * .92)))), rows = Math.ceil(m * (m > 5 && shape === ASPECT ? 1.12 : 1) / cols); cols = Math.min(cols, m); if (shape > ASPECT) { let top = 0; for (let q = 1; q <= m && q < 40; q++) { const v = Math.min(fw / q, 3.9 * fh / Math.ceil(m / q)); if (v > top) { top = v; cols = q; } } rows = Math.ceil(m / cols); } if (shape === ASPECT && m <= 3 && fw > fh) { cols = m; rows = 1; } rows = Math.max(rows, Math.ceil(m / cols));
+  let cols = Math.max(1, Math.round(Math.sqrt(m * 1.22 * fw / fh / (shape * .92)))), rows = Math.ceil(m * (m > 5 && shape === ASPECT ? 1.12 : 1) / cols); cols = Math.min(cols, m); if (shape > ASPECT) { let top = 0; for (let q = 1; q <= m && q < 40; q++) { const v = Math.min(fw / q, 3.9 * fh / Math.ceil(m / q)); if (v > top) { top = v; cols = q; } } rows = Math.ceil(m / cols); } if (shape === ASPECT && m <= 3 && fw > fh) { cols = m; rows = 1; } rows = Math.max(rows, Math.ceil(m / cols)); if (one && fh / m > one) { cols = 1; rows = m; }
   const lo = [0, 1].map(a => Math.min(...at.map(p => p[a]))), hi = [0, 1].map(a => Math.max(...at.map(p => p[a]))), free = [];
   for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) free.push([(q + .5 + (rows > 1 && cols > 2 && shape === ASPECT ? (r % 2 ? .13 : -.13) : 0)) / cols, (r + .5) / rows]);
   const cw = fw / cols, ch = fh / rows, w = m === 1 ? Math.min(cw * .94, ch * .92 * shape) : Math.min(cw * (shape > ASPECT ? .92 : .7), ch * (shape > ASPECT ? .8 : .76) * shape), h = w / shape;
@@ -310,7 +310,7 @@ function scatter(c, pairs, fw, fh, ox = 0, oy = 0) {
     const px = m === 1 ? .5 : (at[i][0] - lo[0]) / (hi[0] - lo[0] || 1), py = (at[i][1] - lo[1]) / (hi[1] - lo[1] || 1); let best = 0, bd = 9e9;
     for (let s = 0; s < free.length; s++) { const d = ((free[s][0] - px) * fw) ** 2 + ((free[s][1] - py) * fh) ** 2; if (d < bd) { bd = d; best = s; } }
     const [sxx, syy] = free.splice(best, 1)[0], jx = (hash(c[i].id) - .5) * Math.min(cw - w, cw * .3) * .3, jy = (hash(c[i].id, 99) - .5) * Math.min(ch - h, ch * .4) * (shape > ASPECT ? .25 : .55);
-    c[i].w = w; c[i].h = h; c[i].slot = Math.min(cw, ch * 3.9); c[i].rx = ox + clamp(sxx * fw + jx, w / 2, fw - w / 2) - w / 2; c[i].ry = oy + clamp(syy * fh + jy, h / 2, fh - h / 2) - h / 2;
+    c[i].w = w; c[i].h = h; c[i].slot = Math.min(cw, ch * 3.9); const side = Math.max(w, c[i].slot * .88) / 2; /* a long name makes a tile wider than its place, up to its slot */ c[i].rx = ox + clamp(sxx * fw + jx, side, fw - side) - w / 2; c[i].ry = oy + clamp(syy * fh + jy, h / 2, fh - h / 2) - h / 2;
   }
   return [cols, rows];
 }
@@ -387,19 +387,23 @@ function lines(m, cols, links, rank, R, rest = []) {
   if (links.length <= 60) for (let t = 0; t < 3; t++) { let won = false; for (const q of cols) for (let a = 0; a + 1 < q.length; a++) for (let b = a + 1; b < Math.min(q.length, a + 4); b++) { const i = q[a], j = q[b]; [y[i], y[j]] = [y[j], y[i]]; const v = cost(); if (v < best - 1e-6) { best = v; q[a] = j; q[b] = i; won = true; } else [y[i], y[j]] = [y[j], y[i]]; } if (!won) break; }
   return y;
 }
+const SLIM = .17;
 /* A file or a type is laid out by kind: documentation, variables and loose code on the left, types and functions on the right. */
 function zones(n, fw, fh) {
   const inType = group(n) === 'type' && n.kind !== 'module', by = (name, room, test) => ({name, room, list: n.kids.filter(test)}), some = z => z.list.length;
   let side = [by('Docs', 1.5, c => c.kind === 'docs'), by(inType ? 'Declaration' : 'Other code', .6, c => c.kind === 'block')].filter(some), used = [by(n.kind === 'enum' ? 'Values' : 'Variables', .5, c => c.kind === 'variable')].filter(some);
-  let main = [by('Types', 1.6, c => group(c) === 'type'), by(inType ? 'Methods' : 'Functions', 1, c => group(c) === 'function')].filter(some);
+  /* Types and functions share one area: the mark on a part and its badge say what it is and who may use it. */
+  const types = n.kids.some(c => group(c) === 'type'), calls = inType ? 'Methods' : 'Functions', both = types && n.kids.some(c => group(c) === 'function'); let main = [by(both ? 'Types and ' + calls.toLowerCase() : types ? 'Types' : calls, types ? 1.3 : 1, c => /^(type|function)$/.test(group(c)))].filter(some);
   if (!main.length) { main = used; used = []; if (!main.length) { main = side; side = []; } }
-  main = main.flatMap(z => /^(Methods|Functions)$/.test(z.name) ? byAccess(n, z) : [z]);
-  const need = zs => zs.reduce((s, z) => s + z.room * Math.max(z.list.length, 1.2), 0), a = need(side), b = need(main), u = need(used), gap = fw * .02, tall = n.w * .034, first = side.length ? clamp(a / (a + b + u), .15, .3) : 0, last = used.length ? clamp(u / (a + b + u), .18, .4) : 0, mid = 1 - first - last; n.zones = [];
+  const need = zs => zs.reduce((s, z) => s + z.room * Math.max(z.list.length, 1.2), 0), gap = fw * .02, tall = n.w * .034, slim = (n.w * SLIM + gap) / fw;   /* no column gets narrower than "Outside" */
+  const wide = (part, most) => clamp(need(part) / (need(side) + need(main) + need(used)), slim, Math.max(slim, most));
+  if (side.length && used.length && used[0].list.length < 16 && (1 - wide(side, .3) - slim) * fw < n.w * .36) { side = [...side, ...used]; used = []; }   /* too little left for the middle: one column for both */
+  const first = side.length ? wide(side, .3) : 0, last = used.length ? Math.max(slim, Math.min(wide(used, .4), 1 - first - n.w * .36 / fw)) : 0, mid = 1 - first - last; n.zones = [];
   for (const [zs, x, w] of [[side, 0, fw * first - gap], [main, fw * first, fw * mid], [used, fw * (first + mid) + gap, fw * last - gap]]) {
     const min = zs.length > 2 ? .22 : .3, raw = zs.map(z => Math.max(min, z.room * Math.max(z.list.length, 1.2) / need(zs))), sum = raw.reduce((s, v) => s + v, 0); let y = 0;
-    zs.forEach((z, i) => { const zh = fh * raw[i] / sum, flows = zs === main && !/V/.test(z.name[0]) && z.list.length > 1; n.zones.push({name: z.name, count: z.list.length, x, y, w, h: zh, note: flows && n.pairs.some(p => z.list.includes(p.a) && z.list.includes(p.b)) ? 'left uses right' : ''}); const iw = w - gap * .8, ih = zh - tall - gap * .5, ix = x + gap * .4; if (flows) order(n, z.list, iw, ih, ix, y + tall, true); else scatter(z.list, n.pairs, iw, ih, ix, y + tall); y += zh; });
+    zs.forEach((z, i) => { const zh = fh * raw[i] / sum, flows = zs === main && !/V/.test(z.name[0]) && z.list.length > 1; n.zones.push({name: z.name, count: z.list.length, x, y, w, h: zh, note: flows && n.pairs.some(p => z.list.includes(p.a) && z.list.includes(p.b)) ? 'left uses right' : ''}); const iw = w - gap * .8, ih = zh - tall - gap * .5, ix = x + gap * .4; if (flows) order(n, z.list, iw, ih, ix, y + tall, true); else scatter(z.list, n.pairs, iw, ih, ix, y + tall, zs !== main && w < n.w * .24 ? n.w * .036 : 0); y += zh; });
   }
-  bridge(n, main.filter(z => group(z.list[0]) === 'function')); return [12, 8];
+  return [12, 8];
 }
 function place(n, x, y) {
   n.x = x; n.y = y; n.head = n === root ? 0 : n.def ? Math.min(n.h * HEAD, n.w * .13) : isSys(n) ? n.h * .13 : n.h * (n.kind === 'variable' ? .4 : HEAD); const fx = n.w * .018, fw = n.w - 2 * fx, fh = n.h - n.head - fx;
@@ -1729,7 +1733,7 @@ const openness = n => n === root ? 1 : n.kids.length || n.code ? settle(n, 'open
 const nearest = n => !n.parent.sys.some(t => t !== n && t.kids.length && Math.abs(t.x + t.w / 2 - cx) + Math.abs(t.y + t.h / 2 - cy) < Math.abs(n.x + n.w / 2 - cx) + Math.abs(n.y + n.h / 2 - cy));
 const doors = n => n.sys && n.sys.some(t => t.kids.length) ? n.kids.concat(n.sys.filter(t => t.kids.length)) : n.kids, within1 = n => n.sys && n.sys.find(t => t.kids.length && opened(t) > .5) || null;
 const tint = n => n.kind === 'system' ? hueOf(n.type) : n.deed ? hueOf(n.deed.type) : n.hub ? P.red : P.hue;
-const tall = (n, s) => CHIP > 130 && (!n.twin || n.short) && group(n) === 'function' && n.h * k > 46 * s;
+const tall = (n, s) => CHIP > 130 && (!n.twin || n.short) && /^(function|type)$/.test(group(n)) && n.h * k > 46 * s;
 /* Where a part is drawn right now. Tiles keep one size until there is room for a card. */
 function rest(n) {
   if (n.card) return restLayer(n);
@@ -1972,7 +1976,7 @@ function tile(n, q, a) {
   if (opens) { expand(q.x + q.w - 13 * s, y, 4 * s, n === hot ? tint(n) : P.dim); if (hasLine(n) && q.h > 50 * s) badges(n, q, y + 23 * s, s); else if (q.h > 50 * s) { g.fillStyle = P.dim; put(inputs(n), q.x + 28 * s, y + 18.5 * s, 10.5 * s, CODE, q.w - 38 * s); } }
   /* With more room, a folder, file or type says a little more even before it is a card. */
   const line = !opens && hasLine(n) && q.h > 50 * s; if (line) badges(n, q, y + 23 * s, s);
-  if (!opens && !line && !/variable|docs/.test(n.kind) && q.h > 50 * s) { g.fillStyle = P.dim; put(sizeOf(n) + (n.kids.length && !n.store ? ', ' + words(n.kids.length, 'part') : ''), q.x + 28 * s, y + 18.5 * s, 10.5 * s, CODE, q.w - 38 * s); if (q.h > 70 * s && n.kids.length) { g.fillStyle = P.soft; const all = insides(n), m = Math.min(all.length, Math.floor((q.h / s - 44) / 16)); for (let i = 0; i < m; i++) put(i === m - 1 && all.length > m ? 'and ' + (all.length - m + 1) + ' more' : all[i].name, q.x + 28 * s, y + (36 + i * 16) * s, 11.5 * s, TEXT, q.w - 38 * s); } }
+  if (!opens && !line && !/variable|docs/.test(n.kind) && q.h > 50 * s) { g.fillStyle = P.dim; const b = typeBadge(n, q.x + 10 * s, y + 21 * s, 16 * s), x = b ? 10 * s + b : 28 * s; g.fillStyle = P.dim; put(sizeOf(n) + (n.kids.length && !n.store ? ', ' + words(n.kids.length, 'part') : ''), q.x + x, y + (b ? 21.5 : 18.5) * s, 10.5 * s, CODE, q.w - x - 10 * s); if (q.h > 70 * s && n.kids.length) { g.fillStyle = P.soft; const all = insides(n), m = Math.min(all.length, Math.floor((q.h / s - 44) / 16)); for (let i = 0; i < m; i++) put(i === m - 1 && all.length > m ? 'and ' + (all.length - m + 1) + ' more' : all[i].name, q.x + 28 * s, y + (36 + i * 16) * s, 11.5 * s, TEXT, q.w - 38 * s); } }
   if (bars) for (let i = 0; i < 4; i++) { const h = Math.max(1, n.level[i] * 13) * s; g.fillStyle = i === n.peak ? tint(n) : P.faint; g.fillRect(q.x + q.w - (27 - i * 5) * s, y + 7 * s - h, 2.6 * s, h); }
 }
 
@@ -2668,9 +2672,13 @@ function sysCard(n, q, a) {
 /* Where a tile has only one line, the types stand at its end as icons. */
 function marksInline(n, q, y, s, draw) { const list = n.marks.length ? n.marks : n.role ? [{role: 1}] : [], m = Math.min(3, list.length), w = m * 17 * s; if (draw) for (let i = 0; i < m; i++) { const x = q.x + q.w - 8 * s - w + i * 17 * s + 8.5 * s; list[i].role ? roleMark(n.role, x - 8 * s, y - 8 * s, 16 * s) : mark3(list[i].type, x, y, 12.5 * s, hueOf(list[i].type), Math.max(.8, 1.3 * s)); } return w; }
 /* The second line of a small tile: up to three types, then how many more, and the role at the end. */
+/* What sort of type it is, as a badge: types and functions lie in one area. Gives the room it takes. */
+function typeBadge(n, x, y, h, max = 1e9, draw = true) {
+  if (group(n) !== 'type') return 0; const px = h * .55, t = kindOf(n).toLowerCase(), w = textW(t, CODEB) * px + h * .7; if (w > max) return 0; if (draw) { pill(x, y - h / 2, w, h, 3); g.strokeStyle = P.dim; g.lineWidth = 1; g.stroke(); g.fillStyle = P.soft; put(t, x + h * .35, y + .5, px, CODEB); } return w + h * .28;
+}
 const hasLine = n => !n.step && !!(n.marks && (n.marks.length || n.role));
 function badges(n, q, y, s) {
-  const h = 18 * s, x0 = q.x + 10 * s, end = q.x + q.w - 9 * s, leaf = group(n) === 'function'; let x = x0, i = 0; if (n.idle) x += badge('unused', 'unused', x, y - h / 2, h, end - x) + 5 * s; const role = n.idle ? null : n.role, keep = role ? h + 5 * s : 0;
+  const h = 18 * s, x0 = q.x + 10 * s, end = q.x + q.w - 9 * s, leaf = group(n) === 'function'; let x = x0, i = 0; x += typeBadge(n, x, y, h, (end - x) * .5); if (n.idle) x += badge('unused', 'unused', x, y - h / 2, h, end - x) + 5 * s; const role = n.idle ? null : n.role, keep = role ? h + 5 * s : 0;
   const all = leaf && n.far.size ? n.marks2 ||= [...n.marks, ...TYPES.filter(t => n.far.has(t) && !n.tally.has(t)).map(t => ({type: t, count: 1, far: true}))] : n.marks, list = only && SYS[only] ? [...all].sort((a, b) => (b.type === only) - (a.type === only)) : all, after = leaf ? list.slice(1, 3).length * (h + 5 * s) + (list.length > 3 ? 22 * s : 0) : 0;
   for (; i < list.length && i < 3; i++) {
     const m = list[i], t = leaf && SYS[m.type].side === 'in' ? n.touch.find(t => t.type === m.type) : null, route = t && t.type === 'endpoint' && m.count === 1, text = route ? (doing(t) + ' ' + clipStart(t.route || '/', CODEB, h * .55, end - keep - x - (i ? 0 : after) - h * 1.6 - textW(doing(t) + ' ', CODEB) * h * .55, true)).trim() : m.count > 1 || !leaf ? m.count : '', more = leaf && !i ? after : list.length - i > 1 && !leaf ? 22 * s : 0, free = end - keep - more - x, need = h + (text === '' ? 0 : textW(String(text), CODEB) * h * .55 + h * .3);
@@ -2768,7 +2776,7 @@ function lanesOf(chart) {
 }
 /* A long flow goes on in the next line, like text. The number of steps in a line is the one that gives them the most room. */
 function chart(n, fw, fh) {
-  const C = chartOf(n), tall = n.w * .034, held = n.kids.filter(c => !c.step), lost = C.lost, side = held.length ? clamp(.13 + held.length * .008, .15, .27) : 0, gap = side ? fw * .02 : 0, mw = fw * (1 - side) - gap, low = lost.length ? clamp(.12 + Math.ceil(lost.length / 7) * .1, .2, .4) * fh : 0, mh = fh - low - tall * 1.4, rim = fw * .01; n.zones = [];   /* rim: the parts stay off the border of their area */
+  const C = chartOf(n), tall = n.w * .034, held = n.kids.filter(c => !c.step), lost = C.lost, side = held.length ? clamp(.17 + held.length * .008, .19, .27) : 0, gap = side ? fw * .02 : 0, mw = fw * (1 - side) - gap, low = lost.length ? clamp(.12 + Math.ceil(lost.length / 7) * .1, .2, .4) * fh : 0, mh = fh - low - tall * 1.4, rim = fw * .01; n.zones = [];   /* rim: the parts stay off the border of their area */
   if (C.line.length) {
     const lane = lanesOf(C), most = Math.max(...C.rank.values()) + 1; let best = null;
     for (let c = Math.min(3, most); c <= most; c++) {
@@ -5973,20 +5981,6 @@ function lockMark(n, x, y, r, colour) {
   if (form === 'ring') { g.arc(x, y, r * .72, 0, 7); g.stroke(); return true; }
   g.arc(x, y - r * .2, r * .5, Math.PI, 0); g.stroke(); g.beginPath(); g.rect(x - r * .8, y - r * .15, r * 1.6, r * 1.15); if (a.to === 'class' && !a.habit) g.fill(); g.stroke(); return true;
 }
-/* The methods of a class, or the functions of a file: what others may use first, then what is kept inside. */
-function byAccess(n, zone) {
-  const inType = group(n) === 'type' && n.kind !== 'module', list = zone.list, promised = list.filter(c => c.promise), rest = list.filter(c => !c.promise), kept = rest.filter(keptIn), open = rest.filter(c => !keptIn(c));
-  if (list.length < 3 || n.kind === 'interface') return [zone]; const of = (name, l) => ({...zone, name, list: l}), go = kept.length && kept[0].language === 'go';
-  const out = kept.length && open.length ? [of('Open to others', open), of(go ? 'Only in this package' : inType ? 'Kept inside the class' : 'Only in this file', kept)] : rest.length ? [of(zone.name, rest)] : [];
-  if (promised.length) { if (out.length) out.push(of('To be written by subclasses', promised)); else return [zone]; } return out;
-}
-/* The areas are laid out one by one, so the main links between them are chosen here: each part that is kept inside shows who uses it most. */
-function bridge(n, zs) {
-  const at = new Map(); zs.forEach((z, i) => z.list.forEach(c => at.set(c, i))); const best = new Map();
-  for (const p of n.pairs) { const i = at.get(p.a), j = at.get(p.b); if (i === undefined || j === undefined || i === j) continue; p.main = false; const to = p.ab >= p.ba ? p.b : p.a, b = best.get(to); if (!b || p.count > b.count) best.set(to, p); }
-  for (const p of [...best.values()].sort((a, b) => b.count - a.count).slice(0, 24)) p.main = true;
-}
-
 /* -- interfaces, abstract types, and the code that carries them out */
 function buildersOf(n) {
   if (n.builders) return n.builders; const out = new Set(n.fitBy), from = t => { for (const e of t.ins) if (e.kind === 'extends') { let c = e.a; while (c && group(c) !== 'type') c = c.parent; if (c && c !== n) out.add(c); } }; from(n); for (const c of n.kids) if (c.kind === 'block') from(c); return n.builders = [...out];

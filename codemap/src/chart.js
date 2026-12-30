@@ -29,7 +29,7 @@ function lanesOf(chart) {
 }
 /* A long flow goes on in the next line, like text. The number of steps in a line is the one that gives them the most room. */
 function chart(n, fw, fh) {
-  const C = chartOf(n), tall = n.w * .034, held = n.kids.filter(c => !c.step), lost = C.lost, side = held.length ? clamp(.13 + held.length * .008, .15, .27) : 0, gap = side ? fw * .02 : 0, mw = fw * (1 - side) - gap, low = lost.length ? clamp(.12 + Math.ceil(lost.length / 7) * .1, .2, .4) * fh : 0, mh = fh - low - tall * 1.4, rim = fw * .01; n.zones = [];   /* rim: the parts stay off the border of their area */
+  const C = chartOf(n), tall = n.w * .034, held = n.kids.filter(c => !c.step), lost = C.lost, side = held.length ? clamp(.17 + held.length * .008, .19, .27) : 0, gap = side ? fw * .02 : 0, mw = fw * (1 - side) - gap, low = lost.length ? clamp(.12 + Math.ceil(lost.length / 7) * .1, .2, .4) * fh : 0, mh = fh - low - tall * 1.4, rim = fw * .01; n.zones = [];   /* rim: the parts stay off the border of their area */
   if (C.line.length) {
     const lane = lanesOf(C), most = Math.max(...C.rank.values()) + 1; let best = null;
     for (let c = Math.min(3, most); c <= most; c++) {

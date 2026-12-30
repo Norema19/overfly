@@ -84,7 +84,7 @@ What you switch on, such as a route, shows at the top with a cross to switch it 
 Every type, function and variable says who may use it. The map follows the rules of each language, also where nothing is written: a Java method without a word is for its package, a C# or Apex one is private, and in Go the capital letter decides.
 
 - **On a tile:** a full lock is for its own class only. An open-faced lock is for its subclasses too. A ring is for its file, package or module. No mark means that everyone may use it.
-- **Inside a class or a file:** the functions lie in areas. "Open to others" comes first, then what is "Kept inside the class" (or "Only in this file", "Only in this package"), then what is "To be written by subclasses".
+- **Inside a class or a file:** types and functions share one area. The mark says who may use a part, a badge says what sort of type it is, and a dashed mark is for a method that subclasses write.
 - **On a card and in the sidebar:** the word and what it means, such as "protected: its package, and subclasses". The sidebar also says when the class around it is narrower than the part itself.
 - **A custom is not a rule:** `_name` in Python and JavaScript reads "private by custom", since the language stops no one.
 

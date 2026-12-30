@@ -41,7 +41,7 @@ const openness = n => n === root ? 1 : n.kids.length || n.code ? settle(n, 'open
 const nearest = n => !n.parent.sys.some(t => t !== n && t.kids.length && Math.abs(t.x + t.w / 2 - cx) + Math.abs(t.y + t.h / 2 - cy) < Math.abs(n.x + n.w / 2 - cx) + Math.abs(n.y + n.h / 2 - cy));
 const doors = n => n.sys && n.sys.some(t => t.kids.length) ? n.kids.concat(n.sys.filter(t => t.kids.length)) : n.kids, within1 = n => n.sys && n.sys.find(t => t.kids.length && opened(t) > .5) || null;
 const tint = n => n.kind === 'system' ? hueOf(n.type) : n.deed ? hueOf(n.deed.type) : n.hub ? P.red : P.hue;
-const tall = (n, s) => CHIP > 130 && (!n.twin || n.short) && group(n) === 'function' && n.h * k > 46 * s;
+const tall = (n, s) => CHIP > 130 && (!n.twin || n.short) && /^(function|type)$/.test(group(n)) && n.h * k > 46 * s;
 /* Where a part is drawn right now. Tiles keep one size until there is room for a card. */
 function rest(n) {
   if (n.card) return restLayer(n);
@@ -284,7 +284,7 @@ function tile(n, q, a) {
   if (opens) { expand(q.x + q.w - 13 * s, y, 4 * s, n === hot ? tint(n) : P.dim); if (hasLine(n) && q.h > 50 * s) badges(n, q, y + 23 * s, s); else if (q.h > 50 * s) { g.fillStyle = P.dim; put(inputs(n), q.x + 28 * s, y + 18.5 * s, 10.5 * s, CODE, q.w - 38 * s); } }
   /* With more room, a folder, file or type says a little more even before it is a card. */
   const line = !opens && hasLine(n) && q.h > 50 * s; if (line) badges(n, q, y + 23 * s, s);
-  if (!opens && !line && !/variable|docs/.test(n.kind) && q.h > 50 * s) { g.fillStyle = P.dim; put(sizeOf(n) + (n.kids.length && !n.store ? ', ' + words(n.kids.length, 'part') : ''), q.x + 28 * s, y + 18.5 * s, 10.5 * s, CODE, q.w - 38 * s); if (q.h > 70 * s && n.kids.length) { g.fillStyle = P.soft; const all = insides(n), m = Math.min(all.length, Math.floor((q.h / s - 44) / 16)); for (let i = 0; i < m; i++) put(i === m - 1 && all.length > m ? 'and ' + (all.length - m + 1) + ' more' : all[i].name, q.x + 28 * s, y + (36 + i * 16) * s, 11.5 * s, TEXT, q.w - 38 * s); } }
+  if (!opens && !line && !/variable|docs/.test(n.kind) && q.h > 50 * s) { g.fillStyle = P.dim; const b = typeBadge(n, q.x + 10 * s, y + 21 * s, 16 * s), x = b ? 10 * s + b : 28 * s; g.fillStyle = P.dim; put(sizeOf(n) + (n.kids.length && !n.store ? ', ' + words(n.kids.length, 'part') : ''), q.x + x, y + (b ? 21.5 : 18.5) * s, 10.5 * s, CODE, q.w - x - 10 * s); if (q.h > 70 * s && n.kids.length) { g.fillStyle = P.soft; const all = insides(n), m = Math.min(all.length, Math.floor((q.h / s - 44) / 16)); for (let i = 0; i < m; i++) put(i === m - 1 && all.length > m ? 'and ' + (all.length - m + 1) + ' more' : all[i].name, q.x + 28 * s, y + (36 + i * 16) * s, 11.5 * s, TEXT, q.w - 38 * s); } }
   if (bars) for (let i = 0; i < 4; i++) { const h = Math.max(1, n.level[i] * 13) * s; g.fillStyle = i === n.peak ? tint(n) : P.faint; g.fillRect(q.x + q.w - (27 - i * 5) * s, y + 7 * s - h, 2.6 * s, h); }
 }
 

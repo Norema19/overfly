@@ -38,20 +38,6 @@ function lockMark(n, x, y, r, colour) {
   if (form === 'ring') { g.arc(x, y, r * .72, 0, 7); g.stroke(); return true; }
   g.arc(x, y - r * .2, r * .5, Math.PI, 0); g.stroke(); g.beginPath(); g.rect(x - r * .8, y - r * .15, r * 1.6, r * 1.15); if (a.to === 'class' && !a.habit) g.fill(); g.stroke(); return true;
 }
-/* The methods of a class, or the functions of a file: what others may use first, then what is kept inside. */
-function byAccess(n, zone) {
-  const inType = group(n) === 'type' && n.kind !== 'module', list = zone.list, promised = list.filter(c => c.promise), rest = list.filter(c => !c.promise), kept = rest.filter(keptIn), open = rest.filter(c => !keptIn(c));
-  if (list.length < 3 || n.kind === 'interface') return [zone]; const of = (name, l) => ({...zone, name, list: l}), go = kept.length && kept[0].language === 'go';
-  const out = kept.length && open.length ? [of('Open to others', open), of(go ? 'Only in this package' : inType ? 'Kept inside the class' : 'Only in this file', kept)] : rest.length ? [of(zone.name, rest)] : [];
-  if (promised.length) { if (out.length) out.push(of('To be written by subclasses', promised)); else return [zone]; } return out;
-}
-/* The areas are laid out one by one, so the main links between them are chosen here: each part that is kept inside shows who uses it most. */
-function bridge(n, zs) {
-  const at = new Map(); zs.forEach((z, i) => z.list.forEach(c => at.set(c, i))); const best = new Map();
-  for (const p of n.pairs) { const i = at.get(p.a), j = at.get(p.b); if (i === undefined || j === undefined || i === j) continue; p.main = false; const to = p.ab >= p.ba ? p.b : p.a, b = best.get(to); if (!b || p.count > b.count) best.set(to, p); }
-  for (const p of [...best.values()].sort((a, b) => b.count - a.count).slice(0, 24)) p.main = true;
-}
-
 /* -- interfaces, abstract types, and the code that carries them out */
 function buildersOf(n) {
   if (n.builders) return n.builders; const out = new Set(n.fitBy), from = t => { for (const e of t.ins) if (e.kind === 'extends') { let c = e.a; while (c && group(c) !== 'type') c = c.parent; if (c && c !== n) out.add(c); } }; from(n); for (const c of n.kids) if (c.kind === 'block') from(c); return n.builders = [...out];

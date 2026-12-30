@@ -161,9 +161,13 @@ function sysCard(n, q, a) {
 /* Where a tile has only one line, the types stand at its end as icons. */
 function marksInline(n, q, y, s, draw) { const list = n.marks.length ? n.marks : n.role ? [{role: 1}] : [], m = Math.min(3, list.length), w = m * 17 * s; if (draw) for (let i = 0; i < m; i++) { const x = q.x + q.w - 8 * s - w + i * 17 * s + 8.5 * s; list[i].role ? roleMark(n.role, x - 8 * s, y - 8 * s, 16 * s) : mark3(list[i].type, x, y, 12.5 * s, hueOf(list[i].type), Math.max(.8, 1.3 * s)); } return w; }
 /* The second line of a small tile: up to three types, then how many more, and the role at the end. */
+/* What sort of type it is, as a badge: types and functions lie in one area. Gives the room it takes. */
+function typeBadge(n, x, y, h, max = 1e9, draw = true) {
+  if (group(n) !== 'type') return 0; const px = h * .55, t = kindOf(n).toLowerCase(), w = textW(t, CODEB) * px + h * .7; if (w > max) return 0; if (draw) { pill(x, y - h / 2, w, h, 3); g.strokeStyle = P.dim; g.lineWidth = 1; g.stroke(); g.fillStyle = P.soft; put(t, x + h * .35, y + .5, px, CODEB); } return w + h * .28;
+}
 const hasLine = n => !n.step && !!(n.marks && (n.marks.length || n.role));
 function badges(n, q, y, s) {
-  const h = 18 * s, x0 = q.x + 10 * s, end = q.x + q.w - 9 * s, leaf = group(n) === 'function'; let x = x0, i = 0; if (n.idle) x += badge('unused', 'unused', x, y - h / 2, h, end - x) + 5 * s; const role = n.idle ? null : n.role, keep = role ? h + 5 * s : 0;
+  const h = 18 * s, x0 = q.x + 10 * s, end = q.x + q.w - 9 * s, leaf = group(n) === 'function'; let x = x0, i = 0; x += typeBadge(n, x, y, h, (end - x) * .5); if (n.idle) x += badge('unused', 'unused', x, y - h / 2, h, end - x) + 5 * s; const role = n.idle ? null : n.role, keep = role ? h + 5 * s : 0;
   const all = leaf && n.far.size ? n.marks2 ||= [...n.marks, ...TYPES.filter(t => n.far.has(t) && !n.tally.has(t)).map(t => ({type: t, count: 1, far: true}))] : n.marks, list = only && SYS[only] ? [...all].sort((a, b) => (b.type === only) - (a.type === only)) : all, after = leaf ? list.slice(1, 3).length * (h + 5 * s) + (list.length > 3 ? 22 * s : 0) : 0;
   for (; i < list.length && i < 3; i++) {
     const m = list[i], t = leaf && SYS[m.type].side === 'in' ? n.touch.find(t => t.type === m.type) : null, route = t && t.type === 'endpoint' && m.count === 1, text = route ? (doing(t) + ' ' + clipStart(t.route || '/', CODEB, h * .55, end - keep - x - (i ? 0 : after) - h * 1.6 - textW(doing(t) + ' ', CODEB) * h * .55, true)).trim() : m.count > 1 || !leaf ? m.count : '', more = leaf && !i ? after : list.length - i > 1 && !leaf ? 22 * s : 0, free = end - keep - more - x, need = h + (text === '' ? 0 : textW(String(text), CODEB) * h * .55 + h * .3);
