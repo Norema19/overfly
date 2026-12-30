@@ -91,7 +91,7 @@ function deepen(t) { const h = Math.max(t.h * 1.01, t.w * clamp(root.h / root.w,
 /* Fill a tile with its tables. The tiles at the top are filled when the map is loaded, the others when you go in. */
 function furnish(t) {
   if (!t.ents || t.kids.length) return; const top = t.parent === root, langs = p => { const f = N.get(p); return f ? f.language : p.split('.').pop(); }, {nodes: list, edges, unit} = modelMap(t.ents, langs, top ? '' : t.id + ' '), at = new Map(), was = ASPECT;
-  t.unit = unit; t.nativeKind = 'database'; t.outs = []; t.ins = []; t.wired = []; const blank = {pairs: [], sys: [], wired: [], touch: [], marks: [], level: [0, 0, 0, 0, 0], raw: [0, 0, 0, 0, 0], fanin: 0, fans: new Set(), uses: new Set(), usedBy: new Set(), reach: new Set(), testy: false};
+  t.unit = unit; t.nativeKind = 'database'; t.outs = []; t.ins = []; t.wired = []; const blank = {pairs: [], sys: [], wired: [], touch: [], marks: [], level: [0, 0, 0, 0, 0], raw: [0, 0, 0, 0, 0], fanin: 0, fans: new Set(), uses: new Set(), usedBy: new Set(), reach: new Set(), testy: false, keepsOf: [], swaps: [], fitsTo: [], keptBy: [], swappedBy: [], fitBy: []};
   for (const r of list) {
     const u = r.twin, n = Object.assign(u ? {kind: u.kind, nativeKind: u.nativeKind, name: u.name, language: u.language, path: u.path, range: u.range, loc: u.loc, signature: u.signature, summary: u.summary, raw: u.raw, level: u.level, peak: u.peak} : {}, r); for (const key in blank) n[key] ??= blank[key];
     Object.assign(n, {store: t, seq: nextSeq++, kids: [], outs: [], ins: [], tally: new Map(), far: new Set(), roles: new Map()}); n.all = n.kids; at.set(n.id, n);

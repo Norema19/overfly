@@ -317,7 +317,8 @@ class Mapper {
     const n = it.at, b = def.body, text = this.files[path]; let from = n.startIndex;
     if (L.id === 'csharp' && /^record/.test(n.text) && !text.startsWith('record', from)) from -= text.slice(0, from).match(/((public|internal|private|protected|sealed|abstract|partial)\s*)*$/)[0].length;   /* see sharp() */
     const s = b && b.id !== n.id && b.startIndex > n.startIndex ? text.slice(from, b.startIndex) : text.slice(from, n.endIndex).split('\n')[0];
-    return squash(s).replace(/\s*(=>|[{:=])$/, '').slice(0, 400);
+    /* Forms, mocks and checks read the inputs from here, so a head with a body stays whole. The limit is only there for generated code. */
+    return squash(s).replace(/\s*(=>|[{:=])$/, '').slice(0, b ? 20000 : 400);
   }
 
   /* Go methods, Rust impls, Swift extensions and C++ definitions join their type when it is in the same file. */

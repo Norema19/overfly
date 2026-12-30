@@ -65,12 +65,12 @@ function pairRuns(A, ca, B, cb) {
   const run = {pair: [A, B], calls, moments, tops, splits: [], names: [], events: [], language: A.language, command: '', failed: null, first: calls[0]}, touched = run.touched = new Set(), sides = run.sides = [new Set(), new Set()];
   for (const c of calls) for (let n = c.n; n; n = n.parent) { touched.add(n); if (c.a) sides[0].add(n); if (c.b) sides[1].add(n); }
   /* The story starts at the first function that both ran. */
-  if (!ca) run.first = calls.find(c => c.a === A.first && c.b) || calls.find(c => c.b === B.first && c.a) || calls.find(c => !c.mod && c.a && c.b && group(c.n) === 'function') || calls[0];
+  if (!ca || ca.mod) run.first = calls.find(c => c.a === A.first && c.b) || calls.find(c => c.b === B.first && c.a) || calls.find(c => !c.mod && c.a && c.b && group(c.n) === 'function') || calls[0];
   /* An error that comes up from a call inside, or a second stop on the line that already split, is not a split of its own. */
   const passes = s => [0, 1].some(i => { const me = s.c['ab'[i]], line = i ? s.b : s.a; return line === null && me.how === 'x' && s.c.kids.some(k => k.a && k.b && k['ab'[i]].how === 'x' && k.m0 > s.m && s.c.own.every(m => m <= s.m || m > k.m0 || moments[m]['ab'[i]] < 0)); });
   const called = new Set(splits.filter(s => s.kind === 'call').map(s => s.c.id + ':' + s.line)), twice = s => s.kind === 'line' && (s.a === s.line || s.b === s.line) && called.has(s.c.id + ':' + s.line), real = splits.filter(s => !passes(s) && !twice(s));
   /* A loop comes by the same split many times: that is one split, with how often. */
-  const seen = new Map(); for (const s of real.sort((x, y) => x.m - y.m)) { if (s.c.mod) continue; const key = callKey(s.c) + '|' + s.line + '|' + s.kind + '|' + s.a + '|' + s.b, had = seen.get(key); if (had) had.times.push(s.m); else { s.times = [s.m]; seen.set(key, s); run.splits.push(s); } }
+  const seen = new Map(); for (const s of real.sort((x, y) => x.m - y.m)) { if (s.c.mod && !(ca && s.c === calls[0])) continue; const key = callKey(s.c) + '|' + s.line + '|' + s.kind + '|' + s.a + '|' + s.b, had = seen.get(key); if (had) had.times.push(s.m); else { s.times = [s.m]; seen.set(key, s); run.splits.push(s); } }
   run.stops = new Set(run.splits.map(s => s.m));
   for (const c of calls) { let r; Object.defineProperty(c, 'read', {get: () => r || (r = pairRead(c, A, B))}); }
   run.mockedAt = new Set([...(A.mockedAt || []), ...(B.mockedAt || [])]); run.said = pairNames(run); return run;
@@ -152,8 +152,19 @@ function difTable(rows, max = 12) {
 function pairable(A, B) {
   if (A === B || A.read || B.read || A.pair || B.pair || !(A.events || []).length || !(B.events || []).length) return null; if (!A.calls) readKeep(A); if (!B.calls) readKeep(B);
   const same = (x, y) => callKey(x) === callKey(y); let a = A.first, b = B.first;
-  if (!same(a, b)) { const sizes = new Map(); for (const c of B.calls) if (!c.mod && !c.again && group(c.n) === 'function') { const k2 = callKey(c); if (!sizes.has(k2)) sizes.set(k2, c); } a = null; for (const c of A.calls) if (!c.mod && !c.again && sizes.has(callKey(c)) && (!a || c.m1 - c.m0 > a.m1 - a.m0)) a = c; if (!a) return null; b = sizes.get(callKey(a)); }
-  while (a.up && b.up && !a.up.mod && !b.up.mod && same(a.up, b.up)) { a = a.up; b = b.up; } return [a, b];
+  if (!same(a, b)) { const shared = own => { const sizes = new Map(); let best = null; for (const c of B.calls) if (!c.mod && !c.again && group(c.n) === 'function' && !(own && loading(c))) { const k2 = callKey(c); if (!sizes.has(k2)) sizes.set(k2, c); } for (const c of A.calls) if (!c.mod && !c.again && sizes.has(callKey(c)) && !(own && loading(c)) && (!best || c.m1 - c.m0 > best.m1 - best.m0)) best = c; return best && [best, sizes.get(callKey(best))]; };
+    const two = shared(true) || shared(false); if (!two) return null; [a, b] = two; }
+  while (a.up && b.up && !a.up.mod && !b.up.mod && same(a.up, b.up)) { a = a.up; b = b.up; }
+  /* A script that does more than call one function is compared from its first line. */
+  const pa = A.program, pb = B.program, lines = (c, run) => c.own.map(m => run.moments[m].line).join(), more = c => c.kids.filter(k => !k.mod).length > 1;
+  if (pa && pb && a.up === pa && b.up === pb && same(pa, pb) && (more(pa) || more(pb) || lines(pa, A) !== lines(pb, B))) return [pa, pb]; return [a, b];
+}
+/* Whether a call was made while a file was loaded by another one. */
+const loading = k => { for (let u = k.up; u; u = u.up) if (u.mod && u !== k.run.program) return true; return false; };
+/* Whether the runs did more than what stands side by side, apart from loading files: then "the same path" is not said about all of it. */
+function pairPart(run) {
+  const c = run.calls[0]; if (!c.a || !c.b || run.pair.some(r => r.call || r.steps)) return false;
+  return [c.a, c.b].some((x, i) => run.pair[i].calls.some(k => !k.mod && !k.again && k.m1 - k.m0 > 2 && (k.m0 > x.m1 || k.m1 < x.m0) && !loading(k)));
 }
 function readKeep(run) { const was = R; readRun(run); R = was; }
 function pairShow(A, ca, B, cb) {
@@ -187,7 +198,7 @@ function pairPrint() { if (R.print) return R.print; const all = R.pair.map(p => 
 function pairAll(card) {
   const c = R.calls[0], first = R.first, box = el('div', {className: 'all'}), h = t => box.append(el('h3', {textContent: t})), note = t => box.append(el('p', {className: 'like say', textContent: t})), it = trialIs(R);
   if (it) bothHead(box); if (first.a && first.b && (!it || pairArgs(first).length)) { const d = pairArgs(first), cmd = !R.pair[0].call && !R.pair[1].call && R.pair[0].command !== R.pair[1].command; h('What went into ' + rname(first)); if (d.length) box.append(...difTable(d)); else { note(cmd ? 'The same values. The commands differ:' : 'The same values in both.'); if (cmd) box.append(el('p', {className: 'like'}, ...twoVals(...R.said))); }; }
-  h(R.splits.length ? 'Where the paths split' : 'The paths'); const alone = it && !R.splits.length && bothPaths(); if (alone) box.append(...alone); else if (!R.splits.length) note('Both take exactly the same path: the same lines, in the same order.'); R.splits.slice(0, 60).forEach((s, i) => box.append(splitBox(s, i + 1, () => pairGo(s)))); if (R.splits.length > 60) note('and ' + (R.splits.length - 60) + ' more');
+  h(R.splits.length ? 'Where the paths split' : 'The paths'); const alone = it && !R.splits.length && bothPaths(); if (alone) box.append(...alone); else if (!R.splits.length) note(it ? 'Both take exactly the same path: the same lines, in the same order.' : 'Both take exactly the same path through ' + rname(c) + ': the same lines, in the same order.' + (pairPart(R) ? ' Only this was compared, not what each run did around it.' : '')); R.splits.slice(0, 60).forEach((s, i) => box.append(splitBox(s, i + 1, () => pairGo(s)))); if (R.splits.length > 60) note('and ' + (R.splits.length - 60) + ' more');
   if (it) bothGaveBox(box);
   /* What a flow comes to is what its last step gave. */
   const last = R.pair.every(r => r.steps) && R.calls.filter(q => q.a && q.b && R.pair[0].steps.includes(q.a) && R.pair[1].steps.includes(q.b)).pop() || first;

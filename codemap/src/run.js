@@ -203,11 +203,15 @@ function readRun(run) {
   Object.assign(run, {calls, moments, tops, touched, names}); run.mockedAt = new Set(calls.filter(c => c.mock && !c.lib).map(c => c.n)); ownRead(run);
   /* Where the story starts: the test when there is one, or else the first function the program itself calls. */
   const test = /pytest|unittest|nose/.test(run.command || '') && calls.find(c => !c.mod && /^test|\.test/.test(c.name) && /(^|\/)(test_[^/]*|[^/]*_test)\.py$|(^|\/)tests?\//.test(c.path)) || run.language === 'rust' && calls.find(c => rustTest(c.n)) || run.language === 'java' && calls.find(c => /(^|\/)src\/test\/|Tests?\.(java|kt)$|IT\.java$/.test(c.path) && !/\.(constructor|static)$/.test(c.name)) || run.language === 'javascript' && calls.find(c => !c.mod && (!c.up || c.up.mod) && /\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(tests?|__tests__)\//.test(c.path));
-  let first = test || calls.find(c => !c.mod && c.up && c.up.mod && group(c.n) === 'function' && c.m1 - c.m0 > 2) || calls.find(c => !c.mod && group(c.n) === 'function') || calls.find(c => !c.mod) || calls[0];
+  /* What runs while files are loaded is not the story yet. The program's own file is the last one that no other file loaded; without one, such as
+     for an installed command, it is what runs outside of every file. */
+  const main = stacks.get(0), files = tops.filter(c => c.mod && c.thread === main), own0 = files[files.length - 1] || null, big = c => !c.mod && group(c.n) === 'function' && c.m1 - c.m0 > 2;
+  const begin = own0 && own0.kids.find(big) || tops.find(c => c.thread === main && big(c)) || own0 && own0.kids.find(c => !c.mod && group(c.n) === 'function');
+  let first = test || begin || calls.find(c => !c.mod && c.up && c.up.mod && group(c.n) === 'function' && c.m1 - c.m0 > 2) || calls.find(c => !c.mod && group(c.n) === 'function') || calls.find(c => !c.mod) || calls[0];
   const asked = run.call && calls.find(c => !c.mod && c.n.id === run.call.file + '#' + run.call.qualname); if (asked) first = asked; const own1 = run.steps && run.steps.find(Boolean); if (own1) first = own1;
   /* A function that only hands on to one other is a wrapper: the story starts where the work divides. */
   for (let i = 0; i < 6 && !test && !asked && !own1; i++) { const real = first.kids.filter(k => !k.mod); if (real.length !== 1 || real[0].m1 - real[0].m0 < 20) break; first = real[0]; }
-  run.first = first;
+  run.first = first; run.program = !test && !asked && !own1 ? own0 : null;
   /* Where an error started: the deepest step of the last error that nothing caught on its way up. */
   const isQuit = c => rval(c.ret) && rval(c.ret)['~'] === 'SystemExit', lost = calls.filter(c => c.how === 'x' && !isQuit(c) && !(c.said && c.said.ok) && !(c.up && c.up.how === 'x' && c.up.m1 <= c.m1 + 1)); let f = lost[lost.length - 1];
   while (f) { const k = [...f.kids].reverse().find(k => k.how === 'x' && k.m1 >= f.m1 - 1); if (!k) break; f = k; } run.failed = f || null;

@@ -83,7 +83,7 @@ const isNote = (s, language) => /^(\/\/|\/\*|\*(\s|\/|$)|--\s|<!--|"""|''')/.tes
 
 /* What one claim comes to. Gives {says, at, line, text} in Overfly's own words, or {no} with the reason. `flows` are the drawings, already checked. */
 function look(raw, F, flows) {
-  const p = object(raw); if (!p) return {no: 'it is not an object'}; const line = Number.isInteger(p.line) && p.line > 0 ? p.line : 0, was = typeof p.text === 'string' ? p.text : null, does = text(p.does, 20);
+  const p = object(raw); if (!p) return {no: 'it is not an object'}; const line = Number.isInteger(p.line) && p.line > 0 ? p.line : 0, was = typeof p.text === 'string' ? p.text : typeof p.goal === 'string' ? '' : null, does = text(p.does, 20);
   if (does && !/^(reads|writes|deletes)$/.test(does)) return {no: `"does" is reads, writes or deletes, not "${does}"`}; const fits = l => !does || (l.op || '').includes(does);
   if (p.flow !== undefined) {
     const key = text(p.flow, 60), d = flows.find(d => d.key === key), step = Number.isInteger(p.step) ? p.step : 0; if (!d) return {no: `there is no flow "${key}"${flows.length ? '. There are: ' + flows.map(d => d.key).slice(0, 12).join(', ') : ''}`}; if (d.problems.length) return {no: `the flow "${key}" has something to repair first: ${d.problems[0]}`};
@@ -108,16 +108,19 @@ function look(raw, F, flows) {
 
   function leads() {
     const kind = text(p.from).match(KINDS); if (kind && D.ENTER.includes(kind[1])) {
-      const to = place(F, p.to); if (to.no) return to; if (to.table) return {no: 'a table is not set off by anything. Name the code'}; const want = kind[2] || kind[3] || '', all = F.comesIn(kind[1], F.all(to.id)), hit = all.filter(([, e]) => !want || e.detail === want || e.system === want), [id, e] = (was === null ? hit.find(([, e]) => !line || e.line === line) : hit.find(([id, e]) => F.text(id, e.line) === was) || hit[0]) || [];
-      if (!id) return {no: `${short(to.id)} does not answer to ${text(p.from)}${all.length ? `. It does to: ${[...new Set(all.map(([, e]) => `${kind[1]} "${e.detail || e.system}"`))].slice(0, 6).join(', ')}` : ''}`}; return {kind: 'link', at: id, line: e.line || (F.byId.get(id).range || {}).startLine || 0, text: F.text(id, e.line), to: id, says: kind[1] === 'person' ? `${bare(id)} takes in what a person does: ${e.detail}` : `${bare(id)} answers to the ${kind[1]} ${e.detail || e.system}`};
+      const to = place(F, p.to); if (to.no) return to; if (to.table) return {no: 'a table is not set off by anything. Name the code'}; const want = kind[2] || kind[3] || '', all = F.comesIn(kind[1], F.all(to.id)), hit = all.filter(([, e]) => !want || e.detail === want || e.system === want), [id, e] = (was === null ? hit.find(([id, e]) => !line || (e.line || startOf(id)) === line) : hit.find(([id, e]) => F.text(id, e.line) === was) || hit[0]) || [];
+      if (!id) return {no: `${short(to.id)} does not answer to ${text(p.from)}${all.length ? `. It does to: ${[...new Set(all.map(([, e]) => `${kind[1]} "${e.detail || e.system}"`))].slice(0, 6).join(', ')}` : ''}`}; return {kind: 'link', at: id, line: e.line || startOf(id), text: F.text(id, e.line), to: id, says: kind[1] === 'person' ? `${bare(id)} takes in what a person does: ${e.detail}` : `${bare(id)} answers to the ${kind[1]} ${e.detail || e.system}`};
     }
     const a = place(F, p.from), b = place(F, p.to, true); if (a.no || b.no) return {no: a.no || b.no}; if (a.table || !F.byId.has(a.id)) return {no: `${short(a.id)} sets nothing off by itself. Turn the claim round: which code reads it?`}; const S = new Set(F.all(a.id)), T = new Set(b.table || !F.byId.has(b.id) ? [b.id] : F.all(b.id)); if ([...S].some(x => T.has(x))) return {no: `${short(a.id)} and ${short(b.id)} hold the same code. Use "holds"`};
     const at = p.at === undefined ? null : place(F, p.at); if (at && at.no) { if (was === null) return at; } const o = {goal: typeof p.goal === 'string' ? p.goal : undefined}, last = w => w[w.length - 1].l; if (at && !at.no) o.at = at.id; if (line && was === null) o.line = line;
     let ways = D.waysTo(F, S, T, {...o, all: !!does || was !== null}).filter(w => fits(last(w))); if (!ways.length && was !== null) ways = D.waysTo(F, S, T, {all: true}).filter(w => fits(last(w))); if (!ways.length) return {no: D.waysTo(F, S, T, {...o, all: true}).length ? `${short(a.id)} leads to ${short(b.id)}, but nothing there ${does} it` : D.whyNot(F, S, T, o)};
     /* A claim that was kept stays with its line as long as that is there. The claim itself is asked again every time. */
     let w = ways[0], on = line && w[0].l.lines.includes(line) ? line : w[0].l.lines[0]; if (was !== null) { const near = ways.flatMap(w => w[0].l.lines.map(l => ({w, l}))).filter(x => F.text(x.w[0].id, x.l) === was).sort((x, y) => Math.abs(x.l - line) - Math.abs(y.l - line))[0]; if (near) { w = near.w; on = near.l; } }
-    const l = last(w), id = w[0].id, via = w.slice(1).map(x => bare(x.id)), now = F.text(id, on); return {kind: 'link', at: id, line: on || (F.byId.get(id).range || {}).startLine || 0, text: now, to: l.to, goal: l.to, ...(was !== null && was !== now ? {changed: was} : {}), says: via.length ? `${short(owner(id))} leads to ${goal(l)}, through ${list1(via)}` : `${short(owner(id))} ${calls(l)} ${goal(l)}`};
+    const l = last(w), id = w[0].id, via = w.slice(1).map(x => bare(x.id)), now = F.text(id, on); return {kind: 'link', at: id, line: on || startOf(id), text: now, to: l.to, goal: l.to, ...(was && was !== now ? {changed: was} : {}), says: via.length ? `${short(owner(id))} leads to ${goal(l)}, through ${list1(via)}` : `${short(owner(id))} ${calls(l)} ${goal(l)}`};
   }
+  /* A link to a table can be known without a line. It is shown at the start of the function, and that is not a line that has to prove it later:
+     such a claim is kept with "goal" and without "text". */
+  function startOf(id) { return (F.byId.get(id).range || {}).startLine || 0; }
   function goal(l) { return /^kind /.test(l.to) ? short(l.to) + (l.detail && l.detail !== short(l.to) ? ' ' + l.detail : '') : short(l.to); }
   function owner(id) { let n = F.byId.get(id); while (n && /#L\d+/.test(n.id) && n.parent) n = F.byId.get(n.parent); return n ? n.id : id; }
   function only() {

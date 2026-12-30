@@ -569,6 +569,7 @@ What to know about mocks:
 - Play goes on by itself to the end. At a split it stays longer, and the map says which way each run goes. It passes quickly over what is the same in both, and ends on the list of everything that differs. Pause or the space bar holds it.
 - On the map, a part that only one run went into carries its letter.
 - `--compare` makes a page that opens this way, on its last two runs: `overfly shop --compare --run "python -m shop mug=5 --member" --run "python -m shop mug=5"`.
+- Two runs of the same script are compared from what the script does itself, not from what runs while files load. Two commands that begin in different places are compared in the largest function that both ran. The card then says that only this function was compared.
 - Lines are matched by their order, so in a long loop with a different number of rounds, a round of A can stand above another round of B.
 
 What to know:
