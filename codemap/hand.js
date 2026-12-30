@@ -2,7 +2,8 @@
 /* Drawings that a person changes by hand in the page: where the boxes stand, and the words. What a drawing claims about the code is never
    touched here: not who a step goes from and to, not its answer in a flow, not its line. So a step stays exactly as proven as it was. The words are
    another matter, no line proves those. When someone changes the words of a flow, states or a sequence, the file keeps in "was" what they were
-   before, and the page says next to the step that they were changed. A sketch proves nothing, so there it needs no such mark. */
+   before, and the page says next to the step that they were changed. A sketch proves nothing, so there it needs no such mark, and there a person can
+   change everything: add and remove parts and steps, and say what goes where. See `whole`. */
 const text = (v, most = 400) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, most) : '', list = v => Array.isArray(v) ? v : [], isOne = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const MOST = {title: 120, about: 400, name: 60, say: 200, when: 40, area: 40}, FAR = 1000;
 class Refused extends Error {}
@@ -43,7 +44,7 @@ function change(raw, q) {
   const out = JSON.parse(JSON.stringify(raw)), marks = out.type !== 'sketch', gone = what => { throw new Refused(`${what} is different in the file by now. Nothing was written. Reload the page to see the drawing as it is.`); };
   const put = (o, fields, was) => { if (!isOne(q.seen)) throw new Refused('It does not say what the words were.'); for (const f of fields) if (text(o[f], MOST[f]) !== text(q.seen[f], MOST[f])) gone('This');
     for (const f of fields) { if (typeof q[f] !== 'string') continue; const v = text(q[f], MOST[f]), old = text(o[f], MOST[f]); if (v === old) continue; if (was) { const w = isOne(o.was) ? o.was : {}; if (typeof w[f] !== 'string') w[f] = old; else if (text(w[f], MOST[f]) === v) delete w[f]; if (Object.keys(w).length) o.was = w; else delete o.was; } if (v) o[f] = v; else delete o[f]; } };
-  if (out.type === 'timeline' || Array.isArray(out.events)) throw new Refused('A timeline cannot be changed by hand.');
+  if (out.type === 'timeline' || Array.isArray(out.events)) throw new Refused('A timeline cannot be changed by hand.'); if (q.what === 'whole') return whole(out, q);
   if (q.what === 'layout') { const ids = [...partsOf(out).map(idOf), ...(out.type === 'states' ? ['start', 'any'] : [])].filter(Boolean); if (out.type === 'sequence') throw new Refused('In a sequence the code says where a message stands.'); delete out.layout; if (q.layout !== null) { const at = layoutOf(q.layout, ids); if (!at) throw new Refused('There are no places in it for the parts of this drawing.'); out.layout = at; } }
   else if (q.what === 'order') { const who = partsOf(out), by = new Map(who.map(p => [idOf(p), p])), ids = list(q.order); if (out.type !== 'sequence') throw new Refused('Only who takes part in a sequence has an order.'); if (ids.length !== who.length || new Set(ids).size !== ids.length || !ids.every(id => by.has(id))) gone('Who takes part'); out.who = ids.map(id => by.get(id)); }
   else if (q.what === 'title') { if (!text(q.title)) throw new Refused('A drawing needs a title.'); put(out, ['title', 'about'], false); }
@@ -56,8 +57,21 @@ function change(raw, q) {
     if (out.type === 'sketch') for (const r of list(out.refused)) if (isOne(r) && r.from === s.from && r.to === s.to && text(r.say, MOST.say) === text(s.say, MOST.say)) r.say = say; put(s, free ? ['say', 'when'] : ['say'], marks);
   } else throw new Refused('That cannot be changed by hand.'); return out;
 }
+/* A sketch as it is after a change by hand, all of it at once: `q.now` is what it should be and `q.seen` what the page had, both in the form of the file.
+   When the file has something else by now, from an AI or another page, nothing is written. It has to pass the same check as a sketch from an AI.
+   A step that was refused as a flow keeps that mark with other words, and when it is removed and drawn again: `i` says which step of `seen` it was. */
+function whole(raw, q) {
+  if (raw.type !== 'sketch') throw new Refused('Only a sketch can be changed as a whole. What a flow says is proven by the code.'); if (!isOne(q.now) || !isOne(q.seen)) throw new Refused('It does not say what the sketch should be.');
+  const K = require('./sketches.js'), read = v => K.check({...v, type: 'sketch', refused: undefined}), form = d => JSON.stringify(K.plain(d)), places = (v, d) => layoutOf(v.layout, d.parts.map(p => p.id)), had = read(raw), saw = read(q.seen), want = read({title: q.now.title, about: q.now.about, areas: q.now.areas, parts: q.now.parts, steps: q.now.steps});
+  if (had.problems.length) throw new Refused(`This sketch has something to repair in its file first: ${had.problems[0]}.`); if (form(had) !== form(saw) || JSON.stringify(sorted(places(raw, had))) !== JSON.stringify(sorted(places(q.seen, saw)))) throw new Refused('This sketch is different in the file by now. Nothing was written. Reload the page to see it as it is.'); if (want.problems.length) throw new Refused(`This cannot be drawn: ${want.problems[0]}.`);
+  const marks = list(raw.refused).filter(isOne).map(r => ({...r})), is = (r, s) => r.from === s.from && r.to === s.to && text(r.say, MOST.say) === s.say, free = new Set(marks); list(q.now.steps).forEach((s, i) => { const old = isOne(s) && Number.isInteger(s.i) && had.steps[s.i], now = want.steps[i]; if (!old || old.from !== now.from || old.to !== now.to) return; const r = [...free].find(r => is(r, old)); if (r) { free.delete(r); r.say = now.say; } });
+  const out = {...K.plain(want)}, at = places(q.now, want); if (marks.length) out.refused = marks; if (at) out.layout = at; return out;
+}
+const sorted = v => v && Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1);
 /* From the page into the file. `D` is diagrams.js or a stand-in for it. */
-function save(root, dir, q, D) { const f = typeof q.key === 'string' && D.readFiles(root, dir).get(q.key); if (!f || f.no) throw new Refused(f ? `${f.file}: ${f.no}` : 'The file of this drawing is gone.'); D.putFile(root, dir, f.file.split('/').pop(), change(f.raw, q)); return f.file; }
+function save(root, dir, q, D) { const f = typeof q.key === 'string' && D.readFiles(root, dir).get(q.key); if (!f || f.no) throw new Refused(f ? `${f.file}: ${f.no}` : 'The file of this drawing is gone.'); const now = change(f.raw, q); if (q.what === 'whole') inside(D.readFiles(root, dir), q.key, f, now); D.putFile(root, dir, f.file.split('/').pop(), now); return f.file; }
+/* A part can open into another sketch: that one has to be there, and never holds this one. What was wrong before this change does not stand in its way. */
+function inside(files, key, f, raw) { const K = require('./sketches.js'), was = K.shelf(files)(key).problems, bad = K.shelf(new Map(files).set(key, {...f, raw}))(key).problems.find(p => !was.includes(p)); if (bad) throw new Refused(`This cannot be drawn: ${bad}.`); }
 /* A place is one line in the file, so that a change of one box is one line in git. */
 const print = v => JSON.stringify(v, null, 2).replace(/\[\n\s*(-?[\d.]+),\n\s*(-?[\d.]+)\n\s*\]/g, '[$1, $2]') + '\n';
 module.exports = {seen, kept, carry, told, change, save, print, Refused};

@@ -192,7 +192,7 @@ function open(n, a, closed) {
   if (n !== root) closed.push([n, a, 1]);
   if (near <= 0) return;
   const fx = n === root ? 0 : n.w * .018, fw = (n.w - 2 * fx) * k, fh = (n.h - n.head - fx) * k, x0 = sx(n.x + fx), y0 = sy(n.y + n.head), dx = fw / n.cols / 2, dy = fh / n.rows / 2;
-  if (dx > 22 && dy > 16 && !n.bands) { g.globalAlpha = near * .55; g.strokeStyle = P.faint; g.lineWidth = 1; g.beginPath(); for (let i = Math.max(0, Math.ceil(-x0 / dx)); i <= n.cols * 2 && x0 + i * dx < W; i++) for (let j = Math.max(0, Math.ceil(-y0 / dy)); j <= n.rows * 2 && y0 + j * dy < H; j++) { const px = Math.round(x0 + i * dx) + .5, py = Math.round(y0 + j * dy) + .5; g.moveTo(px - 2.5, py); g.lineTo(px + 2.5, py); g.moveTo(px, py - 2.5); g.lineTo(px, py + 2.5); } g.stroke(); }
+  if (dx > 22 && dy > 16 && !n.bands && !(n.inflow && isSketch(n.inflow))) { g.globalAlpha = near * .55; g.strokeStyle = P.faint; g.lineWidth = 1; g.beginPath(); for (let i = Math.max(0, Math.ceil(-x0 / dx)); i <= n.cols * 2 && x0 + i * dx < W; i++) for (let j = Math.max(0, Math.ceil(-y0 / dy)); j <= n.rows * 2 && y0 + j * dy < H; j++) { const px = Math.round(x0 + i * dx) + .5, py = Math.round(y0 + j * dy) + .5; g.moveTo(px - 2.5, py); g.lineTo(px + 2.5, py); g.moveTo(px, py - 2.5); g.lineTo(px, py + 2.5); } g.stroke(); }
   /* The areas of an open place are panels: a ground and a border in a color of their own, under the wires. An area within an area has only a line above it. Their names come after the wires, on that same ground, so that no wire runs through them.
      A drawn flow keeps a line above each of its areas, because the parts are the drawing there. */
   const names = [], ground = n === root ? P.bg : P.field, near2 = Math.max(1, k / fitAll(n).k), panels = !n.inflow; if (n.zones) for (const z of n.zones) {
@@ -228,7 +228,7 @@ function render() {
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.textRendering = 'optimizeSpeed'; g.fontVariantLigatures = 'none';
   const closed = []; open(root, 1, closed);
   const steps = act && !hot && !dives.length, joined = steps ? drawSteps() : drawLinks(closed); if (act && route) routeOff(); if (routeLit()) drawRoute();
-  cableGlow(); paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); handTop(); dives.forEach(drawDive); drawAhead(); drawCable(); if (steps) drawRider(); else drawKey(); sketchMark();
+  cableGlow(); paint(closed, joined); if (!steps) drawRiders(closed); if (routeLit()) drawRouteTop(); if (mask) drawFlowTop(); handTop(); dives.forEach(drawDive); if (onSketch()) stillTop(); drawAhead(); drawCable(); if (steps) drawRider(); else drawKey(); sketchMark();
   g.globalAlpha = 1; chrome(); runFrame();
 }
 
@@ -500,7 +500,7 @@ const atWhole = () => !act && !fly && trailKey === root && Math.abs(k / whole.k 
 function sideMoved(was) { if (!root) return; whole.k = fitAll(root).k; if (was) moveTo(fitAll(root)); dirty(); }
 function room() {                                 /* the part of the screen that nothing covers */
   if (shot) return shot; if (act && act.real) return runRoom();
-  const open = !$('panel').hidden, t = TOPH + 12 + (hand ? handBarBox.offsetHeight + 6 : 0);
+  const open = !$('panel').hidden, t = TOPH + 12 + (hand || onSketch() && !handBarBox.hidden ? handBarBox.offsetHeight + 6 : 0);
   return wide() ? {l: 16, r: open ? sideW + 16 : 16, t, b: foot() + 16} : {l: 8, r: 8, t, b: open ? innerHeight * (act ? .54 : .4) + foot() + 10 : foot() + 10};
 }
 const mid = n => [n.x + n.w / 2, n.y + n.h / 2], fitAll = n => fit(n, 0, null, true);
@@ -529,6 +529,7 @@ function flight(a, b) {
   return {S, at: s => { const u = w0 / (r2 * d1) * (Math.cosh(r0) * Math.tanh(rho * s + r0) - Math.sinh(r0)); return {x: a.x + u * dx, y: a.y + u * dy, k: W * Math.cosh(rho * s + r0) / (w0 * Math.cosh(r0))}; }};
 }
 function moveTo(v) {
+  stillShut();
   pend = 0; dives = []; cable = null; quiet();
   if (calm.matches) { [cx, cy, k] = [v.x, v.y, v.k]; fly = null; return dirty(); }
   const f = flight(here(), v); fly = {f, v, t0: performance.now(), ms: clamp(f.S * 330, 320, 1800)}; dirty();
@@ -582,7 +583,7 @@ function boxOf(b) { return {x: b.x, y: b.y, w: b.w, h: b.h}; }
 /* The pointer has left this card, further than a hand trembles. */
 const strayed = (d, x, y) => { const q = diveRect(d); return Math.hypot(x - d.at[0], y - d.at[1]) > 10 && !(x > q.x - 24 && x < q.x + q.w + 24 && y > q.y - 24 && y < q.y + q.h + 24); };
 function zoomStep(step, x, y, near) {
-  if (hand) return handZoom(step, x, y); if (cableStep(step, x, y, near)) return;
+  if (onSketch() && stillStep(step, x, y, near)) return; if (hand) return handZoom(step, x, y); if (cableStep(step, x, y, near)) return;
   let d = live(); dives.forEach(e => e.cancel = e.auto = false);
   if (step > 0) {
     /* Zooming in beside the card is not meant for it: it goes back first. */
@@ -689,6 +690,7 @@ function side() { if (act && act.real) return runCard(); if (!$('panel').hidden 
 /* A name that slid under a resting pointer is not yet something you point at. */
 const chosen = (x, y) => !rested || Math.hypot(x - rested[0], y - rested[1]) > 7 ? (rested = null, true) : false;
 function under(px, py) {
+  const still = onSketch() && stillUnder(px, py); if (still) return still;
   const e = live();
   if (e) { const q = diveRect(e); if (hits2(q, px, py)) { const s = spots.findLast(s => s.of === e.n && s.dive === e && hits2(s, px, py)); if (s && Math.hypot(px - e.at[0], py - e.at[1]) > 10) return s.side ? {n: e.n, side: s, dive: e} : {n: e.n, row: s.n, box: s, dive: e}; return within(e, () => opened(e.n) > .5 ? {...dig(e.n, px, py), dive: e} : {n: e.n, dive: e}); }
     /* As long as a card is on its way, what lies behind it cannot be reached. */

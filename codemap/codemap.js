@@ -196,7 +196,7 @@ function placed(o) {
 }
 /* A folder without code can still hold sketches: they open on a page of their own. */
 function alone(root, o) {
-  const all = sketches.readSketches(root).filter(d => d.parts.length), key = o.sketch || (all.length === 1 ? all[0].key : ''), out = o.output || o.page ? path.resolve(o.output || `${key || path.basename(root)}-sketch.html`) : undefined;
+  const all = sketches.readSketches(root).filter(sketches.opens), key = o.sketch || (all.length === 1 ? all[0].key : ''), out = o.output || o.page ? path.resolve(o.output || `${key || path.basename(root)}-sketch.html`) : undefined;
   const file = sketches.writePage(root, key, pageOf, out); console.log(`${key ? 'A sketch' : words(all.length)} without code, so nothing in it is proven.\nWrote ${file}`); if (o.open) openIt(file);
 }
 const words = n => n + (n === 1 ? ' sketch' : ' sketches');
@@ -207,7 +207,7 @@ async function main(short = false) {
 async function open1(short) {
   const o = options(process.argv.slice(2), short), {root, given} = placed(o);
   if (o.mcp) { if (given.length || o.changes !== undefined) stop('--mcp works on one folder at a time, and not together with --changes.'); return require('./mcp.js').start(root, {map, list, page: pageOf, isSource, noProject: o.noProject}); }
-  if (o.sketch) { const all = sketches.readSketches(root), d = all.find(d => d.key === o.sketch || d.title === o.sketch); if (!d) stop(`There is no sketch called "${o.sketch}". There are: ${all.map(d => d.title).join(', ') || 'none'}`); if (!d.parts.length) stop(sketches.report(d)); o.sketch = d.key; }
+  if (o.sketch) { const all = sketches.readSketches(root), d = all.find(d => d.key === o.sketch || d.title === o.sketch); if (!d) stop(`There is no sketch called "${o.sketch}". There are: ${all.map(d => d.title).join(', ') || 'none'}`); if (!sketches.opens(d)) stop(sketches.report(d)); o.sketch = d.key; }
   if (o.noProject) return alone(root, o);
   let at = null; if (o.changes !== undefined) { try { at = require('./changes.js').resolve(root, o.changes); } catch (e) { stop(e.message); } if (at.head && o.byItself) o.live = false; if (at.head && (o.runs || o.flows || o.allFlows || o.live)) stop('A branch or pull request that is not what is in this folder cannot be run from here. Switch to it first, or leave out --run, --flow, --live and --ai.'); }
   const name = o.name || (given.length > 3 ? path.basename(root) : given.map(d => d.split('/').pop()).join(' + ')) || path.basename(root), file = `${name.replace(/ \+ /g, '-')}-map.html`;
@@ -215,7 +215,7 @@ async function open1(short) {
   const aside = o.byItself && !o.live, out = aside ? saved.pageFile(root, file) : path.resolve(o.json || o.output || file);
   /* A sketch that is written to a file goes there alone, without the code around it. */
   if (o.sketch && (o.page || o.output)) return alone(root, o);
-  let got; try { got = await map(root, name, {keep: true, fresh: o.fresh, at: at && at.head, given}); } catch (e) { if (!e.empty || o.json || o.runs || o.flows || o.allFlows || o.checkDiagrams || o.report || o.layers || !sketches.readSketches(root).some(d => d.parts.length)) throw e; return alone(root, o); }
+  let got; try { got = await map(root, name, {keep: true, fresh: o.fresh, at: at && at.head, given}); } catch (e) { if (!e.empty || o.json || o.runs || o.flows || o.allFlows || o.checkDiagrams || o.report || o.layers || !sketches.readSketches(root).some(sketches.opens)) throw e; return alone(root, o); }
   const {data: read, big, save, extra} = got;
   /* The changes go into a copy: the map that is kept for next time stays that of the code alone. */
   const data = at ? await review(root, name, read, at, extra) : read;

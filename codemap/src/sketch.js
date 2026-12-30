@@ -12,7 +12,14 @@ function sketchGround() {
 }
 /* On top of everything, so that no zoom, no open card and no picture is without it. */
 function sketchMark() {
-  if (!onSketch()) return; const r = room(), s = 'SKETCH, NOT PROVEN', px = 12, w = textW(s, CODEB) * px + 22, h = 24, x = 12, y = H - r.b - h - 8; g.globalAlpha = 1; g.fillStyle = P.turn; g.fillRect(x, y, w, h); g.fillStyle = P.on; put(s, x + 11, y + h / 2 + .5, px, CODEB);
+  if (!shot) sketchBar(); if (!onSketch()) return; const r = room(), s = 'SKETCH, NOT PROVEN', px = 12, w = textW(s, CODEB) * px + 22, h = 24, x = 12, y = H - r.b - h - 8; g.globalAlpha = 1; g.fillStyle = P.turn; g.fillRect(x, y, w, h); g.fillStyle = P.on; put(s, x + 11, y + h / 2 + .5, px, CODEB);
+}
+/* What you can do with a sketch, in sight on the sketch itself. While you edit, the tools for that stand in its place. */
+let barNow = '';
+function sketchBar() {
+  if (hand) return void (barNow = ''); const on = onSketch() && onMask() && !act && !listing && !route, d = on && mask.lv && mask.lv.inflow, line = isTime(d || {}), open1 = !$('panel').hidden && $('panel').classList.contains('mask'), key = d ? [d.key, line, d.steps.length > 0, mask.on, open1].join() : ''; if (key === barNow) return; barNow = key; if (!d) return void (handBarBox.hidden = true);
+  const b = (text, title1, go) => el('button', {type: 'button', textContent: text, title: title1, onclick: go}), at = document.activeElement, i = at && handBarBox.contains(at) ? [...handBarBox.children].indexOf(at) : -1; handBarBox.setAttribute('aria-label', 'This sketch');
+  handBarBox.replaceChildren(...(line ? [] : [Object.assign(b('Edit', 'Change this sketch by hand (E)', handOn), {className: 'go'})]), ...(d.steps.length ? [b(mask.on ? 'Pause' : 'Play', 'Show the steps one after another', maskPlay)] : []), b(open1 ? 'Hide steps' : d.steps.length ? 'Steps' : 'About', 'Its steps and parts in the sidebar', () => { open1 ? shutSide() : maskPanel(); cv.focus({preventScroll: true}); })); handBarBox.hidden = false; if (i >= 0) (handBarBox.children[i] || cv).focus({preventScroll: true});
 }
 /* What a part says about itself, with nothing about code. */
 function sketchSays(d, p) { return d.steps.map((s, i) => [s, i]).filter(([s]) => s.from === p.id || s.to === p.id).map(([s, i]) => ['Step ' + (i + 1), (s.when && s.say ? upper(s.when) + ': ' : '') + stepSays(s) + (s.from === s.to ? '' : s.from === p.id ? ' → ' + partOf1(d, s.to).name : ' ← ' + partOf1(d, s.from).name)]); }
@@ -22,7 +29,7 @@ const sketchWarn = s => el('p', {className: 'unproven'}, el('b', {textContent: '
 /* Under a step: nothing, or that it was tried as a flow and refused. */
 const sketchStep = s => s.refused ? el('div', {className: 'by refused1'}, el('em', {textContent: 'Refused as a flow'}), el('span', {textContent: 'The code does not prove this: ' + s.refused + '.'})) : '';
 function sketchesShow() {
-  if (onSketch()) return $('panel').classList.contains('mask') && !$('panel').hidden ? shutSide() : maskPanel(); if (mask) maskClose(); const all = sketchesHere(), tops = all.filter(topFlow); if (tops.length === 1 && tops[0].parts.length) return maskOpen(tops[0]);
+  if (onSketch()) return $('panel').classList.contains('mask') && !$('panel').hidden ? shutSide() : maskPanel(); if (mask) maskClose(); const all = sketchesHere(), tops = all.filter(topFlow); if (tops.length === 1 && opens1(tops[0])) return maskOpen(tops[0]);
   const {top, body} = head(root, 'Sketches', 'Ideas that have no code yet, drawn from a description. Nothing in them is proven.', ''); top.querySelector('.kind').remove(); routing = true; sideState(); flowRows(body, 'Drawn for this project', all); dirty();
 }
 /* Without code there is nothing to list, to route or to run. */

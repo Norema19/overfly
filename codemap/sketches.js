@@ -4,7 +4,7 @@
    their own in the page, and other colors with the words "not proven" on the drawing itself. A sketch cannot name code, and a flow cannot hold
    a sketch. When a step was refused as a flow and comes back in a sketch, the sketch says so, in the file and on the drawing. */
 const fs = require('fs'), path = require('path'), D = require('./diagrams.js'), logic = require('./logic.js'), T = require('./timelines.js'), H = require('./hand.js');
-const DIR = path.join('.overfly', 'sketches'), HOME = DIR.split(path.sep).join('/'), MOSTPARTS = 24, MOSTSTEPS = 60, MARK = 'Drawn from a description. No line of code proves any of it.';
+const DIR = path.join('.overfly', 'sketches'), HOME = DIR.split(path.sep).join('/'), MOSTPARTS = 24, MOSTSTEPS = 60, FORMAT = 1, MARK = 'Drawn from a description. No line of code proves any of it.';
 const RULES = `A sketch is a drawing of something that has no code yet: an idea, a plan, or a system that is told and not read. It looks different from a flow
 and always says "not proven". It is never a way out for a flow that was refused: then tell the user what the code does not show, and save the flow
 without that step. A step that was refused before and is drawn in a sketch is marked as refused.
@@ -28,8 +28,10 @@ const CODED = ['code', 'at', 'line', 'proof', 'flow', 'left_out', 'answer', 'opp
 function check(raw, more = null) {
   const problems = [], notes = [], bad = s => problems.push(s), out = {type: 'sketch', proven: false, title: text(raw.title, 120), about: text(raw.about), areas: list(raw.areas).map(a => text(a, 40)).filter(Boolean), parts: [], steps: [], refused: [], problems, notes}, parts = new Map();
   if (raw.type !== 'sketch') { bad(`it is not marked as a sketch. A flow belongs in ${D.HOME}, where it is held against the code`); return out; }
+  if (raw.version !== undefined && !(Number.isInteger(raw.version) && raw.version > 0 && raw.version <= FORMAT)) { bad(`it has the format version ${JSON.stringify(raw.version)}, and this Overfly knows up to ${FORMAT}. A newer Overfly may read it`); return out; }
   if (!out.title) { bad('it has no "title"'); out.title = 'Sketch without a name'; } const own = coded(raw); if (own.length) bad(`it has "${own.join('", "')}", which only a flow over the code has. A sketch cannot name code`); if (raw.events !== undefined) return T.idea(raw, out, bad, coded);
-  if (!list(raw.parts).length) bad('it has no "parts"'); if (!list(raw.steps).length) bad('it has no "steps"');
+  /* A person begins with an empty page, and with parts that nothing goes between yet. That is no mistake. An AI that saves one is told: see mcp.js. */
+  if (!list(raw.parts).length) notes.push('it has no "parts" yet'); else if (!list(raw.steps).length) notes.push('it has no "steps" yet');
   if (list(raw.parts).length > MOSTPARTS) bad(`it has ${raw.parts.length} parts; more than ${MOSTPARTS} cannot be read`); if (list(raw.steps).length > MOSTSTEPS) bad(`it has ${raw.steps.length} steps; more than ${MOSTSTEPS} cannot be read`);
   for (const [i, p] of list(raw.parts).slice(0, MOSTPARTS).entries()) {
     if (!p || typeof p !== 'object') { bad(`part ${i + 1} is not an object`); continue; } const id = text(p.id, 60) || text(p.name, 60), me = `part "${id || i + 1}"`; if (!id) { bad(me + ' has no "id"'); continue; } if (parts.has(id)) { bad(`two parts have the id "${id}"`); continue; }
@@ -46,6 +48,8 @@ function check(raw, more = null) {
   }
   const idle = out.parts.filter(q => !out.steps.some(s => s.from === q.id || s.to === q.id)); if (idle.length && out.steps.length) notes.push(`no step uses ${idle.map(q => '"' + q.id + '"').join(', ')}`); return out;
 }
+/* Whether there is something to open. An empty sketch is a page to draw on; a file that cannot be read is not. */
+const opens = d => d.parts.length > 0 || !d.problems.length;
 /* Looks sketches up by name, each once, with those inside them. */
 function shelf(files) {
   const done = new Map(), way = []; return function look(key) {
@@ -57,9 +61,20 @@ const readFiles = root => D.readFiles(root, DIR);
 function readSketches(root) { const files = readFiles(root); return [...files.keys()].map(shelf(files)); }
 /* As it is kept in its file. The mark comes first, so that it is what one reads first there too. */
 const kept = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && !(Array.isArray(v) && !v.length)));
-const plain = d => d.form === 'timeline' ? kept({type: 'sketch', proven: false, note: MARK, title: d.title, about: d.about, lanes: d.areas, zone: d.zone, events: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, lane: p.area, kind: p.kind, at: p.at})), refused: d.steps.filter(s => s.refused).map(s => ({from: s.from, to: s.to, say: s.say, why: s.refused}))}) : kept({type: 'sketch', proven: false, note: MARK, title: d.title, about: d.about, areas: d.areas, parts: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, area: p.area, kind: p.kind, sketch: p.flow})), steps: d.steps.map(s => kept({from: s.from, to: s.to, when: s.when, say: s.say, later: s.later})),
+const plain = d => d.form === 'timeline' ? kept({type: 'sketch', version: FORMAT, proven: false, note: MARK, title: d.title, about: d.about, lanes: d.areas, zone: d.zone, events: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, lane: p.area, kind: p.kind, at: p.at})), refused: d.steps.filter(s => s.refused).map(s => ({from: s.from, to: s.to, say: s.say, why: s.refused}))}) : kept({type: 'sketch', version: FORMAT, proven: false, note: MARK, title: d.title, about: d.about, areas: d.areas, parts: d.parts.map(p => kept({id: p.id, name: p.name, say: p.say, area: p.area, kind: p.kind, sketch: p.flow})), steps: d.steps.map(s => kept({from: s.from, to: s.to, when: s.when, say: s.say, later: s.later})),
   refused: d.steps.filter(s => s.refused).map(s => ({from: s.from, to: s.to, say: s.say, why: s.refused}))});
 const write = (root, key, d) => D.writeFile(root, DIR, key, H.kept(d, plain(d)));
+
+/* One sketch with all sketches inside it, in one object: what a file to pass on holds. In a project each sketch is a file of its own, because one can be
+   inside several others. Places, marks and the version come along. `unpack` gives the files back, as `readFiles` does. */
+function pack(files, key) {
+  const out = {format: 'overfly-sketch', version: FORMAT, open: key, sketches: {}}, all = [key]; for (const k of all) { const f = files.get(k); if (!f || f.no) throw new Error(f ? `${f.file}: ${f.no}` : `There is no sketch "${k}".`); const d = H.seen(f.raw, check(f.raw)); if (d.problems.length) throw new Error(`${f.file}: ${d.problems[0]}.`); out.sketches[k] = H.kept(d, plain(d)); for (const p of d.parts) if (p.flow && !all.includes(p.flow)) all.push(p.flow); } return out;
+}
+function unpack(v) {
+  const no = s => { throw new Error('This is not a packed sketch: ' + s + '.'); }; if (!v || typeof v !== 'object' || v.format !== 'overfly-sketch') no('it does not say that it is one'); if (!Number.isInteger(v.version) || v.version < 1 || v.version > FORMAT) no(`it has the version ${JSON.stringify(v.version)}, and this Overfly knows up to ${FORMAT}`);
+  const files = new Map(); for (const [k, raw] of Object.entries(v.sketches && typeof v.sketches === 'object' ? v.sketches : {})) { if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(k) || !raw || typeof raw !== 'object' || Array.isArray(raw)) no(`"${k.slice(0, 60)}" is no sketch`); files.set(k, {file: k + '.json', raw}); } if (!files.has(v.open)) no('the one to open is not in it');
+  const look = shelf(files); for (const k of files.keys()) { const d = look(k); if (d.problems.length) no(`"${k}": ${d.problems[0]}`); } return {open: v.open, files};
+}
 
 /* What was refused as a flow while this server runs, so that it does not come back as a sketch without a word. */
 function memory() {
@@ -84,4 +99,4 @@ function writePages(root, key, page) { const all = readSketches(root); for (cons
 function report(d) {
   const by = id => (d.parts.find(p => p.id === id) || {name: id}).name; return [`${d.title}  (${d.file})  SKETCH, NOT PROVEN${d.problems.length ? ', ' + d.problems.length + ' to repair' : ''}`, ...d.problems.map(p => '  REPAIR ' + p), ...d.notes.map(n => '  look at ' + n), ...d.steps.map((s, i) => `  ${i + 1}. ${d.form === 'timeline' ? d.parts[i].at + ' ' : `${by(s.from)} -> ${by(s.to)}: `}${[s.when, s.say].filter(Boolean).join(': ')}${s.refused ? '\n     REFUSED AS A FLOW: ' + s.refused : ''}`)].join('\n');
 }
-module.exports = {check, shelf, readFiles, readSketches, plain, write, memory, dataOf, writePage, writePages, report, RULES, MARK, DIR, HOME};
+module.exports = {check, opens, pack, unpack, FORMAT, shelf, readFiles, readSketches, plain, write, memory, dataOf, writePage, writePages, report, RULES, MARK, DIR, HOME};

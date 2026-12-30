@@ -51,7 +51,7 @@ class Inked {
 function flowFrame(d, w, h) {
   /* Places that a person gave stay as they are, on a page of that shape. */
   const own = handSpots(d), span = own && handSpan(d, own); if (own) { w = (span.x1 - span.x0) * 200; h = (span.y1 - span.y0) * 200 / ASPECT + (d.parts.some(p => p.area) ? w * .034 : 0); }
-  const L = {id: '', x: 0, y: 0, w, h, head: 0, kind: 'project', inflow: d, upright: h > w * 1.1, sys: [], pairs: [], zones: [], lvl: {parts: new Map(), at: []}};
+  const L = {id: '', x: 0, y: 0, w, h, head: 0, kind: 'project', page: true, inflow: d, upright: h > w * 1.1, sys: [], pairs: [], zones: [], lvl: {parts: new Map(), at: []}};
   L.kids = d.parts.map((p, seq) => ({id: p.id, seq, part: p, parent: L, kids: [], sys: [], kind: 'file', nativeKind: p.logic ? 'logic' : '', inflow: p.sub, name: p.name})); L.all = L.kids; for (const n of L.kids) L.lvl.parts.set(n.part.id, n);
   [L.cols, L.rows] = own ? handPlace(L, own, w, h, 1) : flowPlace(L, w, h); for (const n of L.kids) { n.x = n.rx; n.y = n.ry; } return own ? L : evenOut(L);
 }

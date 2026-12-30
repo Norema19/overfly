@@ -397,7 +397,7 @@ function load(data) {
   }
   hiddenLinks(data.edges); ASPECT = innerWidth < 700 ? 1 : 1.5; CHIP = innerWidth < 700 ? 112 : 152;
   $('mind').hidden = !runLive(); $('keyx').hidden = !data.ai && !runLive(); measure(); if (data.mask) maskMeasure(); readSystems(data); readAccess(); readIdle(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes || !!data.mask);
-  root.w = WORLD; root.h = WORLD * clamp((H - m.t - m.b) / (W - m.l - (beside || root.bands && wide() ? sideW + 12 : m.r)), .45, 1.5); place(root, 0, 0); keepBase(); spread(); describe(root); for (const t of root.sys) if (t.ents) furnish(t);
+  root.w = WORLD; root.h = WORLD * clamp((H - m.t - m.b) / (W - m.l - (mask && isSketch(mask.d) && wide() ? 16 : beside || root.bands && wide() ? sideW + 12 : m.r)), .45, 1.5); place(root, 0, 0); keepBase(); spread(); describe(root); for (const t of root.sys) if (t.ents) furnish(t);
   document.title = root.name + ' code map';
   $('panel').hidden = true; document.body.classList.remove('open'); teaching = false; $('hint').style.opacity = 1;
   resize(); if (beside) overview(); const v = fit(root); [cx, cy, k] = [v.x, v.y, v.k]; whole.k = fitAll(root).k; showAir(); trailKey = heard = overWire = null; wires = []; backs();

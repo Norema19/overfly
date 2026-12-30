@@ -11,6 +11,8 @@ const RISE = 950, GOES = 900, stands = s => clamp(700 + 42 * stepSays(s).length,
 const LOGIC = {decision: ['Decision', 'M8 1.5 14.5 8 8 14.5 1.5 8Z'], loop: ['Loop', 'M13 8A5 5 0 1 1 11.2 4.2M11.4 1.6V4.6H8.4'], parallel: ['At the same time', 'M2 8H5M5 2.5V13.5M5 4H13.5M5 8H13.5M5 12H13.5'], wait: ['Wait', 'M4 2H12M4 14H12M5 2C5 6 11 10 11 14M11 2C11 6 5 10 5 14'], end: ['End', 'M4.5 4.5H11.5V11.5H4.5Z'], outcome: ['Outcome', 'M3.5 14.5V2H13L10.4 5.4 13 8.8H3.5'], stop: ['End', 'M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5']};
 for (const t in LOGIC) DRAWN['logic ' + t] = LOGIC[t][1]; DRAWN.flow = 'M1.5 3H6V7H1.5ZM10 9H14.5V13H10ZM6 5H8.5V11H10';
 const levelOf = n => { while (n && !n.inflow) n = n.parent; return n || root; }, levelOver = n => levelOf(n.parent), realId = n => n.real || n.id;
+/* An empty sketch can be opened too: it is a page to draw on. */
+const opens1 = d => !!d && (d.parts.length > 0 || isSketch(d) && d.form !== 'timeline' && !d.problems.length);
 const atEnd = p => p.kind === 'end' || p.kind === 'outcome', partHue = p => ofTime(p) ? timeHue(p) : p.logic ? atEnd(p) ? p.logic.how === 'fails' ? P.red : P.back : P.turn : p.kind === 'any' ? P.soft : SYS[p.kind] ? hueOf(p.kind) : P.hue, stepSays = s => s.say || (s.when ? upper(s.when) : '');
 const partSign = p => p.logic ? 'logic ' + (p.kind === 'end' && p.logic.how === 'fails' ? 'stop' : p.kind) : p.kind;
 /* The condition as the code has it, or the line of the loop, the wait or the end. */
@@ -29,7 +31,7 @@ function maskData(all, d) {
   const flows = new Map(((isSketch(d) ? all.sketches : all.diagrams) || []).map(o => [o.key, o])), levels = [{d, at: home.id, way: [d.key]}];
   for (const {d, at: here, way} of levels) { if (isSeq(d)) nodes.push(...seqNodes(d, at, here, free)); for (const p of d.parts) {
     const sub = p.flow && !way.includes(p.flow) && way.length < 8 ? flows.get(p.flow) : null;
-    if (sub && sub.parts.length) { const id = free('part ' + p.id); nodes.push({id, kind: 'folder', nativeKind: 'subflow', name: p.name, parent: here, path: '', language: null, loc: 0, size: words(sub.steps.length, stepWord(sub)), part: p, inflow: sub, says: partSays(d, p, []).concat([['Inside', sub.title]]), summary: {text: p.say || sub.about || sub.title}}); levels.push({d: sub, at: id, way: [...way, p.flow]}); continue; }
+    if (opens1(sub)) { const id = free('part ' + p.id); nodes.push({id, kind: 'folder', nativeKind: 'subflow', name: p.name, parent: here, path: '', language: null, loc: 0, size: words(sub.steps.length, stepWord(sub)), part: p, inflow: sub, says: partSays(d, p, []).concat([['Inside', sub.title]]), summary: {text: p.say || sub.about || sub.title}}); levels.push({d: sub, at: id, way: [...way, p.flow]}); continue; }
     const own = p.ids.map(id => at.get(id) || p.tables.find(t => t.id === id)).filter(Boolean); if (ofTime(p)) { const id = free('part ' + p.id); nodes.push(timeNode(d, p, here, id, own)); for (const x of own) take(x, id); continue; } if (p.idea) { nodes.push({id: free('part ' + p.id), kind: 'block', nativeKind: p.logic ? 'logic' : p.kind || 'part', name: p.name, parent: here, path: '', language: null, loc: 0, size: '', part: p, says: partSays(d, p, []), summary: p.say ? {text: p.say} : null}); continue; } const put = (x, parent, more) => at.has(x.id) ? take(x, parent, more) : table(x, parent, more), says = partSays(d, p, own), summary = p.say ? {text: p.say} : null;
     if (p.logic) { const l = p.logic; nodes.push({id: free('part ' + p.id), kind: 'block', nativeKind: 'logic', name: p.name, parent: here, path: l.path, language: (at.get(l.at) || {}).language, range: {startLine: l.line, endLine: Math.max(l.line, l.last)}, loc: l.last - l.line + 1, size: 'line ' + l.line, part: p, says: partSays(d, p, []), summary: p.say ? {text: p.say} : null}); continue; }
     if (own.length === 1 && !ofStates(p)) put(own[0], here, {part: p, says, summary}); else { const id = free('part ' + p.id); nodes.push({id, kind: own.length ? 'folder' : 'block', nativeKind: p.kind === 'state' ? 'state' : own.length ? 'part' : p.kind || 'part', name: p.name, parent: here, path: '', language: null, loc: own.reduce((s, n) => s + (n.loc || n.end - n.line + 1 || 0), 0), size: own.length ? words(own.length, own.every(x => !at.has(x.id)) ? 'table' : 'piece') + (own.length > 1 ? '' : ' of code') : '', part: p, says, summary}); for (const x of own) put(x, id); }
@@ -56,10 +58,11 @@ function keepShot() { if (calm.matches || !cv.width) return; const c = document.
 /* Under everything: what was there before fades away. */
 function drawVeil() { if (!veil) return; const a = 1 - ease(0, 1, (now - veil.t0) / 700); if (a <= 0) return void (veil = null); g.globalAlpha = a; g.drawImage(veil.shot, 0, 0, W, H); g.globalAlpha = 1; changing = true; }
 function maskOpen(d, still) {
-  if (!d || !d.parts.length) return; handOff(true); if (act) stopFollow(); if (route) routeOff(); toolsShow(null); if (!still) land(); const from = !mask && !still ? risesFrom(d) : null, inn = mask, whole = inn ? inn.whole : M;
+  if (!opens1(d)) return; handOff(true); if (act) stopFollow(); if (route) routeOff(); toolsShow(null); if (!still) land(); const from = !mask && !still ? risesFrom(d) : null, inn = mask, whole = inn ? inn.whole : M;
   const old = inn ? inn.old : new Map(nodes.map(n => [n.id, {raw: n.raw, level: n.level, peak: n.peak, hub: n.hub, fanin: n.fanin}])), was = inn ? inn.was : heldView(); if (!still) keepShot();
   mask = {d, lv: null, whole, was, old, from, seen: [], step: -1, on: false, clock: 0, laps: 0, born: still || calm.matches ? 0 : performance.now()}; listing = false; load(maskData(whole, d)); sketchTone(isSketch(d)); mask.root = root; maskFind();
-  if (wide()) maskPanel(root); const v = fitAll(root); [cx, cy, k] = [v.x, v.y, v.k]; whole2(); mask.on = !still && !calm.matches && d.steps.length > 0; if (mask.on) maskMark(); quiet(); dirty();
+  /* A sketch begins calm: all of it on the screen, and nothing that moves or plays before you ask for it. */
+  const quiet1 = isSketch(d); if (quiet1) { mask.laps = 9; if (!still && !$('panel').hidden) shutSide(); sketchBar(); } else if (wide()) maskPanel(root); const v = fitAll(root); [cx, cy, k] = [v.x, v.y, v.k]; whole2(); mask.on = !quiet1 && !still && !calm.matches && d.steps.length > 0; if (mask.on) maskMark(); quiet(); dirty();
 }
 const whole2 = () => { whole.k = fitAll(root).k; }, heldView = () => { const a = anchor({x: cx, y: cy, k}); return {...a, n: null, id: a.n.id}; };
 /* Back to the whole map, where it was, or at `n`, a part of the flow. */
@@ -70,7 +73,7 @@ function maskClose(n, line) {
 /* Tools that need all of the code leave the flow first. */
 const maskLeave = n => { if (!mask) return n; const to = n && n !== root ? n : null; return maskClose(to) || (n ? root : n); };
 /* The same flow after the map was made anew. */
-function maskAgain(was) { const d = (was.sketch ? sketchesHere() : flowsHere()).find(d => d.key === was.key); if (!d || !d.parts.length) return; maskOpen(d, true); const a = {...was.view, n: N.get(was.view.id) || root}; regain(a); [cx, cy, k] = [a.v.x, a.v.y, a.v.k]; hold(); const L = N.get(was.lv); if (L && L.inflow) { maskLevel(L); if (wide()) maskPanel(L); } mask.step = Math.min(was.step, mask.lv.inflow.steps.length - 1); maskMark(); dirty(); }
+function maskAgain(was) { const d = (was.sketch ? sketchesHere() : flowsHere()).find(d => d.key === was.key); if (!opens1(d)) return; maskOpen(d, true); const a = {...was.view, n: N.get(was.view.id) || root}; regain(a); [cx, cy, k] = [a.v.x, a.v.y, a.v.k]; hold(); const L = N.get(was.lv); if (L && L.inflow) { maskLevel(L); if (maskSide(L)) maskPanel(L); } mask.step = Math.min(was.step, mask.lv.inflow.steps.length - 1); maskMark(); dirty(); }
 /* Which nodes stand for the parts, which code belongs to the steps, and at which lines. */
 function maskFind() {
   mask.lv ||= root; mask.core = new Set(); mask.lit = new Set(); mask.nos = new Map(); mask.marks = new Map();
@@ -86,8 +89,10 @@ function maskFind() {
 }
 /* Another level is the one you are in: its steps play from the start. */
 function maskLevel(L) { if (mask.lv === L) return false; mask.lv = L; mask.step = -1; mask.on = false; mask.clock = mask.laps = 0; return true; }
+/* The sidebar comes along by itself, but for a sketch only when it is open already. */
+const maskSide = L => wide() && (!isSketch(L.inflow) || !$('panel').hidden);
 /* Into the flow of a part, at one of its steps. */
-function maskInto(L, i = -1) { if (!L || !L.inflow) return; cable = null; maskLevel(L); mask.on = false; mask.step = i; mask.clock = 0; hot = null; remember(); moveTo(fitAll(L)); if (wide()) maskPanel(L); else maskMark(); dirty(); }
+function maskInto(L, i = -1) { if (!L || !L.inflow) return; cable = null; maskLevel(L); mask.on = false; mask.step = i; mask.clock = 0; hot = null; remember(); moveTo(fitAll(L)); if (maskSide(L)) maskPanel(L); else maskMark(); dirty(); }
 /* How a part compares is said about the whole code, not about these few parts. */
 function maskMeasure() { for (const n of nodes) Object.assign(n, mask.old.get(realId(n))); for (const n of nodes) if (n.part) n.hub = false; }
 const maskDims = n => onMask() && !n.part && !act && (() => { const p = partHolding(n); if (!p || !mask.lit.has(p)) return false; if (mask.lit.has(n)) return false; for (let q = n.parent; q && q !== p; q = q.parent) if (mask.core.has(q)) return false; return !mask.core.has(p) || p.kind === 'folder'; })();
@@ -95,7 +100,7 @@ const maskDims = n => onMask() && !n.part && !act && (() => { const p = partHold
 /* ---- Where the parts stand: a column for each area, from left to right, and in it those that come in first at the left and at the top. ---- */
 function flowPlace(n, fw, fh) {
   if (isSeq(n.inflow)) return seqPlace(n, fw, fh); if (isTime(n.inflow)) return timePlace(n, fw, fh);
-  const own = handSpots(n.inflow); if (own) return handPlace(n, own, fw, fh); n.own = null;
+  if (!n.inflow.parts.length) { n.own = null; n.zones = []; return [1, 1]; } const own = handSpots(n.inflow); if (own) return handPlace(n, own, fw, fh); n.own = null;
   const d = n.inflow, of = new Map(n.kids.map(c => [c.part.id, c])), first = new Map(), deep = new Map(), P0 = d.parts, area = p => p.area || '', by = new Map(P0.map(p => [p.id, p]));
   d.steps.forEach((s, i) => { for (const [id, from] of [[s.from, null], [s.to, s.from]]) if (!deep.has(id)) { first.set(id, i); deep.set(id, from && area(by.get(from)) === area(by.get(id)) ? deep.get(from) + 1 : 0); } }); for (const p of P0) if (!deep.has(p.id)) { deep.set(p.id, 0); first.set(p.id, 1e3); }
   const names = [...new Set([...d.areas, ''])].filter(a => P0.some(p => area(p) === a)), upright = fh > fw * 1.1, most = upright ? 7 : 5, sets = names.map(a => { const cols = []; for (const p of P0) if (area(p) === a) (cols[deep.get(p.id)] ||= []).push(p); return {a, cols: cols.filter(Boolean)}; });
@@ -108,7 +113,10 @@ function flowPlace(n, fw, fh) {
   const starts1 = new Map(); cols.forEach(({s, list}, c) => {
     if (!starts1.has(s)) { starts1.set(s, c); if (upright) y0 += tall; if (tall && s.a) n.zones.push(upright ? {name: s.a, count: '', x: 0, y: y0 - tall + ch * c, w: fw, h: tall + (s.wide || s.cols.length) * ch, note: ''} : {name: s.a, count: '', x: c * cw + (c ? cw * .04 : 0), y: 0, w: (s.wide || s.cols.length) * cw - (c ? cw * .04 : 0), h: fh, note: ''}); zone++; }
     list.forEach((p, i) => { const q = of.get(p.id), v = cols.rows ? cols.rows.get(p.id) + .5 : (i + .5) + (R - list.length) / 2, [zw, zh] = partSize(p), W1 = w * zw, H1 = h * zh; q.w = W1; q.h = H1; q.slot = Math.min(cw, ch * 3.9); q.rx = (upright ? cw * v : cw * (c + .5)) - W1 / 2; q.ry = (upright ? y0 + ch * (c + .5) : tall + ch * v) - H1 / 2; });
-  }); return upright ? [R, C] : [C, R];
+  });
+  /* A sketch stands where it would stand after a change by hand, so that the first change moves nothing but what is changed. */
+  if (isSketch(d) && P0.length && !n.page) { const w1 = Math.max(...n.kids.map(c => c.w / partSize(c.part)[0])), h1 = w1 / ASPECT; return handPlace(n, new Map(n.kids.map(c => [c.part.id, [round2((c.rx + c.w / 2) / w1), round2((c.ry + c.h / 2) / h1)]])), fw, fh); }
+  return upright ? [R, C] : [C, R];
 }
 
 /* A flow with decisions reads like a road. It goes from left to right, or down when that leaves more room for each part. The main way stays on one line,
@@ -188,7 +196,7 @@ function partTile(n, q, a) {
 /* The ways of the steps, in world measure. Between two columns that stand next to each other each step has its own place at both ends and its own
    track, in an order in which none has to cross another. The few that go further find their way round the parts like all other wires. */
 function flowTracks(n) {
-  const L = n.inflow.steps.map((s, i) => ({s, i, a: n.lvl.parts.get(s.from), b: n.lvl.parts.get(s.to)})).filter(l => l.a && l.b), key = [n.x, n.w, n.kids[0].w, n.kids[0].x].join(); if (n.lvl.tracks && n.lvl.tracks.key === key) return n.lvl.tracks;
+  if (!n.kids.length) return Object.assign([], {gap: 0, unit: 1}); const L = n.inflow.steps.map((s, i) => ({s, i, a: n.lvl.parts.get(s.from), b: n.lvl.parts.get(s.to)})).filter(l => l.a && l.b), key = [n.x, n.w, n.kids[0].w, n.kids[0].x].join(); if (n.lvl.tracks && n.lvl.tracks.key === key) return n.lvl.tracks;
   const mx = c => c.x + c.w / 2, near = n.w / 500, xs = []; for (const x of n.kids.map(mx).sort((a, b) => a - b)) if (!xs.length || x - xs[xs.length - 1] > near) xs.push(x); const own1 = n.own && handRoom(n), col = own1 ? own1.col : c => xs.findIndex(x => Math.abs(x - mx(c)) <= near), broad = xs.map(x => Math.max(...n.kids.filter(c => Math.abs(mx(c) - x) <= near).map(c => c.w))), my = c => c.y + c.h / 2, ends = new Map(), upright = !own1 && (n.upright ?? n.h > n.w * 1.1), put = (c, side, l, far) => { const id = c.seq + side; if (!ends.has(id)) ends.set(id, {c, list: []}); ends.get(id).list.push({l, far, first: l.a === c}); };
   const between = l => n.kids.some(c => c !== l.a && c !== l.b && col(c) === col(l.a) && my(c) > Math.min(my(l.a), my(l.b)) && my(c) < Math.max(my(l.a), my(l.b)));
   for (const l of L) if (l.a === l.b) l.by = 'own'; else { const d = col(l.b) - col(l.a); l.by = upright ? null : Math.abs(d) === 1 ? 'side' : d === 0 ? between(l) ? 'loop' : 'down' : null; if (own1) l.by = own1.by(l.a, l.b); if (l.by === 'side') { put(l.a, d > 0 ? 'r' : 'l', l, my(l.b)); put(l.b, d > 0 ? 'l' : 'r', l, my(l.a)); } else if (l.by === 'loop') { put(l.a, 'r', l, my(l.b)); put(l.b, 'r', l, my(l.a)); } else if (l.by === 'down') { const low = my(l.b) > my(l.a); put(l.a, low ? 'b' : 't', l, l.i); put(l.b, low ? 't' : 'b', l, l.i); } }
@@ -203,7 +211,20 @@ function flowTracks(n) {
   const unit = Math.max(...broad), gap = own1 ? clamp(Math.max(0, ...own1.gaps.map(([a, b]) => b - a)), unit * .3, unit * .9) : xs.length > 1 ? xs[1] - xs[0] - unit : unit * .5; { const by = new Map(); for (const l of L) if (l.by === 'loop') { if (!by.has(col(l.a))) by.set(col(l.a), []); by.get(col(l.a)).push(l); } for (const list of by.values()) list.sort((a, b) => Math.abs(a.p[1] - a.q[1]) - Math.abs(b.p[1] - b.q[1]) || a.i - b.i).forEach((l, j) => l.out = gap * (list.length === 1 ? .2 : .1 + .18 * j / (list.length - 1))); } for (const l of L) l.pts = l.by === 'side' ? l.x === undefined ? [l.p, l.q] : [l.p, [l.x, l.p[1]], [l.x, l.q[1]], l.q] : l.by === 'loop' ? (x => [l.p, [x, l.p[1]], [x, l.q[1]], l.q])(Math.max(l.p[0], l.q[0]) + l.out) : l.by === 'down' ? Math.abs(l.p[0] - l.q[0]) < .01 ? [l.p, l.q] : [l.p, [l.p[0], (l.p[1] + l.q[1]) / 2], [l.q[0], (l.p[1] + l.q[1]) / 2], l.q] : null;
   /* A step inside one part is a small loop on top of it. */
   for (const c of n.kids) { const own = L.filter(l => l.by === 'own' && l.a === c), wide1 = Math.min(c.w * .2, c.w * .8 / (own.length || 1) * .6), up1 = Math.min(c.h * .2, gap * .3); own.forEach((l, j) => { const x = c.x + c.w * (.9 - .8 * (own.length - j - .5) / Math.max(own.length, 3)); l.pts = [[x - wide1 / 2, c.y], [x - wide1 / 2, c.y - up1], [x + wide1 / 2, c.y - up1], [x + wide1 / 2, c.y]]; }); }
-  L.key = key; L.gap = gap; L.unit = unit; return n.lvl.tracks = L;
+  if (own1) flowKept(n, L); L.key = key; L.gap = gap; L.unit = unit; return n.lvl.tracks = L;
+}
+/* When one part is moved or a step comes in, the other steps keep their way. A way is kept with its drawing, seen from the part it leaves and in the size
+   of the parts, and used again as long as both its parts stand the same to each other and no other part has come to lie on it. */
+const waysKept = new WeakMap(), wayName = (d, s) => [s.from, s.to, d.steps.filter(o => o.from === s.from && o.to === s.to).indexOf(s)].join('\0');
+function flowKept(n, L) {
+  const old = waysKept.get(n.inflow); if (!old) return; const {w, h} = n.own;
+  const clear = (l, pts) => pts.slice(1).every((q, i) => { const p = pts[i], x0 = Math.min(p[0], q[0]), x1 = Math.max(p[0], q[0]), y0 = Math.min(p[1], q[1]), y1 = Math.max(p[1], q[1]); return n.kids.every(c => c === l.a || c === l.b || x1 <= c.x - w * .04 || x0 >= c.x + c.w + w * .04 || y1 <= c.y - h * .04 || y0 >= c.y + c.h + h * .04); });
+  /* The first way that is free again wins, so that a line goes back when what stood in its way is gone. */
+  for (const l of L) { const pts = (old.get(wayName(n.inflow, l.s)) || []).filter(e => Math.abs((l.b.x - l.a.x) / w - e.dx) < .02 && Math.abs((l.b.y - l.a.y) / h - e.dy) < .02).map(e => e.pts.map(([x, y]) => [l.a.x + x * w, l.a.y + y * h])).find(pts => clear(l, pts)); if (pts) l.pts = pts; else l.fresh = old.size > 0; }
+}
+/* While a part is being dragged the ways from before are kept, so that they come back when it has passed. The last few places are remembered too, for undo. */
+function flowKeep(n, all) {
+  if (!n.own || hand && hand.drag) return; const {w, h} = n.own, old = waysKept.get(n.inflow) || new Map(); waysKept.set(n.inflow, old); for (const l of all) { const pts = all.aside.get(l.i) || l.pts, name = wayName(n.inflow, l.s), dx = (l.b.x - l.a.x) / w, dy = (l.b.y - l.a.y) / h; if (!pts) continue; const way = pts.map(([x, y]) => [(x - l.a.x) / w, (y - l.a.y) / h]), had = old.get(name) || []; if (!had.some(e => Math.abs(e.dx - dx) < .02 && Math.abs(e.dy - dy) < .02 && e.pts.length === way.length && e.pts.every(([x, y], i) => Math.abs(x - way[i][0]) < .05 && Math.abs(y - way[i][1]) < .05))) old.set(name, [...had, {dx, dy, pts: way}].slice(-8)); }
 }
 /* Two steps on one line read as one. A way that was found round the parts moves aside where it would lie on another, as long as it stays clear of the parts. One that runs along the edge of a part moves off it too. */
 function flowApart(all, kids, tol) {
@@ -231,9 +252,9 @@ function drawFlow(n, a) {
   if (isSeq(n.inflow)) return drawSeq(n, a); if (isTime(n.inflow)) return drawTime(n, a);
   n.lvl.lines = []; if (!mask.seen.includes(n)) mask.seen.push(n); if (n === root && risen() < 1) return; a *= n === root && mask.born ? ease(RISE, RISE + 450, performance.now() - mask.born) : 1; if (a < 1 && n === root) changing = true;
   const all = flowTracks(n), far = all.filter(l => !l.pts), found = far.length ? ways(n, 'flow', () => far.map(l => ({...l, net: 'f' + l.i, first: true}))) : [];
-  if (all.found !== found) { all.found = found; all.aside = flowApart(all.map(l => l.pts ? l : {...l, far: true, pts: (found.find(r => r.link.i === l.i) || {}).pts}).filter(l => l.pts), n.kids, all.unit * .055); }
-  for (const l of all) { const pts = l.pts || all.aside.get(l.i) || n.own && handWay(l); if (pts) n.lvl.lines.push({s: l.s, i: l.i, on: stepOn(l.s, l.i, n), way: flowWay(l, pts)}); }
-  for (const l of [...n.lvl.lines].sort((x, y) => x.on - y.on)) { const now1 = mask.lv === n && mask.step === l.i || !!mask.near && l.on; g.globalAlpha = a * (l.on ? 1 : .22); g.strokeStyle = g.fillStyle = stepHue(l.s); g.lineWidth = now1 ? 3 : 1.7; g.setLineDash(isSketch(n.inflow) ? [4, 4] : l.s.later ? [7, 5] : []); g.beginPath(); trace(l.way); g.stroke(); g.setLineDash([]); tip(l.way, now1 ? 5.5 : 4.5); }
+  if (all.found !== found) { all.found = found; all.aside = flowApart(all.map(l => l.pts ? l.fresh ? {...l, far: true} : l : {...l, far: true, pts: (found.find(r => r.link.i === l.i) || {}).pts}).filter(l => l.pts), n.kids, all.unit * .055); flowKeep(n, all); }
+  for (const l of all) { const pts = all.aside.get(l.i) || l.pts || n.own && handWay(l); if (pts) n.lvl.lines.push({s: l.s, i: l.i, on: stepOn(l.s, l.i, n), way: flowWay(l, pts)}); }
+  for (const l of [...n.lvl.lines].sort((x, y) => x.on - y.on)) { const now1 = mask.lv === n && mask.step === l.i || !!mask.near && l.on; g.globalAlpha = a * (l.on ? 1 : isSketch(n.inflow) ? .5 : .22); g.strokeStyle = g.fillStyle = stepHue(l.s); g.lineWidth = now1 ? 3 : 1.7; g.setLineDash(isSketch(n.inflow) ? [4, 4] : l.s.later ? [7, 5] : []); g.beginPath(); trace(l.way); g.stroke(); g.setLineDash([]); tip(l.way, now1 ? 5.5 : 4.5); }
 }
 /* A number, as it stands on a wire, in the list and in the code. */
 function stepNo(i, x, y, r, hue) { g.fillStyle = hue; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = P.on; const s = String(i + 1), px = r * 1.15; put(s, x - textW(s, CODEB) * px / 2, y + .5, px, CODEB); }
@@ -260,7 +281,7 @@ function stepUnder(x, y) {
   if (!onMask() || dives.length) return null; for (const L of [...mask.drawn || []].reverse()) { const said = L.lvl.said; if (!said) continue; let near = null; for (const l of L.lvl.lines) for (let j = 0; j <= 60; j++) { const [a, b] = along(l.way, j / 60), d = Math.hypot(a - x, b - y); if (d < 9 && (!near || d < near.d)) near = {d, i: l.i}; } const e = said.list.find(e => Math.hypot(e.x - x, e.y - y) < 9 || hits2(e.q, x, y)); if (e || near) return {L, i: e ? e.l.i : near.i}; } return null;
 }
 function maskNear(st) { if (!mask) return false; const old = mask.near; if (!(st && old ? st.L === old.L && st.i === old.i : st === (old || null))) { mask.near = st; dirty(); } return !!st; }
-function maskPick(st) { if (maskLevel(st.L) || !$('panel').classList.contains('mask')) { if (wide()) maskPanel(st.L); } mask.on = false; mask.step = st.i; mask.clock = 0; hot = null; maskMark(); dirty(); }
+function maskPick(st) { if (maskLevel(st.L) || !$('panel').classList.contains('mask')) { if (maskSide(st.L)) maskPanel(st.L); } mask.on = false; mask.step = st.i; mask.clock = 0; hot = null; maskMark(); dirty(); }
 /* The answers of a decision or a loop stand where their wire leaves it, so that they are read before the step itself. */
 function flowTags(lines, px, hit, used) {
   const out = []; for (const l of lines) if (stepTag(l.s)) { const s = clip(stepTag(l.s), CODEB, px, 90), w = textW(s, CODEB) * px + 8, h = px + 6, long = l.way.length ? along(l.way, 1) : [0, 0], [x0, y0] = along(l.way, 0); for (const t of [.04, .08, .12, .17, .23, .3, .4]) { const [x, y] = along(l.way, t), right1 = Math.abs(y - y0) < 2 ? Math.sign(long[0] - x0) || 1 : 0, q = {x: x - (right1 ? w / 2 - right1 * w / 2 : w / 2), y: y - h / 2, w, h}; if (hit({x: q.x - 2, y: q.y - 2, w: w + 4, h: h + 4})) continue; used.push(q); out.push({l, q, s}); break; } } return out;
@@ -349,7 +370,7 @@ function maskPlay() { cable = null; handOff(true); mask.on = !mask.on; if (mask.
 function maskStep(i) { const m = mask.lv.inflow.steps.length; if (!m) return; cable = null; if (hand) return handForm({what: 'step', i: (i + m) % m}); mask.on = false; mask.step = (i + m) % m; mask.clock = 0; toFlow(); maskMark(); dirty(); }
 /* All drawn flows of the project: those that hold others first. */
 const overFlows = d => sameKind(d).filter(o => o !== d && o.parts.some(p => p.flow === d.key)), topFlow = d => !overFlows(d).length;
-function flowRows(body, name, list) { list = [...list.filter(topFlow), ...list.filter(d => !topFlow(d))]; const slot = el('div', {className: 'rows'}); for (const d of list) { const bad = d.problems.length; slot.append(el('button', {className: 'row', disabled: !d.parts.length, onclick: () => { maskOpen(d); cv.focus({preventScroll: true}); }}, el('b', {textContent: d.title}), el('span', {textContent: !d.parts.length ? upper(d.problems[0]) : (isStates(d) ? words(stateCount(d), 'state') + ', ' + words(d.steps.length, 'change') + '. ' + d.about : isTime(d) ? 'Timeline, ' + words(d.steps.length, 'event') + '. ' + d.about : (isSeq(d) ? 'Sequence, ' + words(d.steps.length, 'message') + '. ' + d.about : d.about || words(d.steps.length, 'step') + '.')) + (overFlows(d).length ? ' Is inside: ' + overFlows(d).map(o => o.title).join(', ') + '.' : '') + (bad ? ' ' + upper(words(bad, 'thing')) + ' to repair.' : d.steps.some(s => s.changed) ? ' Code has changed, look again.' : '')}))); } part(body, name, String(list.length), slot); }
+function flowRows(body, name, list) { list = [...list.filter(topFlow), ...list.filter(d => !topFlow(d))]; const slot = el('div', {className: 'rows'}); for (const d of list) { const bad = d.problems.length; slot.append(el('button', {className: 'row', disabled: !opens1(d), onclick: () => { maskOpen(d); cv.focus({preventScroll: true}); }}, el('b', {textContent: d.title}), el('span', {textContent: !opens1(d) ? upper(d.problems[0] || 'Nothing in it') : !d.parts.length ? 'Empty, to draw on' : (isStates(d) ? words(stateCount(d), 'state') + ', ' + words(d.steps.length, 'change') + '. ' + d.about : isTime(d) ? 'Timeline, ' + words(d.steps.length, 'event') + '. ' + d.about : (isSeq(d) ? 'Sequence, ' + words(d.steps.length, 'message') + '. ' + d.about : d.about || words(d.steps.length, 'step') + '.')) + (overFlows(d).length ? ' Is inside: ' + overFlows(d).map(o => o.title).join(', ') + '.' : '') + (bad ? ' ' + upper(words(bad, 'thing')) + ' to repair.' : d.steps.some(s => s.changed) ? ' Code has changed, look again.' : '')}))); } part(body, name, String(list.length), slot); }
 function flowsShow() {
   if (onSketch()) maskClose(); if (mask) return $('panel').classList.contains('mask') && !$('panel').hidden ? shutSide() : maskPanel(); const all = flowsHere(), tops = all.filter(topFlow); if (tops.length === 1 && tops[0].parts.length) return maskOpen(tops[0]);
   const {top, body} = head(root, 'Flows', 'One process at a time, as a few parts and the steps between them. Each part opens into its real code.', ''); top.querySelector('.kind').remove(); routing = true; sideState(); flowRows(body, 'Drawn for this project', all); dirty();
