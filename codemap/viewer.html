@@ -316,27 +316,30 @@ function order(n, c, fw, fh, ox = 0, oy = 0, inZone = false) {
   let shared = m < 12 ? [] : c.map((x, i) => i).filter(i => fan[i] >= Math.max(4, m * .25) && out[i] <= fan[i] * .5).sort((a, b) => fan[b] - fan[a]).slice(0, Math.floor(m / 5)), links, core;
   const split = () => { const s = new Set(shared); links = all.filter(l => !s.has(l.i) && !s.has(l.j)); const t = new Set(); for (const l of links) t.add(l.i).add(l.j); core = c.map((x, i) => i).filter(i => t.has(i)); };
   split(); if (core.length < Math.max(2, m * .2)) { shared = []; split(); }
-  /* What stands aside can still use what many use: only what has no link at all is not linked. */
-  const lone = list => { const some = list.filter(i => fan[i] || out[i]).length; return !some ? 'Not linked together' : some === list.length ? 'Only linked to those' : 'Only linked to those, or not at all'; };
   const inCore = new Set(core), inShared = new Set(shared), alone = c.map((x, i) => i).filter(i => !inCore.has(i) && !inShared.has(i));
   /* The main links: for every part the strongest one out and the strongest one in. */
   const best = [new Map(), new Map()]; for (const l of links) for (const [s, i] of [[0, l.i], [1, l.j]]) { const b = best[s].get(i); if (!b || l.w > b.w) best[s].set(i, l); }
   for (const l of all) { l.p.main = false; l.p.quiet = inShared.has(l.i) || inShared.has(l.j); l.p.flow = true; } for (const l of [...new Set(best.flatMap(b => [...b.values()]))].sort((a, b) => b.w - a.w).slice(0, 48)) l.p.main = true;
 
   const rank = sequence(m, core, links); for (const l of links) l.p.back = rank[l.i] > rank[l.j];
-  const ahead = links.map(l => rank[l.i] < rank[l.j] ? l : {i: l.j, j: l.i, w: l.w * .3, p: l.p}), strip = shared.length + alone.length, tall = n.w * .034, titled = !inZone && (strip > 0 || edged), zoned = strip > 0 || titled, foot = tall * .3;   /* an area leaves some room below its last part */
+  const ahead = links.map(l => rank[l.i] < rank[l.j] ? l : {i: l.j, j: l.i, w: l.w * .3, p: l.p}), strip = shared.length, tall = n.w * .034, titled = !inZone && (strip > 0 || edged), zoned = strip > 0 || titled, foot = tall * .3;   /* an area leaves some room below its last part */
   const space = fh - ((titled ? tall + foot : 0) + (strip ? tall + (inZone ? 0 : foot) : 0)), guess = Math.sqrt(m * 1.2 * fw / space / (ASPECT * .92)); let pick = null;
   for (let C = Math.max(2, Math.floor(guess) - 2); C <= Math.max(3, Math.ceil(guess) + 3); C++) for (const extra of [0, 1, 2]) {
-    const cols = columns(core, ahead, rank, C, Math.ceil(core.length / C) + extra); if (!cols) continue;
-    const Q = Math.max(cols.length, 2), R = Math.max(...cols.map(q => q.length)); let cs = 0, below = 0; if (strip) { below = 1e9; if (!shared.length || !alone.length) { cs = shared.length ? Q : 0; below = Math.ceil(strip / Q); } else for (let s = Q > 6 ? 2 : 1; s < Q; s++) { const r = Math.max(Math.ceil(shared.length / s), Math.ceil(alone.length / (Q - s))); if (r < below) { below = r; cs = s; } } }
+    const base = columns(core, ahead, rank, C, Math.ceil(core.length / C) + extra); if (!base) continue;
+    /* What has no link to the others fills the room below them, in the shortest columns, or in columns of its own at the right. */
+    for (let more = 0; more <= Math.min(alone.length, C - base.length); more++) {
+    const cols = base.map(q => [...q]), rest = base.map(() => 0); for (let i = 0; i < more; i++) { cols.push([]); rest.push(0); }
+    for (const i of alone) { let x = 0; cols.forEach((q, a) => { if (q.length < cols[x].length) x = a; }); cols[x].push(i); rest[x]++; }
+    const Q = Math.max(cols.length, 2), R = Math.max(...cols.map(q => q.length)), below = Math.ceil(shared.length / Q);
     const cw = fw / Q, ch = space / (R + below), w = Math.min(cw * .7, ch * .74 * ASPECT), at = new Map(); cols.forEach((q, x) => q.forEach(i => at.set(i, x))); let flat = 0; for (const l of ahead) if (at.get(l.i) === at.get(l.j)) flat++;
-    const score = stored(n) ? w * (1 - .35 * flat / Math.max(1, ahead.length)) : (w * .4 + Math.min(cw, ch * 3.9) * .42) * (1 - .6 * flat / Math.max(1, ahead.length));   /* room for a name counts as much as room for a card */ if (!pick || score > pick.score * 1.001) pick = {score, cols, Q, R, cs, below, cw, ch, w};
+    const score = stored(n) ? w * (1 - .35 * flat / Math.max(1, ahead.length)) : (w * .4 + Math.min(cw, ch * 3.9) * .42) * (1 - .6 * flat / Math.max(1, ahead.length));   /* room for a name counts as much as room for a card */ if (!pick || score > pick.score * 1.001) pick = {score, cols, rest, Q, R, below, cw, ch, w}; }
   }
-  const {cols, Q, R, cs, below, cw, ch, w} = pick, h = w / ASPECT, high = ch * R, ys = lines(m, cols, ahead, rank, high / ch), put = (i, x, y) => { const q = c[i]; q.w = w; q.h = h; q.slot = Math.min(cw, ch * 3.9); q.rx = ox + x - w / 2; q.ry = oy + y - h / 2; };
+  const {cols, rest, Q, R, below, cw, ch, w} = pick, h = w / ASPECT, high = ch * R, ys = lines(m, cols.map((q, x) => q.slice(0, q.length - rest[x])), ahead, rank, high / ch, rest), put = (i, x, y) => { const q = c[i]; q.w = w; q.h = h; q.slot = Math.min(cw, ch * 3.9); q.rx = ox + x - w / 2; q.ry = oy + y - h / 2; };
+  cols.forEach((q, x) => { const own = q.length - rest[x]; q.slice(own).forEach((i, a) => ys[i] = own ? high / ch - rest[x] + a + .5 : (a + .5) * Math.min(R / q.length, 1.4) + Math.max(0, R - 1.4 * q.length) / 2); });
   const top = zoned && !inZone ? tall : 0; cols.forEach((q, x) => q.forEach(i => put(i, cw * (x + .5) + (fw - cw * cols.length) / 2 * (cols.length < Q ? 1 : 0), top + clamp(ys[i] * ch, h / 2, high - h / 2))));
   if (zoned) {
-    const y0 = top + high + (inZone ? 0 : foot), zs = n.zones ||= []; if (!inZone) { zs.push({name: areaName(n, c), count: core.length, x: ox, y: oy, w: fw, h: y0, note: stored(n) ? 'left points to right' : 'left uses right'}); }
-    for (const [list, name, q0, q1] of [[shared, cs < Math.min(2, Q / 4) || cs / Q < .2 ? 'Shared' : stored(n) ? 'Many point here' : 'Used by many', 0, cs], [alone, stored(n) && shared.length ? 'The others' : lone(alone), cs, Q]]) if (list.length) { zs.push({name, count: list.length, x: ox + q0 * cw + (q0 ? cw * .06 : 0), y: oy + y0, w: (q1 - q0) * cw - (q0 ? cw * .06 : 0), h: tall + below * ch + (inZone ? 0 : foot), minor: inZone, within: inZone}); list.forEach((i, a) => put(i, cw * (q0 + a % (q1 - q0) + .5), y0 + tall + ch * (Math.floor(a / (q1 - q0)) + .5))); }
+    const y0 = top + high + (inZone ? 0 : foot), zs = n.zones ||= []; if (!inZone) { zs.push({name: areaName(n, c), count: core.length + alone.length, x: ox, y: oy, w: fw, h: y0, note: stored(n) ? 'left points to right' : 'left uses right'}); }
+    if (strip) { zs.push({name: stored(n) ? 'Many point here' : 'Used by many', count: strip, x: ox, y: oy + y0, w: fw, h: tall + below * ch + (inZone ? 0 : foot), minor: inZone, within: inZone}); shared.forEach((i, a) => put(i, cw * (a % Q + .5), y0 + tall + ch * (Math.floor(a / Q) + .5))); }
   }
   return [Q, R + below];
 }
@@ -361,11 +364,12 @@ function columns(core, links, rank, C, most) {
   return cols;
 }
 /* How high each part stands in its column: near what it is linked to, with few links crossing. */
-function lines(m, cols, links, rank, R) {
+function lines(m, cols, links, rank, R, rest = []) {
   const y = new Array(m).fill(0), near = new Map(), col = new Map(); cols.forEach((q, x) => q.forEach(i => { near.set(i, []); col.set(i, x); })); for (const l of links) { near.get(l.i).push(l.j); near.get(l.j).push(l.i); }
-  const lay = q => { const gap = Math.min(R / q.length, 1.4), want = q.map(i => { const v = near.get(i); return v.reduce((s, j) => s + y[j], 0) / v.length; }), mid = want.reduce((s, v) => s + v, 0) / q.length, half = gap * q.length / 2, c = clamp(mid || R / 2, half, R - half); q.forEach((i, a) => y[i] = c + (a - (q.length - 1) / 2) * gap); };
+  const high = q => R - (rest[cols.indexOf(q)] || 0);   /* below that stands what has no links */
+  const lay = q => { const R = high(q), gap = Math.min(R / q.length, 1.4), want = q.map(i => { const v = near.get(i); return v.reduce((s, j) => s + y[j], 0) / v.length; }), mid = want.reduce((s, v) => s + v, 0) / q.length, half = gap * q.length / 2, c = clamp(mid || R / 2, half, R - half); q.forEach((i, a) => y[i] = c + (a - (q.length - 1) / 2) * gap); };
   const cost = () => { let s = 0; const big = links.length > 160; for (let a = 0; a < links.length; a++) { const p = links[a], x0 = col.get(p.i), x1 = col.get(p.j), y0 = y[p.i], y1 = y[p.j]; s += Math.abs(y1 - y0) * .05; for (let x = Math.min(x0, x1) + 1; x < Math.max(x0, x1); x++) { const v = y0 + (y1 - y0) * (x - x0) / (x1 - x0); for (const i of cols[x]) if (Math.abs(y[i] - v) < .33) s += 1.5; } if (!big) for (let b = 0; b < a; b++) { const q = links[b], u0 = Math.max(x0, col.get(q.i)), u1 = Math.min(x1, col.get(q.j)); if (u1 <= u0 || x1 <= x0) continue; const Y = (l, u) => y[l.i] + (y[l.j] - y[l.i]) * (u - col.get(l.i)) / (col.get(l.j) - col.get(l.i)), d0 = Y(p, u0) - Y(q, u0), d1 = Y(p, u1) - Y(q, u1); if (d0 * d1 < -1e-9) s++; } } return s; };
-  cols.forEach(q => { const gap = Math.min(R / q.length, 1.4); q.forEach((i, a) => y[i] = R / 2 + (a - (q.length - 1) / 2) * gap); });
+  cols.forEach(q => { const R = high(q), gap = Math.min(R / q.length, 1.4); q.forEach((i, a) => y[i] = R / 2 + (a - (q.length - 1) / 2) * gap); });
   let best = cost(), keep = cols.map(q => [...q]), hold = [...y]; const turns = m > 150 ? 4 : 8;
   for (let t = 0; t < turns; t++) { for (const q of t % 2 ? [...cols].reverse() : cols) { const want = new Map(q.map(i => { const v = near.get(i); return [i, v.reduce((s, j) => s + y[j], 0) / v.length]; })); q.sort((a, b) => want.get(a) - want.get(b)); lay(q); } const v = cost(); if (v < best) { best = v; keep = cols.map(q => [...q]); hold = [...y]; } }
   cols.forEach((q, x) => q.splice(0, q.length, ...keep[x])); hold.forEach((v, i) => y[i] = v);
@@ -475,7 +479,7 @@ function load(data) {
     for (const s of e.sites || []) { if (!per.has(s.line)) per.set(s.line, []); per.get(s.line).push({a: wideCol(a.path, s.line, s.startCol), b: wideCol(a.path, s.line, s.endCol), to: b, kind: e.kind, sure: edge.sure && !s.guessed}); }
   }
   hiddenLinks(data.edges); ASPECT = innerWidth < 700 ? 1 : 1.5; CHIP = innerWidth < 700 ? 112 : 152;
-  $('mind').hidden = !runLive(); $('keyx').hidden = !data.ai && !runLive(); measure(); if (data.mask) maskMeasure(); readSystems(data); readAccess(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes || !!data.mask);
+  $('mind').hidden = !runLive(); $('keyx').hidden = !data.ai && !runLive(); measure(); if (data.mask) maskMeasure(); readSystems(data); readAccess(); readIdle(); $('types').hidden = !kindsHere.length; bars(); W = innerWidth; H = innerHeight; const m = room(), beside = wide() && (!simple || !!data.changes || !!data.mask);
   root.w = WORLD; root.h = WORLD * clamp((H - m.t - m.b) / (W - m.l - (beside ? sideW + 12 : m.r)), .45, 1.5); place(root, 0, 0); keepBase(); spread(); describe(root); for (const t of root.sys) if (t.ents) furnish(t);
   document.title = root.name + ' code map';
   $('panel').hidden = true; document.body.classList.remove('open'); teaching = false; $('hint').style.opacity = 1;
@@ -2491,14 +2495,14 @@ const SYS = {
   database: {side: 'out', hue: 'sKeep', one: 'Database', many: 'Database', say: 'Stored outside this code.'}, cache: {side: 'out', hue: 'sKeep', one: 'Cache', many: 'Cache', say: 'Kept for a short time outside this code.'}, files: {side: 'out', hue: 'sKeep', one: 'Files', many: 'Files', say: 'Files on the disk.'},
   queue: {side: 'out', hue: 'sQueue', one: 'Queue', many: 'Queue', say: 'Work handed over to be done later.'}, request: {side: 'out', hue: 'sOut', one: 'HTTP request', many: 'HTTP requests', say: 'Another service, reached over the network.'}, email: {side: 'out', hue: 'sOut', one: 'Email', many: 'Email', say: 'Messages sent to people.'},
 };
-const ROLE = {controller: ['Controller', 'Controllers'], service: ['Service', 'Services'], model: ['Data model', 'Data models'], ui: ['UI component', 'UI components'], config: ['Configuration', 'Configuration'], test: ['Test', 'Tests']};
+const ROLE = {controller: ['Controller', 'Controllers'], service: ['Service', 'Services'], model: ['Data model', 'Data models'], ui: ['UI component', 'UI components'], config: ['Configuration', 'Configuration'], test: ['Test', 'Tests'], unused: ['Unused', 'Unused']};
 const DRAWN = {
   endpoint: 'M1.5 8H10M6.8 4.6 10.2 8 6.8 11.4M9.5 2H14V14H9.5', command: 'M2 4 6.2 8 2 12M8 12.5H14', schedule: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M8 4.6V8.2L10.6 9.8',
   database: 'M2.5 4C2.5 1.6 13.5 1.6 13.5 4V12C13.5 14.4 2.5 14.4 2.5 12ZM2.5 4C2.5 6.4 13.5 6.4 13.5 4M2.5 8C2.5 10.4 13.5 10.4 13.5 8', cache: 'M9 1.5 3.5 9H7.8L7 14.5 12.5 7H8.2Z', files: 'M3.5 1.8H9.5L12.8 5V14.2H3.5ZM9.3 1.8V5.2H12.8',
   record: 'M3 1.8H13V14.2H3ZM5.5 8 7.3 9.8 10.7 6.2', event: 'M8 6.5A1.5 1.5 0 1 0 8 9.5 1.5 1.5 0 1 0 8 6.5M4.5 4.5A5 5 0 0 0 4.5 11.5M11.5 4.5A5 5 0 0 1 11.5 11.5M2.3 2.3A8 8 0 0 0 2.3 13.7M13.7 2.3A8 8 0 0 1 13.7 13.7', screen: 'M1.8 2.5H14.2V13.5H1.8ZM1.8 5.6H14.2M4.5 10.5H8',
   person: 'M8 2A2.7 2.7 0 1 0 8 7.4 2.7 2.7 0 1 0 8 2M2.6 14.2C2.6 10.8 5 9.4 8 9.4S13.4 10.8 13.4 14.2',
   request: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M1.8 8H14.2M8 1.8C4.6 5 4.6 11 8 14.2M8 1.8C11.4 5 11.4 11 8 14.2', email: 'M1.8 3.5H14.2V12.5H1.8ZM1.8 4 8 9 14.2 4', queue: 'M1.8 3H5V13H1.8ZM6.6 3H9.8V13H6.6ZM11.4 3H14.4V13H11.4Z',
-  controller: 'M2 8H6M6 8 10 3.5H14M6 8H14M6 8 10 12.5H14', service: 'M8 1.6 13.6 4.8V11.2L8 14.4 2.4 11.2V4.8ZM8 6A2 2 0 1 0 8 10 2 2 0 1 0 8 6', model: 'M2 2.5H14V13.5H2ZM2 6H14M6.5 6V13.5', ui: 'M1.8 2.5H14.2V13.5H1.8ZM1.8 5.6H14.2M4.5 8.5H9M4.5 11H7', config: 'M2 4.5H14M2 11.5H14M5 2.7V6.3M11 9.7V13.3', test: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M5 8.2 7.2 10.4 11 5.8',
+  controller: 'M2 8H6M6 8 10 3.5H14M6 8H14M6 8 10 12.5H14', service: 'M8 1.6 13.6 4.8V11.2L8 14.4 2.4 11.2V4.8ZM8 6A2 2 0 1 0 8 10 2 2 0 1 0 8 6', model: 'M2 2.5H14V13.5H2ZM2 6H14M6.5 6V13.5', ui: 'M1.8 2.5H14.2V13.5H1.8ZM1.8 5.6H14.2M4.5 8.5H9M4.5 11H7', config: 'M2 4.5H14M2 11.5H14M5 2.7V6.3M11 9.7V13.3', test: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M5 8.2 7.2 10.4 11 5.8', unused: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M5 8H11',
 };
 const TYPES = Object.keys(SYS), glyphs = {}; let only = null, held2 = [], kindsHere = [];
 const isSys = n => n.kind === 'system', hueOf = t => SYS[t] ? P[SYS[t].hue] : P.soft, listOf = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
@@ -2646,7 +2650,7 @@ function marksInline(n, q, y, s, draw) { const list = n.marks.length ? n.marks :
 /* The second line of a small tile: up to three types, then how many more, and the role at the end. */
 const hasLine = n => !n.step && !!(n.marks && (n.marks.length || n.role));
 function badges(n, q, y, s) {
-  const h = 18 * s, x0 = q.x + 10 * s, end = q.x + q.w - 9 * s, leaf = group(n) === 'function'; let x = x0, i = 0; const role = n.role, keep = role ? h + 5 * s : 0;
+  const h = 18 * s, x0 = q.x + 10 * s, end = q.x + q.w - 9 * s, leaf = group(n) === 'function'; let x = x0, i = 0; if (n.idle) x += badge('unused', 'unused', x, y - h / 2, h, end - x) + 5 * s; const role = n.idle ? null : n.role, keep = role ? h + 5 * s : 0;
   const all = leaf && n.far.size ? n.marks2 ||= [...n.marks, ...TYPES.filter(t => n.far.has(t) && !n.tally.has(t)).map(t => ({type: t, count: 1, far: true}))] : n.marks, list = only && SYS[only] ? [...all].sort((a, b) => (b.type === only) - (a.type === only)) : all, after = leaf ? list.slice(1, 3).length * (h + 5 * s) + (list.length > 3 ? 22 * s : 0) : 0;
   for (; i < list.length && i < 3; i++) {
     const m = list[i], t = leaf && SYS[m.type].side === 'in' ? n.touch.find(t => t.type === m.type) : null, route = t && t.type === 'endpoint' && m.count === 1, text = route ? (doing(t) + ' ' + clipStart(t.route || '/', CODEB, h * .55, end - keep - x - (i ? 0 : after) - h * 1.6 - textW(doing(t) + ' ', CODEB) * h * .55, true)).trim() : m.count > 1 || !leaf ? m.count : '', more = leaf && !i ? after : list.length - i > 1 && !leaf ? 22 * s : 0, free = end - keep - more - x, need = h + (text === '' ? 0 : textW(String(text), CODEB) * h * .55 + h * .3);
@@ -2665,7 +2669,7 @@ function sysLines(n) {
 }
 function sysRow(t, n, x, y, w, u) {
   const h = 18 * u; if (t && t.more) { g.fillStyle = P.dim; put('and ' + t.more + ' more', x, y, 11 * u, TEXT); return; } if (t) { const b = badge(t.type, doing(t), x, y - h / 2, h, w * .5, !!t.guess), a = put; g.fillStyle = P.ink; const l = a(about2(t), x + b + 8 * u, y + .5, 11.5 * u, t.type === 'endpoint' ? CODE : TEXT, w - b - 8 * u), v = through(t), free = w - b - l - 24 * u; if (v && free > 50 * u) { g.fillStyle = P.dim; right(v, x + w, y + .5, 10 * u, CODE, free); } return; }
-  const r = n.role, rw = r ? h + 4 * u + textW(ROLE[r.role][0].toLowerCase(), CODE) * 10.5 * u : 0; let at = x; const long = n.marks.map(m => m.count + ' ' + wordOf(m)), wide = long.reduce((s, t) => s + h * 1.3 + textW(t, CODEB) * h * .55 + 6 * u, 0) + rw < w;
+  if (n.idle) { const b = badge('unused', 'unused', x, y - h / 2, h) + 6 * u; x += b; w -= b; } const r = n.idle ? null : n.role, rw = r ? h + 4 * u + textW(ROLE[r.role][0].toLowerCase(), CODE) * 10.5 * u : 0; let at = x; const long = n.marks.map(m => m.count + ' ' + wordOf(m)), wide = long.reduce((s, t) => s + h * 1.3 + textW(t, CODEB) * h * .55 + 6 * u, 0) + rw < w;
   n.marks.forEach((m, i) => { if (at + 40 * u < x + w - (n.marks.length ? h : 0)) at += badge(m.type, wide ? long[i] : m.count, at, y - h / 2, h) + 6 * u; });
   if (r) { roleMark(r, at, y - h / 2, h, P.soft); if (at + rw <= x + w) { g.fillStyle = P.soft; put(ROLE[r.role][0].toLowerCase(), at + h + 4 * u, y + .5, 10.5 * u, CODE); } }
 }
@@ -5626,17 +5630,57 @@ function usedBy(n) {
 }
 const isHelper = n => group(n) === 'function' && !!usedBy(n).helper;
 function usedSaid(n) {
-  const u = usedBy(n), by = u.callers && words(u.callers.filter(c => group(c) === 'function').length || u.callers.length, 'caller');
+  const u = usedBy(n); if (n.idle) return 'by nothing in this project'; const by = u.callers && words(u.callers.filter(c => group(c) === 'function').length || u.callers.length, 'caller');
   const more = u.tests && u.kind !== 'tests' ? ', and ' + words(u.tests, 'test') : '';
   const s = {in: (u.own ? 'only inside its class' : 'only inside its file') + ', ' + by, file: 'only in its own file, ' + by, others: 'from ' + words(u.files, 'other file'), front: u.spring, tests: 'only by tests', none: 'no caller found'}[u.kind] || ''; return s && s + more;
 }
 function usedRow(n, x, y, w, u, p) { const h = isHelper(n); g.fillStyle = h ? P.back : P.soft; const l = put(h ? 'helper' : 'called', x, y, 11 * u, CODE, w * .4, p); g.fillStyle = P.soft; put(usedSaid(n), x + l + 9 * u, y, 11.5 * u, TEXT, w - l - 9 * u, p); }
 function usedPart(body, n) {
+  if (n.idle) part(body, 'Unused', '', el('p', {className: 'note', textContent: idleSaid(n)}));
   const say = text => el('p', {className: 'note', textContent: text}), list = (name, l, note) => { if (!l.length) return; const slot = el('div', {className: 'rows'}), add = m => row(m, m.name, 'called ' + usedSaid(m)); slot.append(...l.slice(0, 6).map(add)); const s = part(body, name, String(l.length), say(note), slot); if (l.length > 6) s.append(el('button', {className: 'more', textContent: 'Show ' + (l.length - 6) + ' more', onclick: e => { slot.append(...l.slice(6).map(add)); e.target.remove(); }})); };
   if (group(n) === 'function') { const u = usedBy(n); if (!u.kind) return; part(body, 'Who calls it', u.helper ? 'helper' : '', say(upper(usedSaid(n)) + '.'), ...(u.maybe ? [say(u.maybe)] : []), ...(u.wide ? [say('It is open to others, but no one else uses it in this project.')] : [])); return; }
   if (n.kind !== 'file' && group(n) !== 'type') return; const at = n.kind === 'file' ? 'file' : 'class', help = n.kids.filter(isHelper);
   list('Helpers', help.filter(c => !usedBy(c).wide), 'Only this ' + at + ' calls them.'); list('Open, but only used in here', help.filter(c => usedBy(c).wide), 'Others may use these, but nothing else in this project does.');
 }
+/* ---- What nothing in the project uses. Many files are like that on purpose: documents, settings, scripts, examples and whatever a framework or a person starts.
+   Those say nothing. Only a part that should have a user, and has none, says "unused". Tests count as users, also while they are hidden.
+   A name that is written anywhere else could be a use that was not followed, so then nothing is said either. ---- */
+const LONELY = /^(__\w+__|package-info|module-info|index|main|app|application|program|setup|manage|conf|config|settings|conftest|noxfile|fabfile|tasks|wsgi|asgi|build|doc|lib|mod|env|server|cli|gulpfile|gruntfile|rakefile|gemfile|package|page|layout|route|loading|error|not-found|template|default|middleware|instrumentation|sw|service-?worker)$/i;
+const LONELYFILE = /\.(d\.ts|(config|conf|setup|stories|story|gradle|test|spec)\.\w+|gradle|kts|html?|xml|md|rst|txt|json|ya?ml|toml|ini|css|scss|sql|sh|ps1|cmp|page|trigger|ru|rake|gemspec|podspec)$|^\.|^(vite|webpack|rollup|babel|jest|eslint|postcss|tailwind|next|nuxt|svelte|metro|karma)\b/i;
+const LONELYPLACE = /(^|\/)(docs?|documentation|examples?|samples?|demos?|tutorials?|scripts?|tools?|bin|cmd|bench(marks?)?|migrations?|alembic|versions|seeds?|fixtures?|templates?|stories|static|public|assets|vendor|third[-_]?party|pages|routes|plugins?|\.[^/]+)\//i;
+const STARTED = /^#!|^\s*if\s+__name__\s*==|\bstatic\s+(async\s+)?(void|int|Task)\s+[mM]ain\s*\(|^\s*(pub\s+)?(async\s+)?(fun|fn|func)\s+main\s*\(|^package main\b|^@main\b/m;
+/* A mark such as @Component hands the part to a framework. These hand it to nobody. */
+const NOHANDS = /^(dataclass|property|staticmethod|classmethod|cached_property|abstractmethod|override|Override|Deprecated|SuppressWarnings|Nullable|NonNull|Getter|Setter|Data|Value|Builder|ToString|EqualsAndHashCode|lru_cache|cache|inline|discardableResult|JvmStatic|JvmField|FunctionalInterface)$/;
+function handsOver(n) { const L = lineSet(n.path); if (!n.range) return false; for (let i = Math.max(0, n.range.startLine - 5); i < n.range.startLine + 5; i++) { const s = L[i] || ''; if (i < n.range.startLine - 1 && !/^\s*(@|\[|#\[)/.test(s)) continue; const m = s.match(/^\s*(?:@|\[|#\[)([\w.]+)/); if (m && !NOHANDS.test(m[1].split('.').pop())) return true; if (!m && i >= n.range.startLine - 1) break; } return false; }
+function usualAlone(f) {
+  const text = M.sources[f.path] || '', stem = f.name.replace(/\..*$/, ''); if (!text.trim() || LONELY.test(stem) || LONELYFILE.test(f.name) || LONELYPLACE.test(f.path) || isTest(f) || STARTED.test(text)) return true;
+  if (/^(apex|xml|html|css|markdown)$/.test(f.language) || f.role && /controller|config|test/.test(f.role.role) || TYPES.some(t => SYS[t].side === 'in' && f.tally.has(t))) return true;
+  if (/^(javascript|typescript|tsx|jsx)$/.test(f.language) && !/^\s*(import|export)\b|\brequire\(|\bexports\b/m.test(text)) return true;   /* a page loads it */
+  const own = f.kids.filter(c => /^(type|function)$/.test(group(c))); return !own.length || own.some(handsOver);
+}
+function readIdle() {
+  if (M.mask || !M.sources) return; const found = [];
+  for (const n of nodes) {
+    if (isGone(n) || n.ent || !n.path) continue; n.idle = false;
+    if (n.kind === 'file') { if (!n.usedBy.size && !n.hiddenBy && !usualAlone(n)) found.push(n); }
+    else if (/^(type|function)$/.test(group(n)) && n.range && n.access && keptIn(n) && !n.hiddenBy && !isTest(n) && n.name.length > 2) {
+      if ([...n.usedBy].some(m => !inside(m, n)) || n.touch.length || handsOver(n)) continue; if (group(n) === 'function') { const u = usedBy(n); if (u.kind !== 'none' || u.maybe) continue; } found.push(n);
+    }
+  }
+  if (!found.length) return; const wanted = new Set(), stems = new Set(), stemOf = n => n.name.replace(/\.\w+$/, '');
+  for (const n of found) if (n.kind === 'file') { stems.add(stemOf(n)); for (const c of n.kids) if (/^(type|function)$/.test(group(c))) wanted.add(c.name); } else wanted.add(n.name);
+  /* Where each name is written, and which files a text such as "./tools/clean.js" or "shop.jobs.clean" names. */
+  const at = new Map(), named = new Map(), note = (map, w, path) => { let m = map.get(w); if (!m) map.set(w, m = new Map()); m.set(path, (m.get(path) || 0) + 1); };
+  for (const path in M.sources) { const text = M.sources[path] || ''; for (const m of text.matchAll(/[\p{L}_$][\p{L}\p{N}_$]*/gu)) if (wanted.has(m[0])) note(at, m[0], path);
+    for (const m of text.matchAll(/(["'`])([^"'`\n]{1,200})\1/g)) if (/[./]/.test(m[2])) for (const w of m[2].split(/[\/\\]|\.(?=\w)|[^\w.\/\\-]+/)) if (stems.has(w)) note(named, w, path); }
+  const others = (map, w, path) => [...(map.get(w) || new Map()).keys()].some(p => p !== path);
+  for (const n of found) {
+    if (n.kind === 'file' ? others(named, stemOf(n), n.path) || n.kids.some(c => /^(type|function)$/.test(group(c)) && others(at, c.name, n.path)) : [...(at.get(n.name) || new Map()).values()].reduce((s, v) => s + v, 0) > 1) continue;
+    n.idle = true; n.role = {role: 'unused', sure: true}; for (let p = n; p; p = p.parent) p.roles.set('unused', (p.roles.get('unused') || 0) + 1);
+  }
+  if (root.roles.has('unused')) kindsHere.push('unused');
+}
+const idleSaid = n => 'Nothing in this project uses it, and its name is written nowhere else. ' + (n.kind === 'file' ? 'Something outside the project may still use it.' : 'It can only be used from here, so it may be left over.');
 /* ---- Changes: what is new, different or gone since an earlier state of the code. The command puts `change` on those parts and
    adds the ones that are gone, with their old text. Here they get a mark on the map, their lines in the code, and a list. ---- */
 const CHANGE = {get added() { return P.add; }, get changed() { return P.mod; }, get removed() { return P.del; }}, SIGN = {added: '+', changed: '~', removed: '−'}, SAID = {added: 'New', changed: 'Changed', removed: 'Removed'};

@@ -7,14 +7,14 @@ const SYS = {
   database: {side: 'out', hue: 'sKeep', one: 'Database', many: 'Database', say: 'Stored outside this code.'}, cache: {side: 'out', hue: 'sKeep', one: 'Cache', many: 'Cache', say: 'Kept for a short time outside this code.'}, files: {side: 'out', hue: 'sKeep', one: 'Files', many: 'Files', say: 'Files on the disk.'},
   queue: {side: 'out', hue: 'sQueue', one: 'Queue', many: 'Queue', say: 'Work handed over to be done later.'}, request: {side: 'out', hue: 'sOut', one: 'HTTP request', many: 'HTTP requests', say: 'Another service, reached over the network.'}, email: {side: 'out', hue: 'sOut', one: 'Email', many: 'Email', say: 'Messages sent to people.'},
 };
-const ROLE = {controller: ['Controller', 'Controllers'], service: ['Service', 'Services'], model: ['Data model', 'Data models'], ui: ['UI component', 'UI components'], config: ['Configuration', 'Configuration'], test: ['Test', 'Tests']};
+const ROLE = {controller: ['Controller', 'Controllers'], service: ['Service', 'Services'], model: ['Data model', 'Data models'], ui: ['UI component', 'UI components'], config: ['Configuration', 'Configuration'], test: ['Test', 'Tests'], unused: ['Unused', 'Unused']};
 const DRAWN = {
   endpoint: 'M1.5 8H10M6.8 4.6 10.2 8 6.8 11.4M9.5 2H14V14H9.5', command: 'M2 4 6.2 8 2 12M8 12.5H14', schedule: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M8 4.6V8.2L10.6 9.8',
   database: 'M2.5 4C2.5 1.6 13.5 1.6 13.5 4V12C13.5 14.4 2.5 14.4 2.5 12ZM2.5 4C2.5 6.4 13.5 6.4 13.5 4M2.5 8C2.5 10.4 13.5 10.4 13.5 8', cache: 'M9 1.5 3.5 9H7.8L7 14.5 12.5 7H8.2Z', files: 'M3.5 1.8H9.5L12.8 5V14.2H3.5ZM9.3 1.8V5.2H12.8',
   record: 'M3 1.8H13V14.2H3ZM5.5 8 7.3 9.8 10.7 6.2', event: 'M8 6.5A1.5 1.5 0 1 0 8 9.5 1.5 1.5 0 1 0 8 6.5M4.5 4.5A5 5 0 0 0 4.5 11.5M11.5 4.5A5 5 0 0 1 11.5 11.5M2.3 2.3A8 8 0 0 0 2.3 13.7M13.7 2.3A8 8 0 0 1 13.7 13.7', screen: 'M1.8 2.5H14.2V13.5H1.8ZM1.8 5.6H14.2M4.5 10.5H8',
   person: 'M8 2A2.7 2.7 0 1 0 8 7.4 2.7 2.7 0 1 0 8 2M2.6 14.2C2.6 10.8 5 9.4 8 9.4S13.4 10.8 13.4 14.2',
   request: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M1.8 8H14.2M8 1.8C4.6 5 4.6 11 8 14.2M8 1.8C11.4 5 11.4 11 8 14.2', email: 'M1.8 3.5H14.2V12.5H1.8ZM1.8 4 8 9 14.2 4', queue: 'M1.8 3H5V13H1.8ZM6.6 3H9.8V13H6.6ZM11.4 3H14.4V13H11.4Z',
-  controller: 'M2 8H6M6 8 10 3.5H14M6 8H14M6 8 10 12.5H14', service: 'M8 1.6 13.6 4.8V11.2L8 14.4 2.4 11.2V4.8ZM8 6A2 2 0 1 0 8 10 2 2 0 1 0 8 6', model: 'M2 2.5H14V13.5H2ZM2 6H14M6.5 6V13.5', ui: 'M1.8 2.5H14.2V13.5H1.8ZM1.8 5.6H14.2M4.5 8.5H9M4.5 11H7', config: 'M2 4.5H14M2 11.5H14M5 2.7V6.3M11 9.7V13.3', test: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M5 8.2 7.2 10.4 11 5.8',
+  controller: 'M2 8H6M6 8 10 3.5H14M6 8H14M6 8 10 12.5H14', service: 'M8 1.6 13.6 4.8V11.2L8 14.4 2.4 11.2V4.8ZM8 6A2 2 0 1 0 8 10 2 2 0 1 0 8 6', model: 'M2 2.5H14V13.5H2ZM2 6H14M6.5 6V13.5', ui: 'M1.8 2.5H14.2V13.5H1.8ZM1.8 5.6H14.2M4.5 8.5H9M4.5 11H7', config: 'M2 4.5H14M2 11.5H14M5 2.7V6.3M11 9.7V13.3', test: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M5 8.2 7.2 10.4 11 5.8', unused: 'M8 1.8A6.2 6.2 0 1 0 8 14.2 6.2 6.2 0 1 0 8 1.8M5 8H11',
 };
 const TYPES = Object.keys(SYS), glyphs = {}; let only = null, held2 = [], kindsHere = [];
 const isSys = n => n.kind === 'system', hueOf = t => SYS[t] ? P[SYS[t].hue] : P.soft, listOf = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
@@ -162,7 +162,7 @@ function marksInline(n, q, y, s, draw) { const list = n.marks.length ? n.marks :
 /* The second line of a small tile: up to three types, then how many more, and the role at the end. */
 const hasLine = n => !n.step && !!(n.marks && (n.marks.length || n.role));
 function badges(n, q, y, s) {
-  const h = 18 * s, x0 = q.x + 10 * s, end = q.x + q.w - 9 * s, leaf = group(n) === 'function'; let x = x0, i = 0; const role = n.role, keep = role ? h + 5 * s : 0;
+  const h = 18 * s, x0 = q.x + 10 * s, end = q.x + q.w - 9 * s, leaf = group(n) === 'function'; let x = x0, i = 0; if (n.idle) x += badge('unused', 'unused', x, y - h / 2, h, end - x) + 5 * s; const role = n.idle ? null : n.role, keep = role ? h + 5 * s : 0;
   const all = leaf && n.far.size ? n.marks2 ||= [...n.marks, ...TYPES.filter(t => n.far.has(t) && !n.tally.has(t)).map(t => ({type: t, count: 1, far: true}))] : n.marks, list = only && SYS[only] ? [...all].sort((a, b) => (b.type === only) - (a.type === only)) : all, after = leaf ? list.slice(1, 3).length * (h + 5 * s) + (list.length > 3 ? 22 * s : 0) : 0;
   for (; i < list.length && i < 3; i++) {
     const m = list[i], t = leaf && SYS[m.type].side === 'in' ? n.touch.find(t => t.type === m.type) : null, route = t && t.type === 'endpoint' && m.count === 1, text = route ? (doing(t) + ' ' + clipStart(t.route || '/', CODEB, h * .55, end - keep - x - (i ? 0 : after) - h * 1.6 - textW(doing(t) + ' ', CODEB) * h * .55, true)).trim() : m.count > 1 || !leaf ? m.count : '', more = leaf && !i ? after : list.length - i > 1 && !leaf ? 22 * s : 0, free = end - keep - more - x, need = h + (text === '' ? 0 : textW(String(text), CODEB) * h * .55 + h * .3);
@@ -181,7 +181,7 @@ function sysLines(n) {
 }
 function sysRow(t, n, x, y, w, u) {
   const h = 18 * u; if (t && t.more) { g.fillStyle = P.dim; put('and ' + t.more + ' more', x, y, 11 * u, TEXT); return; } if (t) { const b = badge(t.type, doing(t), x, y - h / 2, h, w * .5, !!t.guess), a = put; g.fillStyle = P.ink; const l = a(about2(t), x + b + 8 * u, y + .5, 11.5 * u, t.type === 'endpoint' ? CODE : TEXT, w - b - 8 * u), v = through(t), free = w - b - l - 24 * u; if (v && free > 50 * u) { g.fillStyle = P.dim; right(v, x + w, y + .5, 10 * u, CODE, free); } return; }
-  const r = n.role, rw = r ? h + 4 * u + textW(ROLE[r.role][0].toLowerCase(), CODE) * 10.5 * u : 0; let at = x; const long = n.marks.map(m => m.count + ' ' + wordOf(m)), wide = long.reduce((s, t) => s + h * 1.3 + textW(t, CODEB) * h * .55 + 6 * u, 0) + rw < w;
+  if (n.idle) { const b = badge('unused', 'unused', x, y - h / 2, h) + 6 * u; x += b; w -= b; } const r = n.idle ? null : n.role, rw = r ? h + 4 * u + textW(ROLE[r.role][0].toLowerCase(), CODE) * 10.5 * u : 0; let at = x; const long = n.marks.map(m => m.count + ' ' + wordOf(m)), wide = long.reduce((s, t) => s + h * 1.3 + textW(t, CODEB) * h * .55 + 6 * u, 0) + rw < w;
   n.marks.forEach((m, i) => { if (at + 40 * u < x + w - (n.marks.length ? h : 0)) at += badge(m.type, wide ? long[i] : m.count, at, y - h / 2, h) + 6 * u; });
   if (r) { roleMark(r, at, y - h / 2, h, P.soft); if (at + rw <= x + w) { g.fillStyle = P.soft; put(ROLE[r.role][0].toLowerCase(), at + h + 4 * u, y + .5, 10.5 * u, CODE); } }
 }
