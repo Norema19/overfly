@@ -13,10 +13,13 @@ function sourceFrom(path, line, col, most = 40) {
 /* The parts between two brackets, split at the commas that belong to them. */
 function between(text, mask, at) {
   const out = []; let depth = 0, from = at + 1; if (mask[at] !== '(') return null;
-  for (let i = at; i < mask.length; i++) { const c = mask[i]; if ('([{'.includes(c)) depth++; else if (')]}'.includes(c)) { if (!--depth) { out.push(text.slice(from, i)); return {parts: out.map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean), end: i + 1}; } } else if (c === ',' && depth === 1) { out.push(text.slice(from, i)); from = i + 1; } }
+  for (let i = at; i < mask.length; i++) { const c = mask[i]; if ('([{'.includes(c)) depth++; else if (')]}'.includes(c)) { if (!--depth) { out.push(text.slice(from, i)); const own = out.filter(s => s.trim()); return {parts: own.map(s => s.replace(/\s+/g, ' ').trim()), raw: own, end: i + 1}; } } else if (c === ',' && depth === 1) { out.push(text.slice(from, i)); from = i + 1; } }
   return null;
 }
 const brief = s => /^(async\s+)?(function\b|lambda\b|func\b|fn\b|\|[^|]*\||(\([^()]*\)|[\w$]+)\s*=>)/.test(s) ? 'a function' : s.length > 44 && /^[{[]/.test(s) ? s[0] + '…' + (s[0] === '{' ? '}' : ']') : s.length > 48 ? s.slice(0, 46) + '…' : s;
+/* The same code as it is written, with the empty room before its lines taken off. A wire opens into this when `brief` left something out. */
+const asWritten = s => { const l = s.trim().split('\n').map(x => x.trimEnd()), ind = Math.min(...l.slice(1).filter(Boolean).map(x => x.search(/\S/))); return l.map((x, i) => i ? x.slice(ind) : x).join('\n'); };
+const unless = (said, raw) => said === raw.replace(/\s+/g, ' ').trim() ? '' : asWritten(raw);
 /* With several functions of one name it is not certain which one is meant, so its input names are not used. */
 const single = n => n && n.parent && n.parent.kids.filter(c => c.name === n.name && group(c) === 'function').length < 2 && (n.signature || '').includes(n.name) ? n : null;
 const maker = n => group(n) === 'type' ? n.kids.find(c => group(c) === 'function' && (/^(__init__|constructor|init|initialize|__construct)$/.test(c.name) || c.name === n.name)) : n;
@@ -35,13 +38,13 @@ function gives(n) {
    code does not say it, 'nothing' when it has a body and gives nothing back. */
 const NOVOID = /^(python|javascript|typescript|tsx|php)$/, CONTROL = /^\s*(else\b|if|for|foreach|while|switch|catch|try|do|synchronized|using|lock|with|match|guard|unless|elseif)\b/;
 function hands(n) {
-  if (n.hands !== undefined) return n.hands; if (group(n) !== 'function' || !n.range) return n.hands = ''; const L = n.language, {text, mask} = sourceFrom(n.path, n.range.startLine, 0, Math.min(400, n.range.endLine - n.range.startLine + 1)), found = [];
+  if (n.hands !== undefined) return n.hands; if (group(n) !== 'function' || !n.range) return n.hands = ''; const L = n.language, {text, mask} = sourceFrom(n.path, n.range.startLine, 0, Math.min(400, n.range.endLine - n.range.startLine + 1)), found = [], full = new Map(), keep = (said, raw) => { const all = unless(said, raw); if (said && all) full.set(said, [...new Set([...(full.get(said) || []), all])]); return said; };
   /* From one place to the end of the expression that starts there. */
   const take = at => { let i = at, depth = 0; for (; i < mask.length; i++) { const c = mask[i]; if ('([{'.includes(c)) depth++; else if (')]}'.includes(c)) { if (--depth < 0) break; } else if (!depth && (c === ';' || c === ',' && L !== 'python' && L !== 'go' || c === '\n' && (L === 'python' || !/^\s*(\.|\?|:|&&|\|\||[+*\/-]\s)/.test(mask.slice(i + 1, i + 200))))) break; }
     let a = at, b = i; const trim = () => { while (a < b && /\s/.test(mask[a]) && /\s/.test(text[a])) a++; while (b > a && /\s/.test(text[b - 1])) b--; }; trim(); while (mask[a] === '(' && (between(text, mask, a) || {}).end === b) { a++; b--; trim(); }
-    const t = text.slice(a, b).replace(/\s+/g, ' '), tag = /^(javascript|typescript|tsx)$/.test(L) && t.match(/^<([\w.]*)/); if (tag) return '<' + tag[1] + '>…'; if (t.length < 45 || t[0] !== '{' || t[t.length - 1] !== '}') return brief(t);
+    const t = text.slice(a, b).replace(/\s+/g, ' '), tag = /^(javascript|typescript|tsx)$/.test(L) && t.match(/^<([\w.]*)/); if (tag) return keep('<' + tag[1] + '>…', text.slice(a, b)); if (t.length < 45 || t[0] !== '{' || t[t.length - 1] !== '}') return keep(brief(t), text.slice(a, b));
     /* Of a long record the names of its fields say most. */
-    const own = between('(' + text.slice(a + 1, b - 1) + ')', '(' + mask.slice(a + 1, b - 1) + ')', 0), keys = own && own.parts.map(k => (k.match(/^['"]?([\w$ -]+)['"]?\s*(?=:|$)/) || [])[1]); return keys && keys.length && keys.every(Boolean) && !/\sfor\s/.test(own.parts[0]) ? '{' + keys.join(', ') + '}' : brief(t); };
+    const own = between('(' + text.slice(a + 1, b - 1) + ')', '(' + mask.slice(a + 1, b - 1) + ')', 0), keys = own && own.parts.map(k => (k.match(/^['"]?([\w$ -]+)['"]?\s*(?=:|$)/) || [])[1]); return keep(keys && keys.length && keys.every(Boolean) && !/\sfor\s/.test(own.parts[0]) ? '{' + keys.join(', ') + '}' : brief(t), text.slice(a, b)); };
   if (L === 'ruby') return n.hands = '';       /* the last line counts there, whatever it is */
   if (L === 'python') {
     let at = 0, own = -1, skip = -1, round = 0; if (/\byield\b/.test(mask)) return n.hands = '';
@@ -62,8 +65,11 @@ function hands(n) {
     if (!body) return n.hands = /\b(void|Unit|Void)\b/.test(mask) ? 'nothing' : ''; const top = mask.slice(0, mask.indexOf('{'));
     if (!found.some(Boolean) && !NOVOID.test(L) && !/\b(void|Unit|Void)\b/.test(top) && (!/^(go|rust|swift|kotlin)$/.test(L) || /->/.test(top))) return n.hands = '';
   }
-  const all = [...new Set(found.filter(Boolean))], last = all[all.length - 1]; if (!all.length) return n.hands = 'nothing'; if (all.length === 1) return n.hands = last;
-  return n.hands = all.length === 2 && all.join('').length < 40 ? all.join(' or ') : last + ', or …';
+  const all = [...new Set(found.filter(Boolean))], last = all[all.length - 1]; if (!all.length) return n.hands = 'nothing'; const few = all.length === 2 && all.join('').length < 40;
+  /* What was left out: code that was shortened, and the other answers. */
+  if (all.some(s => full.has(s)) || all.length > 1 && !few) n.handsAll = all.flatMap(s => full.get(s) || [s]).join('\nor\n');
+  if (all.length === 1) return n.hands = last;
+  return n.hands = few ? all.join(' or ') : last + ', or …';
 }
 /* What a call gets back, for its label: where the answer is kept and what it is. */
 function returned(r) {
@@ -81,6 +87,7 @@ function reading(e, site) {
     const whole = /^\s*:[ \t]*(?:\n|$)/.test(rest) && e.a.language === 'python' || /^[!? \t]*(?:$|[;,)\]}{]|(?:if|unless|catch|as|else|or|and|rescue|do)\b|\n(?!\s*(?:[?&]?\.|->|::|[+*\/%|&?:-]|\[)))/.test(rest);
     if (got) {
       const m = single(maker(to)), s = m ? inputs(m) : '', want = s[0] === '(' ? s.slice(1, -1).split(', ') : []; if (got.parts.length > want.length) want.length = 0; let open = true;
+      r.whole = got.parts.map((a, i) => { const named = /^[\w$]+\s*(=(?![=>])|:(?!:))\s*/, v = a.replace(named, ''); return unless(brief(v), v === a ? got.raw[i] : got.raw[i].trim().replace(named, '')); });
       r.sends = got.parts.map((a, i) => { if (/^[\w$]+\s*(=(?![=>])|:(?!:))/.test(a)) { open = false; return a.replace(/^([\w$]+)\s*[=:]\s*/, '$1: ').replace(/^([\w$]+): (.*)$/, (_, k, v) => k === v ? k : k + ': ' + brief(v)); } const p = want[i]; if (!p || !/^[\w$]+$/.test(p)) open = false; a = brief(a); return !open || p === a || a.endsWith('.' + p) || /^[*.&]/.test(a) ? a : p + ': ' + a; });
     }
     const line = rawSet(path)[site.line - 1] || '', before = line.slice(0, site.startCol).replace(/(?:(?:await|new|try[!?]?|yield|from)\s+|[&*!](?!=))*(?:[\w$]+(?:\([^()]*\)|\[[^\[\]]*\])?[!?]?(?:\?\.|\.|::|->))*$/, ''), type = gives(to);
@@ -91,7 +98,7 @@ function reading(e, site) {
   } else if (e.kind === 'references' && to.kind === 'variable') {
     /* Setting a value sends it there; anything else reads it. */
     const {text, mask} = sourceFrom(path, site.line, site.endCol, 12), eq = mask.match(/^\s*(?:\[[^\]]*\]\s*)?(?::\s*[^=()\n]+)?([+\-*\/|&?%.]{0,2}|:)=(?![=>~])\s*/);
-    if (eq) { let depth = 0, k = eq[0].length; for (; k < mask.length; k++) { const c = mask[k]; if ('([{'.includes(c)) depth++; else if (')]}'.includes(c)) { if (!depth--) break; } else if (!depth && (c === '\n' || c === ';' || c === ',')) break; } r.sets = brief(text.slice(eq[0].length, k).replace(/\s+/g, ' ').trim()); r.op = (eq[1] === ':' ? '' : eq[1]) + '='; }
+    if (eq) { let depth = 0, k = eq[0].length; for (; k < mask.length; k++) { const c = mask[k]; if ('([{'.includes(c)) depth++; else if (')]}'.includes(c)) { if (!depth--) break; } else if (!depth && (c === '\n' || c === ';' || c === ',')) break; } const raw = text.slice(eq[0].length, k); r.sets = brief(raw.replace(/\s+/g, ' ').trim()); r.whole = [unless(r.sets, raw)]; r.op = (eq[1] === ':' ? '' : eq[1]) + '='; }
     else r.back = (to.signature && to.signature.length > to.name.length ? to.signature.replace(/\s+/g, ' ') : to.name).replace(/^(self|this|cls)\./, '').replace(/^([\w$]+) = \1$/, '$1');
   } else r.back = e.kind === 'extends' ? 'everything in ' + to.name : to.name;
   return site.read = r;
