@@ -95,7 +95,9 @@ A line can be zoomed into, like a part. Point at one and zoom: it opens into the
 - Point at a part inside an opened element and zoom on, or click it, and that part opens too, down to the code. Zooming out goes back the same way.
 - Click a line to go into it. The up and down arrow keys go to the band above or below on the same level. Zooming out of the first level closes the line again, and so do Escape and a click beside it. "List" shows the same places in the sidebar.
 
-It is read from the code like the rest of the map, and a dashed line is a best guess here too. Imports are only counted, unless there is nothing else. The lines of a drawn flow, a sequence, a state machine and a Salesforce flow do not open yet.
+It is read from the code like the rest of the map, and a dashed line is a best guess here too. Imports are only counted, unless there is nothing else.
+
+The same works on the line of a step in a drawn flow and on a message of a sequence: it opens as one wire between the code that does the step and the code it goes to, with what is handed over, the line that does it and what comes back. With the layers on, the arrow between two layers opens as all that the one uses of the other. The lines of a state machine, a timeline, a sketch and a Salesforce flow do not open yet.
 
 ## Who may use what
 
