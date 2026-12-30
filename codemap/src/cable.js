@@ -1,9 +1,10 @@
-/* ---- Inside a wire. A wire is a place you can zoom into, like a part: it opens into the wires it is made of, those open into
-   the single places in the code, and a place opens into what passes there: the line that sends it, each value on a strand of its
-   own, and the code that takes it. A run that was recorded puts its real values on the strands.
+/* ---- Inside a wire. A wire is a place you can zoom into, like a part. It is a bundle: zoomed in on, it spreads into a few
+   wires, and each of those is a bundle again, along the way the code is built: folder, file, type, method. A wire that is not a
+   bundle any more is one place in the code, and opens into what passes there: the line that sends it, each value on a strand of
+   its own, and the code that takes it. A run that was recorded puts its real values on the strands.
    Nothing is guessed here that the wire itself does not say: it is all read by reading() in flow.js. ---- */
 let cable = null, resters = [];
-const CABLE = {head: 54, row: 34, one: 250, wide: 760, most: 12};
+const CABLE = {head: 54, row: 46, one: 250, wide: 760, most: 8, open: .52};
 const unwired = () => !lit() && !act && !mask && !hand && !tale && !routeWay() && !picking;
 
 onTone.push(() => { cable = null; });      /* it keeps the colors it opened with */
@@ -37,25 +38,38 @@ function ranThrough(r) {
   } return out;
 }
 const runSaid = (run, f) => { const was = R; R = run; try { return f(); } finally { R = was; } };
-/* A tree of what is inside: files, then what is used, then each place. */
+/* The tree of bundles. What is used leads: its folder, file and type, then the thing itself. When many use one thing, that wire
+   splits along the code that uses it. No bundle has more than a few wires, so there is never a long list to scroll through. */
 function cableTree(ws) {
-  const lanes = new Map(), left = ws.left;
-  const add = (key, name, hue, place) => { let l = lanes.get(key); if (!l) lanes.set(key, l = {kind: 'lane', name, hue, b: place.b, kids: []}); l.kids.push(Object.assign(place, {kind: 'place', kids: [], hue, name})); };
+  const left = ws.left, up = (n, stop) => { const out = []; for (; n && n.parent && !stop.has(n); n = n.parent) out.unshift(n); return out; }, places = [], ends = new Set(ws.flatMap(v => [v.from, v.to])), hold = new Set(); for (const n of ends) for (let p = n; p; p = p.parent) hold.add(p); if (ends.size < 3) for (const n of ends) hold.delete(n);
+  /* `way` is where a place hangs in the tree: [key, name, part]. */
+  const add = (p, name, hue, way) => places.push(Object.assign(p, {kind: 'place', kids: [], hue, name, way})), along2 = (n, stop) => up(n, stop).map(m => ['n' + m.seq, title(m), m]);
   for (const w of ws) {
-    if (w.flow.sys) { const into = w.flow.sys.tile.side === 'in'; for (const t of w.flow.sys.items) { const name = (doing(t) + ' ' + about2(t)).trim(), tile = w.flow.sys.tile; add('s' + tile.seq + name, name, w.C, {t, a: into ? tile : t.n, b: into ? t.n : tile, code: t.n, line: t.lines && t.lines[0] || t.n.range && t.n.range.startLine || 0, sure: !t.guess, flip: left(into ? tile : t.n, into ? t.n : tile)}); } continue; }
+    if (w.flow.sys) {
+      const tile = w.flow.sys.tile, into = tile.side === 'in'; for (const t of w.flow.sys.items) {
+        const name = (doing(t) + ' ' + about2(t)).trim(), a = into ? tile : t.n, b = into ? t.n : tile, e = t.ent && tableOf.get(t.ent), plain = about2(t).replace(/[?#].*/, ''), code = {t, a, b, code: t.n, line: t.lines && t.lines[0] || t.n.range && t.n.range.startLine || 0, sure: !t.guess, flip: left(a, b)};
+        add(code, name, hueOf(tile.type), into ? [...along2(t.n, hold), ['r' + name, name, tile]] : [...(ws.length > 1 && new Set(ws.map(v => v.to)).size > 1 ? [['t' + tile.seq, tile.name, tile]] : []), e || plain ? ['e' + (e ? e.name : plain), e ? e.name : plain, tile] : null, ['r' + name, name, tile]].filter(Boolean));
+      } continue;
+    }
     const list = allRead(w.flow).list, real = list.filter(r => r.kind !== 'imports');
-    for (const r of real.length ? real : list) { const [a, b] = r.dir ? [w.to, w.from] : [w.from, w.to]; add(r.e.b.seq + (r.kind === 'calls' ? 'c' : r.kind === 'extends' ? 'x' : 'r'), title(r.e.b), r.kind === 'calls' ? P.hue : r.kind === 'extends' ? P.soft : P.back, {r, a: r.e.a, b: r.e.b, line: r.line, sure: r.sure, flip: left(a, b)}); }
+    for (const r of real.length ? real : list) { const [a, b] = r.dir ? [w.to, w.from] : [w.from, w.to]; add({r, a: r.e.a, b: r.e.b, line: r.line, sure: r.sure, flip: left(a, b)}, title(r.e.b), r.kind === 'calls' ? P.hue : r.kind === 'extends' ? P.soft : P.back, [...along2(r.e.b, hold), [(r.kind === 'calls' ? 'c' : r.kind === 'extends' ? 'x' : 'v') + r.e.b.seq, title(r.e.b), r.e.b]]); }
   }
-  const all = [...lanes.values()]; for (const l of all) { const seen = new Set(); l.kids = l.kids.filter(p => { const key = p.a.seq + ' ' + p.line + ' ' + (p.r ? p.r.site.startCol : ''); return !seen.has(key) && seen.add(key); }).sort((a, b) => (a.a.path || '') < (b.a.path || '') ? -1 : (a.a.path || '') > (b.a.path || '') ? 1 : a.line - b.line); l.flip = l.kids[0].flip; l.sure = l.kids.some(p => p.sure); }
-  all.sort((a, b) => rankOf(a) - rankOf(b) || b.kids.length - a.kids.length); let kids = all;
-  if (all.length > CABLE.most) {
-    const by = f => by2(l => f(l.b)), by2 = f => { const m = new Map(); for (const l of all) { const n = f(l); if (!m.has(n)) m.set(n, []); m.get(n).push(l); } return m; }; let m = all.every(l => l.kids[0].t) ? by2(l => l.kids[0].t.ent && tableOf.has(l.kids[0].t.ent) ? tableOf.get(l.kids[0].t.ent).name : about2(l.kids[0].t).replace(/[?#].*/, '')) : by(n => fileOf(n) || n); if (m.size < 2 && !all[0].kids[0].t) m = by(n => n.parent && group(n.parent) === 'type' ? n.parent : n); if (m.size < 2 && !all[0].kids[0].t) m = by(n => rankOf({kids: [{r: 1}], b: n}) < 2 ? 'Calls' : 'Values');
-    if (m.size > 1 && m.size < all.length) kids = [...m].map(([n, ls]) => ls.length === 1 ? ls[0] : {kind: 'group', name: typeof n === 'string' ? n : title(n), hue: ls[0].hue, b: ls[0].b, flip: ls[0].flip, sure: true, kids: ls}).sort((a, b) => placesIn(b).length - placesIn(a).length);
-  }
-  /* A bundle of one is that one. */
-  const thin = n => { n.kids = n.kids.map(thin); if (n.kids.length === 1) return n.kids[0]; n.w = n.kids.length ? n.kids.reduce((s, c) => s + c.w, 0) ** .75 : 1; return n; }; return {kind: 'all', w: 1, kids: kids.map(thin)};
+  const seen = new Set(), few = (list, most) => { const m = new Map(); for (const p of list) { const key = most(p); if (!m.has(key)) m.set(key, []); m.get(key).push(p); } return m; }, node = (name, kids, extra) => ({kind: 'group', name, kids, hue: kids[0].hue, b: kids[0].b, flip: kids[0].flip, sure: kids.some(k => k.sure), ...extra});
+  const own = places.filter(p => { const key = [p.a.seq, p.b.seq, p.line, p.name, p.r ? p.r.site.startCol : ''].join(' '); return !seen.has(key) && seen.add(key); });
+  const count = n => n.kids.length ? n.kids.reduce((s, k) => s + count(k), 0) : 1, big = (a, b) => rankOf(a) - rankOf(b) || count(b) - count(a);
+  /* Bundles of one are that one. */
+  const split = (list, at, name, extra) => { const kids = [...few(list, p => p.way[at] ? p.way[at][0] : '')].map(([, ps]) => ps[0].way.length > at + 1 ? split(ps, at + 1, ps[0].way[at][1]) : uses(ps)); return kids.length === 1 ? kids[0] : node(name, limit(kids.sort(big)), extra); };
+  /* One thing, used in several places. */
+  const uses = ps => { ps.sort((a, b) => (a.a.path || '') < (b.a.path || '') ? -1 : (a.a.path || '') > (b.a.path || '') ? 1 : a.line - b.line); if (ps.length === 1) return ps[0]; if (ps.length <= CABLE.most) return node(ps[0].name, ps, {kind: 'lane'}); const code = p => p.t ? p.t.n : p.a, ways = new Map(ps.map(p => [p, along2(code(p), hold)]));
+    const go = (list, at) => { const by = few(list, p => ways.get(p)[at] ? ways.get(p)[at][0] : ''); if (by.size === 1 && ways.get(list[0])[at]) return go(list, at + 1); if (by.size === 1) return limit(list); return limit([...by.values()].map(l => { if (l.length === 1) return l[0]; const kids = ways.get(l[0])[at] ? go(l, at + 1) : limit(l); let n = null; for (let i = at; ways.get(l[0])[i] && l.every(p => ways.get(p)[i] && ways.get(p)[i][0] === ways.get(l[0])[i][0]); i++) n = ways.get(l[0])[i]; return node(ps[0].name, kids, {kind: 'lane', from: n ? n[1] : null}); }).sort(big)); }; return node(ps[0].name, go(ps, 0), {kind: 'lane'}); };
+  /* The most used stand by themselves, the others go together: first as one, and that one in stretches of the alphabet. */
+  const limit = kids => { if (kids.length <= CABLE.most) return kids; const some = kids.slice(0, CABLE.most - 1), rest = kids.slice(CABLE.most - 1); return [...some, node(rest.length + ' more', chunks(rest), {rest: true})]; };
+  const nameOf = n => n.kind === 'group' || n.kids.length && !n.from ? n.name : n.from || senderOf(n), chunks = list => { if (list.length <= CABLE.most) return list; const l = [...list].sort((a, b) => nameOf(a).localeCompare(nameOf(b))), size = Math.max(3, Math.ceil(l.length / (CABLE.most - 1))), out = []; for (let i = 0; i < l.length; i += size) { const g = l.slice(i, i + size); out.push(g.length === 1 ? g[0] : node(nameOf(g[0]) + ' … ' + nameOf(g[g.length - 1]), chunks(g), {rest: true})); } return out; };
+  const sides = [...few(own, p => p.flip).values()].map(l => split(l, 0, '')), kids = sides.length === 1 ? sides[0].kids.length ? sides[0].kids : [sides[0]] : sides.flatMap(n => sides.length < 2 || !n.kids.length || n.kind === 'lane' ? [n] : n.kids.length + 1 <= CABLE.most / 2 ? n.kids : [Object.assign(n, {name: n.name || 'uses ' + (n.flip ? ws[0].from : ws[0].to).name})]);
+  /* A thicker bundle gets more room, but never so much that the thin ones cannot be read. */
+  const all = {kind: 'all', w: 1, kids: limit(kids)}; (function weigh(n) { n.kids.forEach(weigh); n.w = 1 + Math.log2(count(n)) * .25; })(all); return all;
 }
-const rankOf = l => { const r = l.kids[0].r; return !r || r.kind === 'calls' || group(l.b) === 'function' ? 0 : r.kind === 'extends' ? 1 : 2; };
+const rankOf = l => { const p = placesIn(l)[0], r = p.r; if (l.kids.length > 0 && l.kind === 'group') return 0; return !r || r.kind === 'calls' || group(l.b) === 'function' ? 0 : r.kind === 'extends' ? 1 : 2; };
 const placesIn = n => n.kids.length ? n.kids.flatMap(placesIn) : [n], nameAt = n => isSys(n) ? n.name : title(n);
 
 /* ---- Opening, zooming, closing ---- */
@@ -80,16 +94,18 @@ function cableBox(c = cable) {
 /* Every piece that shows by itself, with its place on the screen. A piece opens when what is inside has room for a line of text. */
 function cableRows(c, q) {
   const out = [], HEAD = 24; (function lay(n, y, h, deep) {
-    const min = n.kids.length ? Math.min(...n.kids.map(k => k.w)) / n.kids.reduce((s, k) => s + k.w, 0) : 0, head = n.kind === 'all' ? 0 : HEAD, opens = n.kids.length && (n.kind === 'all' || (h - head) * min > 21 && h > 70);
+    const min = n.kids.length ? Math.min(...n.kids.map(k => k.w)) / n.kids.reduce((s, k) => s + k.w, 0) : 0, head = n.kind === 'all' ? 0 : HEAD, opens = n.kids.length && (n.kind === 'all' || h > c.full * CABLE.open && (h - head) * min > 15);
     if (!opens) return out.push({n, y, h, deep}); if (head) out.push({n, y, h: head, all: h, deep, head: true}); const sum = n.kids.reduce((s, k) => s + k.w, 0); let at = y + head; for (const k of n.kids) { const kh = (h - head) * k.w / sum; lay(k, at, kh, deep + (head ? 1 : 0)); at += kh; }
   })(c.tree, q.y + CABLE.head - c.top, c.len, 0); return out;
 }
 const chainTo = (tree, n) => { const go = (m, path) => m === n ? [...path, m] : m.kids.reduce((r, k) => r || go(k, [...path, m]), null); return go(tree, []) || [n]; };
 /* Zooming keeps what is under the pointer under the pointer. */
 function cableZoom(c, f, y) {
-  const q = cableBox(c), rows = cableRows(c, q), r = rows.find(r => y >= r.y && y < r.y + r.h) || rows.reduce((a, b) => Math.abs(b.y + b.h / 2 - y) < Math.abs(a.y + a.h / 2 - y) ? b : a), part = clamp((y - r.y) / r.h, 0, 1); let deep = r.n; while (deep.kids.length && !r.head) deep = deep.kids[Math.min(deep.kids.length - 1, Math.floor(part * deep.kids.length))];
+  const q = cableBox(c), rows = cableRows(c, q), r = rows.find(r => y >= r.y && y < r.y + r.h) || rows.reduce((a, b) => Math.abs(b.y + b.h / 2 - y) < Math.abs(a.y + a.h / 2 - y) ? b : a), part = clamp((y - r.y) / r.h, 0, 1); let deep = r.n, frac = part;
+  /* The wire in the bundle that you point at, where cableFan draws it. */
+  while (deep.kids.length && !r.head) { const head = deep === r.n ? clamp(24 / r.h, 0, .5) : 0, sum = deep.kids.reduce((s, k) => s + k.w, 0); let v = clamp((frac - head) / (1 - head), 0, .9999) * sum, i = 0; while (i < deep.kids.length - 1 && v >= deep.kids[i].w) v -= deep.kids[i++].w; deep = deep.kids[i]; frac = clamp(v / deep.w, 0, 1); }
   if (f > 1 && !r.n.kids.length) f = Math.min(f, Math.max(1, c.full / r.h)); const was = c.s; c.s = Math.max(1, c.s * f); c.top = 0; const q2 = cableBox(c), now = cableRows(c, q2), chain = chainTo(c.tree, r.head ? r.n : deep), to = now.filter(v => chain.includes(v.n)).pop() || now[0];
-  c.top = to.y + to.h * (to.n === r.n ? part : .5) - clamp(y, q2.y + CABLE.head, q2.y + q2.h);
+  c.top = to.y + to.h * (to.n === r.n ? part : to.n === deep ? frac : .5) - clamp(y, q2.y + CABLE.head, q2.y + q2.h);
   /* At the first and the last piece this can leave some ground free above or below, rather than slide you on to its neighbor. */
   c.lo = Math.min(0, c.top); c.hi = c.top;
   /* A place that nearly fills the card comes into view whole. */
@@ -116,7 +132,7 @@ function cableHover(x, y) { cable.mouse = [x, y]; const s = cable.spots.findLast
 function cableClick(x, y) { const c = cable, s = c.spots.findLast(s => hits2(s, x, y)); if (s) return s.go(); if (!hits2(cableBox(c), x, y)) cableShut(); }
 function cableSlide(dy) { cable.want = null; cable.lo = cable.hi = 0; cable.top += dy; cableBox(); dirty(); }
 /* A click on a piece zooms until it is open. */
-function cableTo(n) { const c = cable, q = cableBox(c), r = cableRows(c, q).find(r => r.n === n); if (!r) return; c.want = {n, t0: now, h: n.kids.length ? Math.min(c.full, 30 + 24 / (Math.min(...n.kids.map(k => k.w)) / n.kids.reduce((s, k) => s + k.w, 0))) : Math.min(c.full, 330)}; dirty(); }
+function cableTo(n) { const c = cable, q = cableBox(c), r = cableRows(c, q).find(r => r.n === n); if (!r) return; c.want = {n, t0: now, h: n.kids.length ? c.full : Math.min(c.full, 330)}; dirty(); }
 function cableFly(c) {
   const v = c.want; if (!v) return; const q = cableBox(c), rows = cableRows(c, q), r = rows.find(r => r.n === v.n), h = r && (r.all || r.h); if (!r || now - v.t0 > 1500) return void (c.want = null); const f = calm.matches ? v.h / h : (v.h / h) ** (1 - Math.exp(-step / 90)); if (Math.abs(v.h / h - 1) < .02 || v.h < h) f < 1 || (c.want = null); else { c.s = Math.max(1, c.s * f); }
   c.lo = c.hi = 0; const q2 = cableBox(c), n2 = cableRows(c, q2).find(r => r.n === v.n), aim = q2.y + CABLE.head + Math.max(0, (q2.h - CABLE.head - (n2.all || n2.h)) / 2), off = n2.y - aim, e = calm.matches || !c.want ? 1 : 1 - Math.exp(-step / 90); c.top += off * e; cableBox(c); changing = true;
@@ -151,10 +167,13 @@ function cableHead(c, q, a) {
 function cableText(p) {
   if (p.t) return [doing(p.t), through(p.t)]; const r = p.r; if (r.kind === 'calls') return [r.sends ? r.sends.length ? r.sends.join(', ') : 'nothing' : '…', returned(r)]; if (r.sets !== undefined) return [r.name + ' ' + r.op + ' ' + r.sets, '']; return ['', r.back];
 }
-const senderOf = n => { const a = new Set(placesIn(n).map(p => p.a)), l = [...new Set([...a].map(nameAt))]; return l.slice(0, 4).join(', ') + (l.length > 4 ? ', …' : ''); };
+const senderOf = n => { if (n.from) return n.from; const a = new Set(placesIn(n).map(p => p.a)), l = [...new Set([...a].map(nameAt))]; return l.length < 3 ? l.join(', ') : l[0] + ' + ' + (l.length - 1); };
+const takenAs = n => { if (n.t) return about2(n.t); const r = n.kind !== 'group' && placesIn(n)[0].r; return n.name + (r && r.kind === 'calls' ? '()' : ''); };
+/* What one wire of a bundle is called. Two of the same name also say where they are. */
+const wireName = (n, k) => { if (n.kind !== 'lane') return k.t ? k.name : takenAs(k); const a = senderOf(k), p = placesIn(k)[0], at = (p.code || p.a).path; return !k.kids.length && at && n.kids.some(o => o !== k && senderOf(o) === a) ? a + '  ' + at.split('/').slice(-2).join('/') + (p.line ? ':' + p.line : '') : a; };
 const lineIn = (y, x0, x1, hue, sure, weight) => { g.strokeStyle = hue; g.lineWidth = weight; g.setLineDash(sure ? [] : [4, 5]); g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.setLineDash([]); }, headAt = (x, y, s, hue, r = 4) => { g.fillStyle = hue; g.beginPath(); g.moveTo(x, y); g.lineTo(x - s * r * 1.7, y - r); g.lineTo(x - s * r * 1.7, y + r); g.fill(); };
 /* Text on a wire stands on ground of its own. */
-const onWire = (s, mid, y, px, max, ink) => { s = clip(s, CODE, px, max); const w = textW(s, CODE) * px; g.fillStyle = P.card; g.fillRect(mid - w / 2 - 5, y - px * .7, w + 10, px * 1.4); g.fillStyle = ink; put(s, mid - w / 2, y + .5, px, CODE); };
+const onWire = (s, mid, y, px, max, ink, seen = 1) => { s = clip(s, CODE, px, max); const w = textW(s, CODE) * px, a = g.globalAlpha; g.globalAlpha = a * Math.min(1, seen * 3); g.fillStyle = P.card; g.fillRect(mid - w / 2 - 5, y - px * .7, w + 10, px * 1.4); g.globalAlpha = a * seen; g.fillStyle = ink; put(s, mid - w / 2, y + .5, px, CODE); g.globalAlpha = a; };
 function cableRowDraw(c, r, q, a) {
   const {n, y, h} = r, x = q.x + 14 + r.deep * 12, end = q.x + q.w - 14, w = end - x, over = c.mouse && c.mouse[1] >= Math.max(y, q.y + CABLE.head) && c.mouse[1] < y + h && c.mouse[0] > q.x && c.mouse[0] < q.x + q.w; g.globalAlpha = a;
   const fresh = settle(n, r.head ? 'cHead' : 'cRow', 1, 200) * a; if (!n.kids.length && h > 118) return cablePlace(c, r, q, x, w, fresh, over);
@@ -163,11 +182,23 @@ function cableRowDraw(c, r, q, a) {
   c.spots.push({x: q.x, y: Math.max(y, q.y + CABLE.head), w: q.w, h, zoom: true, go: () => cableTo(n)}); const col = w * .25, L = x + col, Rr = end - col, s = n.flip ? -1 : 1, many = placesIn(n).length;
   /* Too thin for words: it is a wire among wires. */
   if (h < 11) { g.globalAlpha = fresh * .7; return lineIn(mid, L, Rr, n.hue, n.sure, clamp(Math.log2(many + 1), 1, Math.max(1, h * .5))); }
-  const A = senderOf(n), B = n.t ? about2(n.t) : n.name + (n.kids.length ? '' : n.r && n.r.kind === 'calls' ? '()' : ''), [lt, rt] = n.flip ? [B, A] : [A, B]; g.fillStyle = n.flip ? P.ink : P.soft; right(lt, L - 10, mid + .5, px, CODE, col - 10); g.fillStyle = n.flip ? P.soft : P.ink; put(rt, Rr + 10, mid + .5, px, CODE, col - 12);
-  const [into, out] = n.kids.length ? ['', ''] : cableText(n), reads = !n.kids.length && !into && !!out, dirn = reads ? -s : s, room2 = Rr - L - 34; lineIn(mid, L, Rr, n.hue, n.sure, clamp(.8 + Math.log2(many) * .7, 1, 5)); headAt(dirn > 0 ? Rr : L, mid, dirn, n.hue);
-  if (n.kids.length) { dotsOn(c, n, L, Rr, mid, dirn, Math.min(3, many)); return onWire(n.kind === 'group' ? words(n.kids.length, 'part') + ', ' + words(many, 'place') : words(many, 'place'), (L + Rr) / 2, mid, px * .92, room2, P.soft); }
+  const A = senderOf(n), B = takenAs(n), [lt, rt] = n.flip ? [B, A] : [A, B]; g.fillStyle = n.flip ? P.ink : P.soft; right(lt, L - 10, mid + .5, px, CODE, col - 10); g.fillStyle = n.flip ? P.soft : P.ink; put(rt, Rr + 10, mid + .5, px, CODE, col - 12);
+  if (n.kids.length) return cableFan(c, r, L, Rr, fresh, px);
+  const [into, out] = cableText(n), reads = !into && !!out, dirn = reads ? -s : s, room2 = Rr - L - 34; lineIn(mid, L, Rr, n.hue, n.sure, 1.2); headAt(dirn > 0 ? Rr : L, mid, dirn, n.hue);
   dotsOn(c, n, L, Rr, mid, dirn, 1); if (h > 44 && into && out && n.r) { onWire(into, (L + Rr) / 2, mid - 10, px, room2, P.ink); onWire(out, (L + Rr) / 2, mid + 10, px, room2, P.back); return; }
   onWire(into && out && !n.t ? clip(into, CODE, px, room2 * .58) + '  ⇢  ' + out : into || out || n.name, (L + Rr) / 2, mid, px, room2, reads ? P.back : P.ink);
+}
+/* A bundle: its wires lie close together, and the more room it gets the further they spread, to where each of them will be when
+   the bundle opens. So a wire never turns into a list, it comes apart. */
+function cableFan(c, r, L, Rr, a, px) {
+  const {n, y, h} = r, mid = y + h / 2, sum = n.kids.reduce((s, k) => s + k.w, 0), grown = clamp(h / (c.full * CABLE.open), 0, 1), apart2 = ease(.12, 1, grown), ends2 = ease(.6, 1, grown), many = placesIn(n).length, bend = Math.min(90, (Rr - L) * .22); let at = y + 24;
+  n.kids.forEach((k, i) => {
+    const kh = (h - 24) * k.w / sum, to = at + kh / 2, d = to - mid; at += kh; const near2 = clamp((i - (n.kids.length - 1) / 2) * 2.2, -h * .3, h * .3), ym = mid + lerp(near2, d, apart2), ye = mid + lerp(near2 * .35, d, ends2), s = k.flip ? -1 : 1, thick = clamp(.9 + Math.log2(placesIn(k).length) * .35, .9, 3); g.globalAlpha = a * .85; g.strokeStyle = k.hue; g.lineWidth = thick; g.setLineDash(k.sure ? [] : [4, 5]); g.beginPath(); g.moveTo(L, ye); g.bezierCurveTo(L + bend * .6, ye, L + bend * .4, ym, L + bend, ym); g.lineTo(Rr - bend, ym); g.bezierCurveTo(Rr - bend * .4, ym, Rr - bend * .6, ye, Rr, ye); g.stroke(); g.setLineDash([]);
+    if (ends2 > .3 || i === n.kids.length >> 1) headAt(s > 0 ? Rr : L, ye, s, k.hue); g.globalAlpha = a; dotsOn(c, k, L + bend, Rr - bend, ym, s, 1);
+    /* As they come apart each gets its name. */
+    const said = ease(.44, .62, grown); if (said > 0 && kh > 13) { g.globalAlpha = a; onWire(k.said ??= wireName(n, k), (L + Rr) / 2, ym, clamp(kh * .4, 8.5, 11.5), Rr - L - 2 * bend, P.soft, said); }
+  });
+  const word = 1 - ease(.26, .44, grown); if (word > 0) { g.globalAlpha = a; onWire(words(n.kids.length, 'wire') + (many > n.kids.length ? ', ' + words(many, 'place') : ''), (L + Rr) / 2, mid, px * .92, Rr - L - 34, P.soft, word); } g.globalAlpha = a;
 }
 /* Dots keep going the way the wire goes. Each wire has a beat of its own. */
 function dotsOn(c, n, x0, x1, y, s, many, hue = P.ink) { if (calm.matches) return; n.beat ??= Math.random(); for (let i = 0; i < many; i++) { const t = (now / 2600 + n.beat + i / many) % 1, x = s > 0 ? lerp(x0, x1, t) : lerp(x1, x0, t), a = g.globalAlpha; g.globalAlpha = a * ease(0, .1, t) * (1 - ease(.9, 1, t)); g.fillStyle = hue; g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill(); g.globalAlpha = a; } }

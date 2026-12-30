@@ -80,8 +80,10 @@ What you switch on, such as a route, shows at the top with a cross to switch it 
 
 A line can be zoomed into, like a part. Point at one and zoom: it opens into the lines it is made of. This works for the lines of the part you point at and for the quiet ones that are always there, also those to a database, a queue or another tile at the edge.
 
-- First you see what is used, each on a line of its own: a function with how many places call it, a value that is read, a type that is built on. More than twelve are grouped by file, or by table for a database. A thicker line has more places in it. Lines that run together open together.
-- Zoom on and each splits into its places in the code, with what goes in and what comes out.
+- A line is a bundle: it opens into the few lines it is made of, and each of those is a bundle again. They follow the way the code is built: everything that goes to one folder is one line, zoom on and it spreads into its files, then types, then functions, and last the single places in the code. For a database they are its tables, then what is done with each.
+- When many places use one function, its line splits along the code that uses it, again by folder, file and type.
+- No bundle has more than eight lines, so there is never a long list to scroll through. The most used come first, the others go together as "30 more", which opens in the same way.
+- A bundle says how many lines and places it holds, and its lines spread further apart the closer you come. "login + 6" at the side is one function and six others.
 - Zoom further and a place opens: at one side the code that sends, with its line marked, at the other side the code that takes, and between them every value on a strand of its own, such as `coupon: 'WELCOME5'`. What comes back runs the other way. Of a database table you see the fields, and those that the call names stand first.
 - If the page has a recorded run, the strands carry its real values, one call after another. Point between the two codes to hold one. With more room a value is written out line by line. "Left out, so its usual value" is an input that the call does not give.
 - Once a place fills the card, zoom on to go into the code at the side you point at, or click that code. Back brings you to where you were.
