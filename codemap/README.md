@@ -80,15 +80,14 @@ What you switch on, such as a route, shows at the top with a cross to switch it 
 
 A line can be zoomed into, like a part. Point at one and zoom: it opens into the lines it is made of. This works for the lines of the part you point at and for the quiet ones that are always there, also those to a database, a queue or another tile at the edge.
 
-- A line is a bundle: it opens into the few lines it is made of, and each of those is a bundle again. They follow the way the code is built: everything that goes to one folder is one line, zoom on and it spreads into its files, then types, then functions, and last the single places in the code. For a database they are its tables, then what is done with each.
-- When many places use one function, its line splits along the code that uses it, again by folder, file and type.
-- No bundle has more than eight lines, so there is never a long list to scroll through. The most used come first, the others go together as "30 more", which opens in the same way.
-- A bundle says how many lines and places it holds, and its lines spread further apart the closer you come. "login + 6" at the side is one function and six others.
-- Zoom further and a place opens: at one side the code that sends, with its line marked, at the other side the code that takes, and between them every value on a strand of its own, such as `coupon: 'WELCOME5'`. What comes back runs the other way. Of a database table you see the fields, and those that the call names stand first.
+- A line is a bundle: it opens into the few lines it is made of, and each of those is a bundle again. They follow the way the code is built: everything that goes to one folder is one line, inside it are its files, then types, then functions, and last the single places in the code. For a database they are its tables, then what is done with each. When many places use one function, its line splits along the code that uses it.
+- You see one level at a time. Its lines fill the card, and no level has more than eight, so there is nothing to scroll. The most used come first, the others go together as "30 more", which opens in the same way. "login + 6" at the side is one function and six others.
+- Point at a line and zoom: its band grows to the whole height, the others leave, and its own lines spread out. Only the band you go into opens. When you stop zooming half-way, it goes on to the level it was going to.
+- At the top stands the way to where you are, such as "All > Cart > Cart.customer". Click a name to go back to it. Zooming out goes back one level at a time.
+- The last level is one place: at one side the code that sends, with its line marked, at the other side the code that takes, and between them every value on a strand of its own, such as `coupon: 'WELCOME5'`. What comes back runs the other way. Of a database table you see the fields, and those that the call names stand first.
 - If the page has a recorded run, the strands carry its real values, one call after another. Point between the two codes to hold one. With more room a value is written out line by line. "Left out, so its usual value" is an input that the call does not give.
-- Once a place fills the card, zoom on to go into the code at the side you point at, or click that code. Back brings you to where you were.
-- The line you point at in a bundle is lit: that is the one a zoom goes to. It stays under the pointer all the way in, and its place in the code ends in the middle of the card.
-- Click a piece to zoom to it. Drag, or scroll with Shift or Option held, to move up and down. Zooming out closes the line again, and so do Escape and a click beside it. "List" shows the same places in the sidebar.
+- At a place, zoom on to go into the code at the side you point at, or click that code. Back brings you to where you were.
+- Click a line to go into it. The up and down arrow keys go to the band above or below on the same level. Zooming out of the first level closes the line again, and so do Escape and a click beside it. "List" shows the same places in the sidebar.
 
 It is read from the code like the rest of the map, and a dashed line is a best guess here too. Imports are only counted, unless there is nothing else. The lines of a drawn flow, a sequence, a state machine and a Salesforce flow do not open yet.
 
