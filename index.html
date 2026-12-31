@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Overfly: visualize any codebase as a map you can zoom into</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Turn a codebase into an interactive map in your browser. Zoom from folders to files, functions and the code itself. Free, open source, 13 languages, runs on your computer.">
+<link rel="canonical" href="https://norema19.github.io/overfly/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Overfly"><meta property="og:title" content="Overfly: visualize any codebase as a map you can zoom into"><meta property="og:description" content="Turn a codebase into an interactive map in your browser. Zoom from folders to files, functions and the code itself. Free, open source, 13 languages, runs on your computer."><meta property="og:url" content="https://norema19.github.io/overfly/"><meta property="og:image" content="https://norema19.github.io/overfly/img/preview.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640"><meta property="og:image:alt" content="Overfly: visualize any codebase as a map you can zoom into">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#080506">
+<link rel="icon" href="img/icon-small.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Overfly","url":"https://norema19.github.io/overfly/","description":"Turn a codebase into an interactive map in your browser. Zoom from folders to files, functions and the code itself. Free, open source, 13 languages, runs on your computer.","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, macOS, Windows","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://github.com/Norema19/overfly/blob/main/LICENSE","image":"https://norema19.github.io/overfly/img/preview.png","sameAs":"https://github.com/Norema19/overfly","author":{"@type":"Person","name":"Mamadou Marone","url":"https://github.com/Norema19"}}</script>
+</head><body>
+<a class="skip" href="#main">Skip to the text</a>
+<header class="wrap top"><a class="logo" href="./"><img src="img/logo-dark.svg" width="132" height="42" alt="Overfly, home"></a><nav aria-label="Main"><a href="try.html">Try it</a><a href="./#start">Install</a><a href="https://github.com/Norema19/overfly">GitHub</a></nav></header><main id="main">
+<div class="wrap">
+  <section class="hero">
+    <div><h1>Visualize any codebase as a map you can zoom into</h1></div>
+    <div>
+      <p>Overfly reads a project and opens it in your browser as one map. From far off you see folders and files. Zoom in and they open into classes and functions, down to the code itself.</p>
+      <div class="cmd"><code>npm install -g git+https://github.com/Norema19/overfly.git</code><button type="button">Copy</button></div>
+    </div>
+  </section>
+  <div class="map" data-map="maps/flask.html" data-title="Map of Flask's code">
+    <picture><source media="(max-width:600px)" srcset="img/poster-small.webp" width="720" height="1120"><img src="img/poster.webp" width="2000" height="1032" fetchpriority="high" alt="The code of Flask as a map: commands come in at the left, 16 files and folders in the middle with lines for what uses what, four parts used by many below, and files on disk at the right"></picture>
+    <button class="go" type="button">Fly into Flask's code</button>
+  </div>
+  <div class="under"><p>This is the real map of <a href="https://github.com/pallets/flask">Flask</a>, a Python web framework. Scroll or pinch to zoom.</p><p><a href="try.html">Open it on the full page</a></p></div>
+</div>
+
+<section class="band code gap"><div class="wrap levels">
+  <h2>Four levels, and one movement between them</h2>
+  <p class="lead">There is no tree of folders to unfold and no pile of tabs. You move closer, and the part under your mouse opens. You move away, and you are back where you were.</p>
+  <ul class="path">
+    <li><button type="button">Flask</button></li><li><button type="button">app.py</button></li><li><button type="button">class Flask</button></li><li><button type="button">wsgi_app</button></li>
+  </ul>
+  <div class="level"><div><h3>The project</h3><p>What comes in, what the code consists of, and what it reaches outside. A file stands to the left of what it uses. Parts that many others depend on have their own strip, in red.</p></div><img src="img/level-1.webp" width="1600" height="960" loading="lazy" alt="Flask as a whole on the map, with its files, folders and the links between them"></div>
+  <div class="level"><div><h3>One file</h3><p>The classes, functions and variables inside, and how they hang together. The bars at the top tell how long the file is and how much uses it.</p></div><img src="img/level-2.webp" width="1600" height="960" loading="lazy" alt="The file app.py opened on the map, with two functions, the class Flask and its variables"></div>
+  <div class="level"><div><h3>One class</h3><p>All 35 methods of Flask's main class at once, in the order in which they use each other. In an editor this is 1,579 lines of scrolling.</p></div><img src="img/level-3.webp" width="1600" height="960" loading="lazy" alt="The class Flask opened on the map, with its 35 methods and the links between them"></div>
+  <div class="level"><div><h3>The code</h3><p>The lines as they are written. A call is a link: click <code>full_dispatch_request</code> and the map flies there.</p></div><img src="img/level-4.webp" width="1600" height="960" loading="lazy" alt="The method wsgi_app opened on the map, with its source code and links in it"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="two"><div><h2>The lines open too</h2><p>An arrow between two boxes says that they are connected, and nothing about how. Zoom into a line in Overfly and you see the calls it is made of, each value that is handed over, and what comes back.</p></div><img class="shot" src="img/wire.webp" width="1800" height="828" loading="lazy" alt="Inside the line from checkout.py to discounts.py: checkout gives all_discounts a cart and the coupon WELCOME5, and gets the discounts back"></div>
+  <div class="two flip gap"><img class="shot" src="img/run.webp" width="1800" height="1029" loading="lazy" alt="A recorded run of a small shop on the map, with the values of one step, the lines that ran and a timeline"><div><h2>Watch it run</h2><p>In Python, JavaScript, TypeScript, Java and Rust, Overfly can record a real run and play it on the map, forwards and backwards, with the actual values at each step.</p><p><a href="try.html">Play a recorded run of a small shop</a></p></div></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Guides that use it on real projects</h2>
+  <div class="guides">
+    <div><h3><a href="understand-unfamiliar-code.html">Understand a codebase you don't know</a></h3><p>Six steps from "where do I start" to following one request, with Flask as the example and its map beside the text.</p></div>
+    <div><h3><a href="circular-dependencies-and-hotspots.html">Find circular dependencies and hotspots</a></h3><p>Which cycles matter, which don't, and which files to read first. With what one command found in Flask and Umami.</p></div>
+    <div><h3><a href="architecture-diagram-from-code.html">Get an architecture diagram from your code</a></h3><p>Layers, flows and sequences that come from the code, and how to keep an AI's drawing honest.</p></div>
+  </div>
+</div></section>
+
+<section class="band in" id="start"><div class="wrap">
+  <h2>Start with your own code</h2>
+  <p class="lead">You need <a href="https://nodejs.org">Node.js</a> 18 or later, and git. Install Overfly once, then type its name in the folder of a project.</p>
+  <pre tabindex="0"><code>npm install -g git+https://github.com/Norema19/overfly.git
+cd path/to/your/project
+overfly</code></pre>
+  <p>The map opens in your browser. With nvm, mise or another tool that switches Node versions, use <a href="https://github.com/Norema19/overfly#start">the other install line</a>.</p>
+</div></section>
+
+<section class="band out"><div class="wrap">
+  <h2>Before you install it</h2>
+  <div class="facts">
+    <div><h3>Which languages does it read?</h3><p>Python, JavaScript, TypeScript, Java, Kotlin, C#, Go, Rust, Ruby, PHP, Swift, C and C++, and Salesforce projects.</p></div>
+    <div><h3>Does my code leave my computer?</h3><p>No, unless you connect an AI. Overfly runs on your computer and opening a project runs nothing of it. If you choose an AI to explain a part, that part goes to that AI. The page loads its two typefaces from Google Fonts.</p></div>
+    <div><h3>Do I need an AI?</h3><p>No. The map, the links, cycles, layers and runs work without one. If you use one, it can draw flows and write answers on the map, and Overfly checks each claim against the code.</p></div>
+    <div><h3>How sure are the links?</h3><p>They are read from the code, not from a run. A dashed line is a best guess, and some calls cannot be followed. They were compared with other tools on a few Python, JavaScript, TypeScript and Go projects, so expect more gaps in other languages.</p></div>
+    <div><h3>Where does it work?</h3><p>It has been tested mostly on Linux in Chromium, and also used on a Mac. Safari, Firefox and Windows have hardly been tried. <a href="https://github.com/Norema19/overfly/issues/new/choose">Tell what you find</a>.</p></div>
+    <div><h3>What does it cost?</h3><p>Nothing. It is open source under the MIT license, also for use at work.</p></div>
+  </div>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap"><p>Overfly is open source under the MIT license. The way it zooms follows <a href="https://chuanqisun.github.io/continuous-ui/">Continuous UI for Generative Media</a> by Chuanqi Sun, MIT Media Lab.</p><p>The maps here hold the code of <a href="https://github.com/pallets/flask">Flask</a>, © 2010 Pallets, under its <a href="maps/flask-license.txt">BSD license</a>. This website sets no cookies and counts no visits.</p></div></footer><script src="site.js"></script>
+</body></html>

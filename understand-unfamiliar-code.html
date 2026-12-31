@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>How to understand an unfamiliar codebase, step by step</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Six steps to understand a codebase you don't know: see the whole, find the entry points, follow one action, read the hotspots, run it, check it. Shown live on Flask.">
+<link rel="canonical" href="https://norema19.github.io/overfly/understand-unfamiliar-code.html">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Overfly"><meta property="og:title" content="How to understand an unfamiliar codebase, step by step"><meta property="og:description" content="Six steps to understand a codebase you don't know: see the whole, find the entry points, follow one action, read the hotspots, run it, check it. Shown live on Flask."><meta property="og:url" content="https://norema19.github.io/overfly/understand-unfamiliar-code.html"><meta property="og:image" content="https://norema19.github.io/overfly/img/preview.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640"><meta property="og:image:alt" content="Overfly: visualize any codebase as a map you can zoom into">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#080506">
+<link rel="icon" href="img/icon-small.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"How to understand an unfamiliar codebase, step by step","description":"Six steps to understand a codebase you don't know: see the whole, find the entry points, follow one action, read the hotspots, run it, check it. Shown live on Flask.","datePublished":"2026-12-31","dateModified":"2026-12-31","mainEntityOfPage":"https://norema19.github.io/overfly/understand-unfamiliar-code.html","image":"https://norema19.github.io/overfly/img/preview.png","author":{"@type":"Person","name":"Mamadou Marone","url":"https://github.com/Norema19"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Overfly","item":"https://norema19.github.io/overfly/"},{"@type":"ListItem","position":2,"name":"Understand unfamiliar code"}]}]}</script>
+</head><body>
+<a class="skip" href="#main">Skip to the text</a>
+<header class="wrap top"><a class="logo" href="./"><img src="img/logo-dark.svg" width="132" height="42" alt="Overfly, home"></a><nav aria-label="Main"><a href="try.html">Try it</a><a href="./#start">Install</a><a href="https://github.com/Norema19/overfly">GitHub</a></nav></header><nav class="wrap crumb" aria-label="You are here"><ol class="path"><li><a href="./">Overfly</a></li><li><span aria-current="page">Understand unfamiliar code</span></li></ol></nav><main id="main" class="wrap article">
+<h1>How to understand a codebase you don't know</h1>
+<p class="answer">Don't read it from top to bottom. See the whole first, find where things come in, then follow one real action from start to end. Read the files that much depends on, run it, and check what you think you know.</p>
+<div class="text">
+<p>Below are those six steps on a real project: <a href="https://github.com/pallets/flask">Flask</a>, the Python web framework. Its core is 24 files and 9,590 lines, small enough for one sitting and tangled enough to be a fair example. You can do every step with an editor and a terminal. The map shows the same places, so you can see what each step is after.</p>
+</div>
+<div class="walk">
+<div>
+  <section class="stop"><h2 class="as3">1. See the whole before any part</h2>
+    <p>Give yourself ten minutes in which you open no file. You want to know how large it is, what the main parts are called, and which few of them the rest leans on.</p>
+    <p>In Flask four parts are used by nearly everything: <code>globals.py</code>, <code>helpers.py</code>, <code>wrappers.py</code> and the folder <code>sansio</code>. They are the vocabulary of the project. The rest will read easier once you know what they hold.</p>
+    <p class="note">Without a map: <code>git ls-files</code> for the shape, and a search for import lines to count which files are named most.</p>
+    <button class="fly" type="button" data-to="#in=">Show the whole of Flask</button></section>
+  <section class="stop"><h2 class="as3">2. Find where things come in</h2>
+    <p>Code runs because something sets it off: a web request, a command, a timer, a message. List those doors. Every one of them is the start of a story you can follow.</p>
+    <p>Flask has two kinds. The <code>flask</code> command has three commands of its own, <code>run</code>, <code>shell</code> and <code>routes</code>, all in <code>cli.py</code>. And a web server calls the application itself, through <code>wsgi_app</code>.</p>
+    <p class="note">Without a map: look for <code>main</code>, for <code>scripts</code> in <code>pyproject.toml</code> or <code>package.json</code>, and for route definitions.</p>
+    <button class="fly" type="button" data-to="#in=cli.py">Show cli.py</button></section>
+  <section class="stop"><h2 class="as3">3. Follow one action to its end</h2>
+    <p>Pick the most ordinary thing the program does and stay on it. Skip error handling and settings on the first pass. For Flask that is one web request:</p>
+    <ol>
+      <li><code>wsgi_app</code> makes a context for the request and hands it on.</li>
+      <li><code>full_dispatch_request</code> runs what has to happen before, then asks for the answer.</li>
+      <li><code>dispatch_request</code> looks up your view function for the address and calls it.</li>
+      <li><code>finalize_request</code> turns what your function gave back into a response.</li>
+    </ol>
+    <p>Four functions, all in <code>app.py</code>, and you know the spine of the framework.</p>
+    <p><button class="fly" type="button" data-to="#in=app.py%23Flask.wsgi_app">Start at wsgi_app</button></p>
+    <p><button class="fly" type="button" data-to="#in=app.py%23Flask.full_dispatch_request">On to full_dispatch_request</button></p>
+    <p><button class="fly" type="button" data-to="#in=app.py%23Flask.dispatch_request">On to dispatch_request</button></p>
+    <button class="fly" type="button" data-to="#in=app.py%23Flask.finalize_request">End at finalize_request</button></section>
+  <section class="stop"><h2 class="as3">4. Read the hotspots with care</h2>
+    <p>Some files deserve a slow read: those that many others use, that are long, and that people keep changing. That is where knowledge sits and where a change breaks things.</p>
+    <p>In Flask they are <code>sansio/app.py</code> (10 other files use it), <code>app.py</code> (1,686 lines, changed 11 times in a year) and <code>helpers.py</code> (9 other files use it). <a href="circular-dependencies-and-hotspots.html">How to find them in your project</a>.</p>
+    <button class="fly" type="button" data-to="#in=sansio%2Fapp.py">Show sansio/app.py</button></section>
+  <section class="stop"><h2 class="as3">5. Run it and look at real values</h2>
+    <p>Reading tells you what could happen. A run tells you what did. Take one test that covers the action of step 3, put a breakpoint at its start, and step through it once. Names that meant nothing become a customer, a cart, a coupon.</p>
+    <p>Overfly can record such a run in Python, JavaScript, TypeScript, Java and Rust and play it on the map. <a href="try.html">There is one to try</a>, of a small shop.</p></section>
+  <section class="stop"><h2 class="as3">6. Say it back, and have it checked</h2>
+    <p>Write five sentences on how the action of step 3 works, and name a file for each. Where you can't name one, you were guessing. Then show them to someone who knows the code.</p>
+    <p>An AI helps here too, with the same rule: an answer about code is worth as much as the lines it can point to. Ask for the file and line of every claim, and open a few of them.</p></section>
+</div>
+<div class="side"><div class="map" data-map="maps/flask.html" data-title="Map of Flask's code">
+  <picture><source media="(max-width:600px)" srcset="img/poster-small.webp" width="720" height="1120"><img src="img/poster-side.webp" width="1448" height="1396" alt="The code of Flask as a map, with its files, folders and the links between them"></picture>
+  <button class="go" type="button">Open the map of Flask</button></div></div>
+</div>
+<div class="text">
+<h2>What to skip at first</h2>
+<ul><li><strong>Tests</strong>, until step 5. Then they are the best examples of use you will find.</li><li><strong>Configuration and build files</strong>, unless your question is about them.</li><li><strong>The history.</strong> <code>git blame</code> answers "why is this line here", which you can only ask once you know the line.</li></ul>
+<h2>Do it on your own project</h2>
+<p>Overfly draws this map for 13 languages. It is free, runs on your computer and needs no AI.</p>
+<pre tabindex="0"><code>npm install -g git+https://github.com/Norema19/overfly.git
+cd path/to/the/project
+overfly</code></pre>
+<p>Zoom in to open a part. <strong>/</strong> finds a name, and <strong>R</strong> followed by two clicks shows how one part reaches another, which is step 3 in one go.</p>
+<p class="next">Next: <a href="circular-dependencies-and-hotspots.html">Find circular dependencies and hotspots</a></p>
+</div>
+</main>
+<footer class="foot"><div class="wrap"><p>Overfly is open source under the MIT license. The way it zooms follows <a href="https://chuanqisun.github.io/continuous-ui/">Continuous UI for Generative Media</a> by Chuanqi Sun, MIT Media Lab.</p><p>The maps here hold the code of <a href="https://github.com/pallets/flask">Flask</a>, © 2010 Pallets, under its <a href="maps/flask-license.txt">BSD license</a>. This website sets no cookies and counts no visits.</p></div></footer><script src="site.js"></script>
+</body></html>

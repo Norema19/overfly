@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Generate an architecture diagram from your code</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Get layers, flows and sequence diagrams from the code itself, let an AI draw them with every step checked against a line of code, and keep them from going out of date.">
+<link rel="canonical" href="https://norema19.github.io/overfly/architecture-diagram-from-code.html">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Overfly"><meta property="og:title" content="Generate an architecture diagram from your code"><meta property="og:description" content="Get layers, flows and sequence diagrams from the code itself, let an AI draw them with every step checked against a line of code, and keep them from going out of date."><meta property="og:url" content="https://norema19.github.io/overfly/architecture-diagram-from-code.html"><meta property="og:image" content="https://norema19.github.io/overfly/img/preview.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640"><meta property="og:image:alt" content="Overfly: visualize any codebase as a map you can zoom into">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#080506">
+<link rel="icon" href="img/icon-small.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Generate an architecture diagram from your code","description":"Get layers, flows and sequence diagrams from the code itself, let an AI draw them with every step checked against a line of code, and keep them from going out of date.","datePublished":"2026-12-31","dateModified":"2026-12-31","mainEntityOfPage":"https://norema19.github.io/overfly/architecture-diagram-from-code.html","image":"https://norema19.github.io/overfly/img/preview.png","author":{"@type":"Person","name":"Mamadou Marone","url":"https://github.com/Norema19"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Overfly","item":"https://norema19.github.io/overfly/"},{"@type":"ListItem","position":2,"name":"Architecture diagram from code"}]}]}</script>
+</head><body>
+<a class="skip" href="#main">Skip to the text</a>
+<header class="wrap top"><a class="logo" href="./"><img src="img/logo-dark.svg" width="132" height="42" alt="Overfly, home"></a><nav aria-label="Main"><a href="try.html">Try it</a><a href="./#start">Install</a><a href="https://github.com/Norema19/overfly">GitHub</a></nav></header><nav class="wrap crumb" aria-label="You are here"><ol class="path"><li><a href="./">Overfly</a></li><li><span aria-current="page">Architecture diagram from code</span></li></ol></nav><main id="main" class="wrap article">
+<h1>Get an architecture diagram from your code</h1>
+<p class="answer">A diagram drawn by hand shows what someone believed on the day they drew it. One that is read from the code shows what is there. Start with the layers, which need no drawing at all, then draw only the few processes that people ask about.</p>
+<div class="text">
+<h2>Which picture answers which question</h2></div>
+<div class="scroll"><table>
+<thead><tr><th>Question</th><th>Picture</th><th>In Overfly</th></tr></thead>
+<tbody>
+<tr><td>What are the large parts, and which may use which?</td><td>Layers</td><td>Read from the code, no AI needed</td></tr>
+<tr><td>What happens when someone signs in?</td><td>Flow</td><td>Drawn by your AI or by hand, each step looked up in the code</td></tr>
+<tr><td>Who calls whom, and in what order?</td><td>Sequence</td><td>The same</td></tr>
+<tr><td>What can happen to an order?</td><td>States</td><td>The same</td></tr>
+</tbody></table></div>
+<div class="text">
+<h2>Layers, straight from the imports</h2>
+<p>Folders are the architecture that a team really wrote down. Count which folder uses which, put the users above what they use, and you have a diagram that nobody had to draw. One command does it:</p>
+<pre tabindex="0"><code>npm install -g git+https://github.com/Norema19/overfly.git
+overfly path/to/your/code --layers</code></pre>
+<p>For <a href="https://github.com/umami-software/umami">Umami</a>, web analytics in TypeScript, it answers:</p>
+<pre tabindex="0"><code>1. app (710 files)
+2. permissions (10 files) | components (292 files)
+3. store (6 files) | queries (101 files)
+4. lib (70 files)
+5. openapi (13 files) | tracker (6 files)
+
+## Links that go back up: 25 of 3,097 links
+
+- lib/auth.ts:27 uses queries/prisma/share.ts
+- lib/entity.ts:2 uses queries/prisma/index.ts
+- components/hooks/context/useTeam.ts:2 uses app/(main)/teams/TeamProvider.tsx</code></pre>
+<p>The second part is the useful one. In 25 places a lower layer reaches for an upper one, each with its file and line. Those are the places where the picture in people's heads and the code have parted. We show three of them here.</p></div>
+<img class="shot" src="img/layers.webp" width="1800" height="1125" loading="lazy" alt="The layers of Umami: pages and API routes at the top, then interface parts and permissions, queries, the foundation and browser scripts, with the number of links on each arrow and links that go back up in pink">
+<p class="note">Umami's layers on the map, from a slightly older version. Here an AI named the layers and wrote the descriptions. The files, the numbers and the arrows are read from the code.</p>
+<div class="text">
+<p>This works when folders stand for parts. A project with nearly all its files in one folder has no layers to show, and Overfly then says so. Flask is one of those.</p>
+
+<h2>A flow, for one process at a time</h2>
+<p>A picture of everything explains nothing. For "what happens when a page view comes in", you want seven boxes and nine arrows.</p>
+<p>An AI is good at choosing those boxes and finding the words. It is less good at being right: it can draw an arrow that sounds plausible and isn't in the code. So let it draw, and let something else check.</p>
+<p>Overfly does this over MCP, the way in which AI tools connect to other programs. The AI looks things up in the map and proposes the steps. Overfly looks for the line behind each step, and refuses the step if the code doesn't have it.</p></div>
+<img class="shot" src="img/flow.webp" width="1800" height="1029" loading="lazy" alt="The flow 'A page view is counted' in Umami: a web request reaches the front door, which looks up the website, the visitor and the visit, and saves the event in the database. Beside it each step with its line of code">
+<p class="note">Nine steps, each with the line that proves it. Every box opens into its real code.</p>
+<div class="text">
+<p>Any AI tool that takes a local MCP server will do. Many read this from a settings file:</p>
+<pre tabindex="0"><code>{"mcpServers": {"overfly": {"command": "overfly",
+  "args": ["--mcp", "/full/path/of/your/project"]}}}</code></pre>
+<p>Then ask in your own words, such as "Draw with Overfly how someone signs in". You can move the boxes, change the words and save the drawing as a picture without any code in it.</p>
+
+<h2>Keep it from going out of date</h2>
+<p>The drawings are small files in the folder <code>.overfly</code> of your project, so they can go into git with the code. This looks them all up again:</p>
+<pre tabindex="0"><code>overfly path/to/your/code --check-diagrams</code></pre>
+<p>It tells what no longer fits, and ends with an error when something has to be repaired. In your automatic checks, that turns a diagram that went stale into a failed build instead of a wrong page in a wiki.</p>
+
+<h2>When to draw by hand instead</h2>
+<p>For a system that doesn't exist yet, for servers and networks, and for anything a reader should see simpler than it is. Code can only show what has been written.</p>
+<p class="next">Next: <a href="understand-unfamiliar-code.html">How to understand a codebase you don't know</a></p>
+</div>
+</main>
+<footer class="foot"><div class="wrap"><p>Overfly is open source under the MIT license. The way it zooms follows <a href="https://chuanqisun.github.io/continuous-ui/">Continuous UI for Generative Media</a> by Chuanqi Sun, MIT Media Lab.</p><p>The maps here hold the code of <a href="https://github.com/pallets/flask">Flask</a>, © 2010 Pallets, under its <a href="maps/flask-license.txt">BSD license</a>. This website sets no cookies and counts no visits.</p></div></footer><script src="site.js"></script>
+</body></html>

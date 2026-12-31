@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Find circular dependencies and hotspots in any codebase</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="One command lists the circular dependencies and hotspots of a codebase in 13 languages. Which cycles matter, how to break them, and real results for Flask and Umami.">
+<link rel="canonical" href="https://norema19.github.io/overfly/circular-dependencies-and-hotspots.html">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Overfly"><meta property="og:title" content="Find circular dependencies and hotspots in any codebase"><meta property="og:description" content="One command lists the circular dependencies and hotspots of a codebase in 13 languages. Which cycles matter, how to break them, and real results for Flask and Umami."><meta property="og:url" content="https://norema19.github.io/overfly/circular-dependencies-and-hotspots.html"><meta property="og:image" content="https://norema19.github.io/overfly/img/preview.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640"><meta property="og:image:alt" content="Overfly: visualize any codebase as a map you can zoom into">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#080506">
+<link rel="icon" href="img/icon-small.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Find circular dependencies and hotspots in any codebase","description":"One command lists the circular dependencies and hotspots of a codebase in 13 languages. Which cycles matter, how to break them, and real results for Flask and Umami.","datePublished":"2026-12-31","dateModified":"2026-12-31","mainEntityOfPage":"https://norema19.github.io/overfly/circular-dependencies-and-hotspots.html","image":"https://norema19.github.io/overfly/img/preview.png","author":{"@type":"Person","name":"Mamadou Marone","url":"https://github.com/Norema19"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Overfly","item":"https://norema19.github.io/overfly/"},{"@type":"ListItem","position":2,"name":"Circular dependencies and hotspots"}]}]}</script>
+</head><body>
+<a class="skip" href="#main">Skip to the text</a>
+<header class="wrap top"><a class="logo" href="./"><img src="img/logo-dark.svg" width="132" height="42" alt="Overfly, home"></a><nav aria-label="Main"><a href="try.html">Try it</a><a href="./#start">Install</a><a href="https://github.com/Norema19/overfly">GitHub</a></nav></header><nav class="wrap crumb" aria-label="You are here"><ol class="path"><li><a href="./">Overfly</a></li><li><span aria-current="page">Circular dependencies and hotspots</span></li></ol></nav><main id="main" class="wrap article">
+<h1>Find circular dependencies and hotspots in a codebase</h1>
+<p class="answer">A circular dependency is a file that uses another one which, over one or more steps, uses it again. A hotspot is a file that is used a lot, long, or changed often, in at least two of those ways. One command lists both.</p>
+<div class="text">
+<pre tabindex="0"><code>npm install -g git+https://github.com/Norema19/overfly.git
+overfly path/to/your/code --report</code></pre>
+<p>Overfly reads the code, runs nothing of it, and prints a report you can keep and compare. It works for 13 languages. Below is what it says about two well-known projects.</p>
+
+<h2>Why a cycle is worth knowing about</h2>
+<p>You cannot understand, test or move one file of a cycle without the others. In Python and JavaScript a cycle can also break the program: a file is loaded while the one it needs is only half ready, and a name is missing that is plainly there in the code.</p>
+<p>Not all cycles do that. It depends on how firm the links are:</p>
+</div>
+<div class="scroll"><table>
+<thead><tr><th>How the cycle closes</th><th>What it means</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>Imports at the top of each file</td><td>The files load each other. The order can matter.</td><td>Look at these first.</td></tr>
+<tr><td>An import inside a function</td><td>It happens later, often on purpose to get round a cycle.</td><td>Leave it, or untangle it when you are there anyway.</td></tr>
+<tr><td>An import only for types</td><td>It is gone when the code runs. It ties the files together for the reader only.</td><td>Usually nothing.</td></tr>
+</tbody></table></div>
+
+<div class="text"><h2>What it found in Flask</h2>
+<p><a href="https://github.com/pallets/flask">Flask</a> has one large group: 19 files that all lead to each other. That sounds bad until you read the next line of the report.</p>
+<pre tabindex="0"><code>### 1. 19 files
+
+10 of these 19 files need each other when the code runs, but only
+over an import that stands further down. That is often done on
+purpose, to get round a cycle. The others are tied in only by
+imports of types, which are gone when the code runs.
+
+- src/flask/__init__.py -&gt; src/flask/app.py
+  src/flask/__init__.py:2  `from .app import Flask as Flask`
+- src/flask/app.py -&gt; src/flask/cli.py
+  src/flask/app.py:30  `from . import cli`
+- src/flask/cli.py -&gt; src/flask/__init__.py
+  src/flask/cli.py:45  `from . import Flask`  and 1 more place</code></pre>
+<p>Line 45 of <code>cli.py</code> stands inside a function, so nothing breaks. It still tells you that these files belong together and have to be read together.</p></div>
+<img class="shot" src="img/cycles.webp" width="1600" height="960" loading="lazy" alt="The map of Flask with the list of cycles beside it: one group of 19 files, and the folders json and sansio that use each other">
+<p class="note">The same on the map, under Explore, Cycles and hotspots. Click a cycle to see its files framed and its links lit.</p>
+
+<div class="text"><h2>What it found in Umami</h2>
+<p><a href="https://github.com/umami-software/umami">Umami</a>, web analytics in TypeScript, is larger: 1,294 files without tests. It has five groups. In the largest, 102 files load each other with imports at the top. One short way round has three steps:</p>
+<pre tabindex="0"><code>- src/app/(main)/boards/BoardProvider.tsx -&gt; src/components/hooks/index.ts
+- src/components/hooks/index.ts -&gt; src/components/hooks/context/useBoard.ts
+- src/components/hooks/context/useBoard.ts -&gt; src/app/(main)/boards/BoardProvider.tsx</code></pre>
+<p>The middle step is a common cause: an <code>index.ts</code> that exports everything in its folder. Whoever imports one thing from it depends on all of it. Three of the other four groups are tied by types only.</p>
+
+<h2>How to break a cycle</h2>
+<ol>
+<li><strong>Move the shared piece down.</strong> When two files need each other, they often both need a third thing that lives in one of them. Give it a file of its own.</li>
+<li><strong>Import from the file, not from the index.</strong> That alone removes many cycles in JavaScript and TypeScript.</li>
+<li><strong>Turn one arrow round.</strong> Pass the function or value in as an argument, so that the lower file no longer has to know the upper one.</li>
+<li><strong>Mark imports for types as such</strong>, with <code>import type</code> in TypeScript or <code>if TYPE_CHECKING:</code> in Python.</li>
+<li><strong>Import later, inside the function.</strong> It works, and it hides the problem. Keep it for last.</li>
+</ol>
+
+<h2>Hotspots: where to be careful</h2>
+<p>A long file that nobody touches is no trouble. A long file that ten others use and that changes every month is. Overfly names a file when it is among the first in the project in at least two of three ways. For Flask:</p></div>
+<div class="scroll"><table>
+<thead><tr><th>File</th><th>Used by</th><th>Lines</th><th>Changes in a year</th><th>Longest function</th></tr></thead>
+<tbody>
+<tr><td><code>sansio/app.py</code></td><td>10 files</td><td>1,014</td><td>5</td><td><code>__init__</code>, 130 lines</td></tr>
+<tr><td><code>app.py</code></td><td>6 files</td><td>1,686</td><td>11</td><td><code>make_response</code>, 141 lines</td></tr>
+<tr><td><code>helpers.py</code></td><td>9 files</td><td>679</td><td>5</td><td><code>send_file</code>, 124 lines</td></tr>
+</tbody></table></div>
+<div class="text">
+<p>It says where to read first and where to change with care. It doesn't say that the code is bad.</p>
+<p>For a rough list of what changes most, git is enough:</p>
+<pre tabindex="0"><code>git log --since="1 year ago" --name-only --pretty=format: | grep . | sort | uniq -c | sort -rn | head</code></pre>
+
+<h2>What such a report can miss</h2>
+<p>Links are read from the code. A file that is loaded by a name put together while the program runs leaves no trace, so a cycle over it stays hidden. The report says how many calls it could not follow. If you only need cycles in one language, a tool made for it, such as <a href="https://github.com/pahen/madge">madge</a> for JavaScript and TypeScript, is a good second opinion.</p>
+<p class="next">Next: <a href="architecture-diagram-from-code.html">Get an architecture diagram from your code</a></p>
+</div>
+</main>
+<footer class="foot"><div class="wrap"><p>Overfly is open source under the MIT license. The way it zooms follows <a href="https://chuanqisun.github.io/continuous-ui/">Continuous UI for Generative Media</a> by Chuanqi Sun, MIT Media Lab.</p><p>The maps here hold the code of <a href="https://github.com/pallets/flask">Flask</a>, © 2010 Pallets, under its <a href="maps/flask-license.txt">BSD license</a>. This website sets no cookies and counts no visits.</p></div></footer><script src="site.js"></script>
+</body></html>
