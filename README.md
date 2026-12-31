@@ -19,11 +19,9 @@
 - **Your code stays on your computer.** It works without any AI.
 - **If you work with an AI,** it can draw flows, explain and tell stories on the map, and Overfly checks what it says against the code.
 
-This is an early version for a small group of invited developers. What confuses you is as useful to hear as what breaks: [tell us here](https://github.com/Norema19/overfly/issues/new/choose).
-
 ## Start
 
-You need [Node.js](https://nodejs.org) 18 or later, and git that is signed in to the GitHub account that was invited. Install Overfly once:
+You need [Node.js](https://nodejs.org) 18 or later, and git. Install Overfly once:
 
     npm install -g git+https://github.com/Norema19/overfly.git
 
