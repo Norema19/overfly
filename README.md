@@ -7,6 +7,8 @@
 
 **Your whole codebase, as one map you can fly into.** From far away you see folders and files. Zoom in and they open into classes and functions, down to the code itself. The lines between them open too, and show what one part hands to the other. It is made for finding your way in code you don't know yet.
 
+**[Try it in your browser](https://norema19.github.io/overfly/try.html)**, on the code of Flask, or [visit the website](https://norema19.github.io/overfly/) for guides on real projects.
+
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/overfly-still.webp">
   <img src="docs/overfly.webp" width="100%" alt="Flying into a project on the map: from all its files into one file, into a class, down to the code of one function, and back out">
